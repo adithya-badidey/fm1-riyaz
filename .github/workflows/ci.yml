@@ -1,0 +1,54 @@
+# Riyaz CI on every push and pull request: the host simulator tests, then the device package built on Linux x86-64
+# (the JieLi toolchain's own platform), so a working device build never depends on a Mac running Docker (risk R-9).
+# Adapted from fm1-base's host-tests.yml (MPL-2.0). The device build here leaves Bluetooth out (--no-ble): JieLi's
+# radio needs the whole AC79 SDK, which the pinned toolchain set doesn't fetch; the release workflow builds with it.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive                 # fm1-base and its felucca-bsp
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d   # v10.4.0
+
+      - name: fm1-base's Python packages (uv.lock, hash-checked)
+        working-directory: base
+        run: uv sync --frozen
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: base/.toolchain/downloads
+          key: tools-${{ runner.os }}-${{ hashFiles('base/tools/toolchain.lock') }}
+
+      - name: The pinned JieLi toolchain and SDK files
+        working-directory: base
+        run: tools/setup_toolchain.sh --only jieli,ac79-sdk
+
+      - name: Host simulator tests
+        run: sh tests/run_tests.sh
+
+      - name: Device package (without Bluetooth)
+        run: sh build.sh --no-ble
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: riyaz-dev
+          path: |
+            app/build/riyaz.fwsc
+            app/build/riyaz.bin
