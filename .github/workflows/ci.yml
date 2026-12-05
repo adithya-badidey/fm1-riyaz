@@ -50,5 +50,5 @@ jobs:
         with:
           name: riyaz-dev
           path: |
-            app/build/riyaz.fwsc
+            app/build/riyaz*.fwsc
             app/build/riyaz.bin
