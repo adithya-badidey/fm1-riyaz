@@ -3,7 +3,7 @@ title: "Riyaz: FM-1 accompaniment firmware, software design"
 status: accepted            # draft | in-review | accepted | superseded
 mode: design             # design | review | as-built
 scope: "whole firmware: tabla taal sequencer, tanpura, shruti drone"
-version: 1.0.0
+version: 1.1.0
 authors: []
 reviewers: []
 created: 2026-12-05
@@ -13,6 +13,7 @@ supersedes: null
 changelog:
   - { version: 0.1.0, date: 2026-12-05, change: "First draft" }
   - { version: 1.0.0, date: 2026-12-05, change: "Sections 1-11 agreed with the owner" }
+  - { version: 1.1.0, date: 2026-12-05, change: "New Section 7, User interface, from the wireframes; later sections renumbered" }
 sections:                # todo | draft | agreed. Move on only once a section is agreed.
   context: agreed
   goals-and-requirements: agreed
@@ -20,6 +21,7 @@ sections:                # todo | draft | agreed. Move on only once a section is
   architecture: agreed
   modules: agreed
   flows: agreed
+  ui: draft
   data: agreed
   cross-cutting: agreed
   decisions: agreed
@@ -41,13 +43,14 @@ Riyaz is a firmware for the M-VAVE FM-1 that turns it into an accompaniment box 
 4. [Architecture](#4-architecture)
 5. [Module design](#5-module-design)
 6. [Key flows](#6-key-flows)
-7. [Data and state](#7-data-and-state)
-8. [Cross-cutting concerns](#8-cross-cutting-concerns)
-9. [Decisions](#9-decisions)
-10. [Risks and open questions](#10-risks-and-open-questions)
-11. [Delivery plan](#11-delivery-plan)
-12. [Review](#12-review)
-13. [Glossary and references](#13-glossary-and-references)
+7. [User interface](#7-user-interface)
+8. [Data and state](#8-data-and-state)
+9. [Cross-cutting concerns](#9-cross-cutting-concerns)
+10. [Decisions](#10-decisions)
+11. [Risks and open questions](#11-risks-and-open-questions)
+12. [Delivery plan](#12-delivery-plan)
+13. [Review](#13-review)
+14. [Glossary and references](#14-glossary-and-references)
 
 </details>
 
@@ -873,7 +876,81 @@ sequenceDiagram
 
 ---
 
-## 7. Data and state
+## 7. User interface
+
+The UI is drawn as wireframes on a design canvas: **[Riyaz FM-1 UI wireframes](https://claude.ai/artifact/LUBXBzng6rEU4iCh7vPvUo)** (private to the owner). It shows a controls map and eight screens at 2x the FM-1's 240 x 240. This section records what the wireframes decide; the canvas is the picture of it. It serves G-9 (a joyous UI) and the display requirements of G-3.
+
+### 7.1 One screen layout everywhere
+
+Every page uses the same five bands, as LOOM-8 does (FR-42):
+
+| Band | Height (px) | Holds |
+|---|---|---|
+| Header | 22 | Page name in the instrument's colour; tempo, Sa; one chip per instrument (filled = playing, outline = off); preset name with a star when changed |
+| Page | about 154 | The page's picture: chakra, drums, strings, harmonics, bellows and reeds, or big numbers |
+| Tag line | 14 | What this is or what is queued ("THEKA · MADHYA · TIHAI AT SAM"), and dots for the page within its button |
+| Knob strip | 34 | The four knobs: label, value, a bar in the instrument's colour |
+| Hint line | 14 | What the encoders and keys do on this page |
+
+Colours: tabla saffron, tanpura 1 teal, tanpura 2 blue, shruti box pink, PLAY green, red kept for warnings. Sam, tali and khali always also carry X, a number or 0, never colour alone.
+
+### 7.2 What every control does
+
+| Control | Does |
+|---|---|
+| HOME | Home: the taal chakra and the four levels; again: the stopped view. Held: shift (HOME + knob resets it) |
+| SEQ | Taal and variation; again: humanise and auto mode |
+| ENV / LFO | Tanpura 1 / tanpura 2: strings, pluck, jawari and tone, space |
+| EDIT | Shruti box: reeds and bellows; again: reed character and fine tuning |
+| FX | Space: reverb and width |
+| GLO | Global: Sa and laya; again: MIDI; again: setups and settings |
+| PLAY | Start or stop the page's instrument (tabla on Home and Taal). While the tabla plays: one press ends on sam, two stop at once. Held: start or stop everything |
+| REC | Tap tempo |
+| ARP | Auto mode on or off |
+| SAVE | Save a preset; held + white key: save a setup |
+| SEL | Open or confirm in lists; flips the knob strip to a page's second set of knobs; held + knob: fine steps |
+| OCT− / OCT+ | Sa down or up a semitone, from any page |
+| SELECT | Tempo, from any page |
+| ALGO | Variation on taal pages; the string or reed being edited on drone pages |
+| PRESET | Taal on taal pages; preset on drone pages |
+| K1-K4 | The knob strip |
+| MASTER | Volume |
+| Black keys, playing | VAR 1-5, FILL, TIHAI, AUTO, half tempo, double tempo, CANCEL (all land on sam) |
+| White keys, playing | Playhead display only |
+| All 27 keys, stopped | The bol palette: black = core 11 bols, white = the rest and groups |
+
+### 7.3 Screens
+
+| Screen | Reached by | Picture | Knobs |
+|---|---|---|---|
+| 1 Home, playing | HOME | Taal chakra: a dot per matra, marks outside, current matra large; big bol in the centre with pulsing rings; bayan and dayan meters | Tabla, tanpura 1, tanpura 2, shruti box levels |
+| 2 Home, stopped | HOME again, or stop | The two drums lit where the auditioned bol strikes them; "DHA = NA + GE" | The same four levels |
+| 3 Taal and variation | SEQ | Taal list with matra counts; vibhag blocks with marks; theka in Bhatkhande text; variation list with laya | Humanise time, humanise strength, auto period, land on sam or vibhag |
+| 4 Tanpura: strings | ENV (LFO for tanpura 2) | Strings between nut and bridge, glowing as plucked | Swara, cents, level of the selected string; cycle length |
+| 5 Tanpura: jawari and tone | ENV, third press | Harmonics of the ringing string, with the jawari band sweeping down | Jawari, settle time, brightness, decay (SEL: body, filter, drift) |
+| 6 Shruti box | EDIT | Bellows that breathe; two octaves of reeds, open ones filled | Breathing depth, rate, brightness, beating |
+| 7 Global | GLO | Big Sa (with cents and Hz) and big tempo (with laya); A4, shruti scheme, MIDI rows | Sa, cents, tempo, dayan offset |
+| 8 Help card | Hold any button 1 s | A card over the dimmed page, bordered in the instrument's colour | None |
+
+### 7.4 Open questions
+
+> [!IMPORTANT]
+> These block this section from being agreed. A recommendation is not an answer.
+
+| ID | Question | Options | Recommendation |
+|---|---|---|---|
+| Q-28 | Chakra: sam fixed at the top with the playhead going round, or the playhead fixed at the top with the ring turning? | Sam fixed / playhead fixed | Sam fixed: the cycle's shape stays still and readable at a glance |
+| Q-29 | Is a separate stopped screen worth it, or should Home show the chakra at sam with the auditioned bol in the centre? | Separate screen / one Home | One Home, with the drums picture shown briefly in the centre when a bol is auditioned |
+| Q-30 | Should PRESET on Home also change the taal, so a taal can change without leaving the chakra? | Yes / only on the Taal page | Yes |
+| Q-31 | Two buttons for the two tanpuras (ENV, LFO), or one button that alternates? | Two buttons / one | Two buttons: one press to either |
+| Q-32 | Jawari picture: harmonics with a sweeping band, or a vibrating string over a buzzing bridge? | Harmonics / string / both (alternating with SEL) | Decide on the device in M4; prototype both |
+| Q-33 | On the shruti page, with the tabla stopped, should the keys open and close reeds instead of auditioning bols? | Yes / no | Yes: keys mean "this page's notes" on drone pages |
+| Q-34 | Should the A4 reference be adjustable (to match a harmonium)? | Fixed 440 / adjustable 415-466 | Adjustable |
+| Q-35 | Holding PLAY starts or stops everything, but holding any button shows its help card. What wins for PLAY? | PLAY has no help card / a longer hold (2 s) for help / help via HOME + PLAY | PLAY has no help card; its help is on Home's card |
+
+---
+
+## 8. Data and state
 
 Saves are (param id, value) lists with version and CRC; ids never renumbered. Data area: 244 KB tabla bank (32 kHz 4-bit ADPCM, 2-3 takes per stroke, about 12 s), user file A/B (16 setups, 16+16 presets), session, platform objects; XDATA1 kept for user taals. About 105 KB of the 336 KB RAM pool used.
 
@@ -881,7 +958,7 @@ Saves are (param id, value) lists with version and CRC; ids never renumbered. Da
 
 Riyaz keeps four kinds of data: **built-in data** compiled into the firmware (taals, factory presets), the **tabla sample bank** in the resource region, the **user's saved data** in flash (session, setups, presets), and **live state** in RAM. Every saved record is a list of (param id, value) pairs with a version and a checksum, and **param ids are never renumbered**, so any later Riyaz reads any earlier save.
 
-### 7.1 What is stored
+### 8.1 What is stored
 
 | Data | Lives in | Lifetime | Schema / version | Migration |
 |---|---|---|---|---|
@@ -893,7 +970,7 @@ Riyaz keeps four kinds of data: **built-in data** compiled into the firmware (ta
 | Panel calibration, Bluetooth pairing | Platform objects `OBJ_PANEL`, `OBJ_BLE` | The unit's own | fm1-base | fm1-base |
 | Live state: params, transport, voices, strings, reeds, reverb | RAM (params in .bss; buffers in the 336 KB pool) | Until power-off | In code | None |
 
-### 7.2 Flash map
+### 8.2 Flash map
 
 The data area (0x97000 to 0xDFFFF, 292 KB) holds everything of ours; XDATA1 (92 KB) is kept free for the editor's user taals later.
 
@@ -907,7 +984,7 @@ The data area (0x97000 to 0xDFFFF, 292 KB) holds everything of ours; XDATA1 (92 
 | 0xDE000 - 0xDFFFF | 8 KB | `OBJ_BLE` (platform, Bluetooth MIDI pairing) |
 | 0xE5000 - 0xFBFFF (XDATA1) | 92 KB | Reserved: user taals (G-4, later). Keeps fm1-base's rule for bytes 0xF00-0xF07 of each sector |
 
-### 7.3 Tabla sample bank format
+### 8.3 Tabla sample bank format
 
 ```text
 header   magic "RYZB", version (major.minor), sample_rate, n_strokes, n_takes, crc32 of all that follows
@@ -922,7 +999,7 @@ data     IMA ADPCM, 4 bits per sample, mono, in blocks of 256 samples that each 
 
 **Budget:** 244 KB at 4 bits is about 488,000 samples: **15 s of audio at 32 kHz**, or 11 s at 44.1 kHz. A plausible set: 5 ringing strokes (Na, Tin, Tun, Ge, Ghe) x 2 takes x ~0.9 s = 9 s, plus 5 closed strokes (Te, Re, Tas, Ke, Kat) x 3 takes x ~0.2 s = 3 s: 12 s, which fits at 32 kHz (Q-24).
 
-### 7.4 RAM
+### 8.4 RAM
 
 | What | Where | Size (estimate) |
 |---|---|---|
@@ -935,13 +1012,13 @@ data     IMA ADPCM, 4 bits per sample, mono, in blocks of 256 samples that each 
 | UI canvas and font cache | .bss (fm1-base) | as fm1-base |
 | **Total in the 336 KB pool** | | **about 105 KB**: plenty of room |
 
-### 7.5 Derived state versus source of truth
+### 8.5 Derived state versus source of truth
 
 - **Source of truth:** params and the taal and variation indices (in the session); the library; the bank.
 - **Derived, never saved:** the transport position, the sequencer's read position and queue, voice and string state, meters, the screen.
 - The UI never keeps its own copy of a value; it draws from params each frame.
 
-### 7.6 Open questions
+### 8.6 Open questions
 
 > [!IMPORTANT]
 > These block this section from being agreed. A recommendation is not an answer.
@@ -957,7 +1034,7 @@ data     IMA ADPCM, 4 bits per sample, mono, in blocks of 256 samples that each 
 
 ---
 
-## 8. Cross-cutting concerns
+## 9. Cross-cutting concerns
 
 Unit tests on the Mac for every sound and data module; scripted simulator runs measured from WAV (timing, tuning, clicks); device tests for CPU, both flash chips, install and return to stock; listening tests by the owner; thekas reviewed by a tabla player. Each core at most 70 % busy. Private GitHub repo until release, CI on every push, signed releases.
 
@@ -971,7 +1048,7 @@ Most of Riyaz is testable on a Mac: the sound modules have no platform calls, th
 | Testing: unit (host, C) | `library` checker (vibhags add up, every fill and tihai ends on sam, every bol exists) runs on every build. `transport`: tempo changes keep phase continuous; 10 and 360 matras/min. `sequencer`: with a fixed seed, events are identical cycle to cycle at humanise 0; queued changes start or end exactly on sam; humanise never crosses sam. `tuning`: Sa and swaras within 0.1 cent. `store`: a record from an older version (fixture) loads by id; a torn record is ignored. `bank`: header, CRC, take lookup, ADPCM decode against reference output |
 | Testing: integration (host simulator) | fm1-base's scripted simulator runs the app: start, stop on sam, queue a tihai, change tempo while playing, power-cycle, follow MIDI clock; records WAV files. A script measures from the WAV: stroke times against the grid (QR-2: jitter 1 ms or less), Sa from the drones (FR-3: within 3 cents), no clicks at parameter changes (largest sample-to-sample jump) |
 | Testing: device | On a real FM-1, before each release: render time per core (fm1-base dbgstats) with everything on at 360 matras/min for 10 minutes, no dropouts (QR-8); save and reload on an old-chip (0x856014) and a new-chip (0xB36014) unit (QR-9); install from stock V15 and from another firmware, and return to stock (QR-10) |
-| Testing: listening | The owner compares, at each milestone, against reference recordings: tabla against a live tabla recording (QR-3), tanpura against CC0 tanpura recordings (QR-5), shruti box against the CC0 shruti box (QR-6). Results go in Section 12 |
+| Testing: listening | The owner compares, at each milestone, against reference recordings: tabla against a live tabla recording (QR-3), tanpura against CC0 tanpura recordings (QR-5), shruti box against the CC0 shruti box (QR-6). Results go in Section 13 |
 | Testing: not covered | Musical correctness of each built-in theka and tihai is checked by a tabla player's review, not by code (the checker only proves they land on sam). The first-time-user test (QR-12) is by hand |
 | Performance | Budget per 256-frame block (5.8 ms): each core at most 70 % busy at worst case. Render hot paths go in RAM (`PLAT_RAM_CODE`) and DSP files are compiled at -O2 (fm1.toml `o2`). Measured on the device from the first milestone (R-6). The UI redraws only what changed, at 30 frames per second or more (QR-13) |
 | Accessibility | No screen reader (NG-1). Text and the cycle are readable from 1 m (FR-9): large bol, high-contrast colours; colour is never the only signal for state (sam, tali and khali also have their X, numbers and 0) |
@@ -981,7 +1058,7 @@ Most of Riyaz is testable on a Mac: the sound modules have no platform calls, th
 | Licensing | Riyaz GPL-3.0; fm1-base and felucca-bsp MPL-2.0 (compatible). Every sample's source and licence is in the bank's source table and in SOUNDS.md; `fmhub.json` declares `sounds` (QR-11) |
 | Build, deploy and CI | Its own GitHub repository, with fm1-base as a git submodule. `tools/build.py` builds the firmware (JieLi toolchain in Docker on macOS), the host simulator and the browser emulator. CI (GitHub Actions) runs the unit tests and simulator scripts on every push; releases are built and signed by the shared FM-1 builder (zvenson/fm1-build) so the Firmware Hub shows "built from source". Its own `FM-1_` identity, registered with the hub. Versions are semantic: a bank or saved-record format change bumps the minor version at least |
 
-### 8.1 Open questions
+### 9.1 Open questions
 
 > [!IMPORTANT]
 > These block this section from being agreed. A recommendation is not an answer.
@@ -997,7 +1074,7 @@ Most of Riyaz is testable on a Mac: the sound modules have no platform calls, th
 
 ---
 
-## 9. Decisions
+## 10. Decisions
 
 ### D-1: Sound sources: sampled tabla, synthesised tanpura and shruti box
 
@@ -1116,7 +1193,7 @@ Most of Riyaz is testable on a Mac: the sound modules have no platform calls, th
 
 ---
 
-## 10. Risks and open questions
+## 11. Risks and open questions
 
 | ID | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
@@ -1156,14 +1233,22 @@ Most of Riyaz is testable on a Mac: the sound modules have no platform calls, th
 | ~~Q-21~~ | ~~How stop sounds~~ | Section 6 | resolved |
 | ~~Q-22~~ | ~~When auto-save runs, given flash writes silence sound~~ | Section 6 | resolved |
 | ~~Q-23~~ | ~~MIDI clocks per matra~~ | Section 6 | resolved |
-| ~~Q-24~~ | ~~Sample rate and takes per stroke~~ | Section 7 | resolved |
-| ~~Q-25~~ | ~~Backup and sharing of setups and presets~~ | Section 7 | resolved |
-| ~~Q-26~~ | ~~Who reviews the thekas, fills and tihais musically~~ | Section 8 | resolved |
-| ~~Q-27~~ | ~~Repository location and visibility~~ | Section 8 | resolved |
+| ~~Q-24~~ | ~~Sample rate and takes per stroke~~ | Section 8 | resolved |
+| ~~Q-25~~ | ~~Backup and sharing of setups and presets~~ | Section 8 | resolved |
+| ~~Q-26~~ | ~~Who reviews the thekas, fills and tihais musically~~ | Section 9 | resolved |
+| ~~Q-27~~ | ~~Repository location and visibility~~ | Section 9 | resolved |
+| Q-28 | Chakra orientation | Section 7 | owner |
+| Q-29 | Separate stopped screen or one Home | Section 7 | owner |
+| Q-30 | Taal change from Home | Section 7 | owner |
+| Q-31 | One or two buttons for the tanpuras | Section 7 | owner |
+| Q-32 | Jawari picture | Section 7 | owner |
+| Q-33 | Keys open reeds on the shruti page | Section 7 | owner |
+| Q-34 | Adjustable A4 | Section 7 | owner |
+| Q-35 | PLAY hold: start everything or help | Section 7 | owner |
 
 ---
 
-## 11. Delivery plan
+## 12. Delivery plan
 
 Each milestone leaves a working firmware that installs and returns to stock. The riskiest parts come first: the toolchain (R-9), drone sound and CPU (R-5, R-6), then the samples (R-1).
 
@@ -1222,31 +1307,31 @@ Each milestone leaves a working firmware that installs and returns to stock. The
 
 ---
 
-## 12. Review
+## 13. Review
 
 <!-- Review mode only. Delete in design mode until the first review. -->
 
 **Reviewed:** `<commit / branch / PR>` against `<this doc vX | spec | principles only>` on YYYY-MM-DD.
 
-### 12.1 Traceability
+### 13.1 Traceability
 
 | Requirement | Implemented in | Tested by | Status |
 |---|---|---|---|
 | FR-1 | `path/to/file:line` | `tests/...` | ✅ met / ⚠️ partial / ❌ missing |
 
-### 12.2 Findings
+### 13.2 Findings
 
 | # | Severity | Location | Finding | Breaks | Fix |
 |---|---|---|---|---|---|
 | 1 | blocker / major / minor / nit | `path:line` | | FR-x / principle | |
 
-### 12.3 Verdict
+### 13.3 Verdict
 
 <!-- One paragraph: ready / ready with fixes / needs redesign, and the three things that matter most. -->
 
 ---
 
-## 13. Glossary and references
+## 14. Glossary and references
 
 References for the taal text format (Q-15): [Tabla Focus: Bhatkhande and Paluskar notation](https://www.tablafocus.com/studio/taal-guide/theory/notation); [Taal Studio CREATING_TAALS.md](https://github.com/revolutionibus/sargam-and-taal/blob/main/CREATING_TAALS.md) (MIT); [Taalika](https://github.com/shabo92/taalika); [Tabalchi .tabla JSON](https://github.com/shreyanmitra/Tabalchi) (BSD-3); [taaltrainer taal.js](https://github.com/draarivpatel-ui/taaltrainer/blob/main/js/engine/taal.js) (MIT); [Bolscript](https://github.com/hannesold/bolscript).
 
