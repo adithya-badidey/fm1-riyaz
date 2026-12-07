@@ -7,8 +7,8 @@ version: 1.2.0
 authors: []
 reviewers: []
 created: 2026-12-05
-updated: 2026-12-05
-repo: "fm1-riyaz (local, not yet on GitHub)"
+updated: 2026-12-06
+repo: "github.com/adithya-badidey/fm1-riyaz (private)"
 supersedes: null
 changelog:
   - { version: 0.1.0, date: 2026-12-05, change: "First draft" }
