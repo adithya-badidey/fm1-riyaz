@@ -902,7 +902,7 @@ Text uses only fm1-base's Barlow font set, and nothing is smaller than 12 px:
 | S | 15 | Sentences: help cards |
 | XS | 12 | The minimum: knob labels, lists, captions, footer |
 
-The first wireframes used 8.5-10 px text and a separate tag line; they stay on the canvas for comparison.
+The first wireframes used 8.5-10 px text and a separate tag line; they were replaced by this set.
 
 Colours: tabla saffron, tanpura 1 teal, tanpura 2 blue, shruti box pink, PLAY green, red kept for warnings. Sam, tali and khali always also carry X, a number or 0, never colour alone.
 
