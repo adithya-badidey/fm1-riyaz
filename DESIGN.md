@@ -3,7 +3,7 @@ title: "Riyaz: FM-1 accompaniment firmware, software design"
 status: accepted            # draft | in-review | accepted | superseded
 mode: design             # design | review | as-built
 scope: "whole firmware: tabla taal sequencer, tanpura, shruti drone"
-version: 1.1.0
+version: 1.2.0
 authors: []
 reviewers: []
 created: 2026-12-05
@@ -14,6 +14,7 @@ changelog:
   - { version: 0.1.0, date: 2026-12-05, change: "First draft" }
   - { version: 1.0.0, date: 2026-12-05, change: "Sections 1-11 agreed with the owner" }
   - { version: 1.1.0, date: 2026-12-05, change: "New Section 7, User interface, from the wireframes; later sections renumbered" }
+  - { version: 1.2.0, date: 2026-12-06, change: "Section 7.1: 12 px minimum text on the device type scale; tag line folded into the page and footer" }
 sections:                # todo | draft | agreed. Move on only once a section is agreed.
   context: agreed
   goals-and-requirements: agreed
@@ -882,15 +883,26 @@ The UI is drawn as wireframes on a design canvas: **[Riyaz FM-1 UI wireframes](h
 
 ### 7.1 One screen layout everywhere
 
-Every page uses the same five bands, as LOOM-8 does (FR-42):
+Every page uses the same four bands, as LOOM-8 does (FR-42):
 
 | Band | Height (px) | Holds |
 |---|---|---|
-| Header | 22 | Page name in the instrument's colour; tempo, Sa; one chip per instrument (filled = playing, outline = off); preset name with a star when changed |
-| Page | about 154 | The page's picture: chakra, drums, strings, harmonics, bellows and reeds, or big numbers |
-| Tag line | 14 | What this is or what is queued ("THEKA · MADHYA · TIHAI AT SAM"), and dots for the page within its button |
-| Knob strip | 34 | The four knobs: label, value, a bar in the instrument's colour |
-| Hint line | 14 | What the encoders and keys do on this page |
+| Header | 24 | Page name in the instrument's colour; tempo, Sa; one chip per instrument (filled = playing, outline = off); preset name with a star when changed |
+| Page | about 156 | The page's picture: chakra, drums, strings, harmonics, bellows and reeds, or big numbers. Status such as the variation or what is queued sits inside it |
+| Knob strip | 38 | The four knobs: label, value, a bar in the instrument's colour |
+| Footer | 18 | What the encoders and keys do on this page, and dots for the page within its button |
+
+Text uses only fm1-base's Barlow font set, and nothing is smaller than 12 px:
+
+| Font | Size (px) | Used for |
+|---|---|---|
+| L | 31 bold | Big readouts: the bol, Sa, tempo |
+| M | 23 | A large value, when a page needs one |
+| B | 15 bold | Header titles, knob values, string names |
+| S | 15 | Sentences: help cards |
+| XS | 12 | The minimum: knob labels, lists, captions, footer |
+
+The first wireframes used 8.5-10 px text and a separate tag line; they stay on the canvas for comparison.
 
 Colours: tabla saffron, tanpura 1 teal, tanpura 2 blue, shruti box pink, PLAY green, red kept for warnings. Sam, tali and khali always also carry X, a number or 0, never colour alone.
 
