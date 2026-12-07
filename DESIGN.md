@@ -3,11 +3,11 @@ title: "Riyaz: FM-1 accompaniment firmware, software design"
 status: accepted            # draft | in-review | accepted | superseded
 mode: design             # design | review | as-built
 scope: "whole firmware: tabla taal sequencer, tanpura, shruti drone"
-version: 1.2.0
+version: 1.3.0
 authors: []
 reviewers: []
 created: 2026-12-05
-updated: 2026-12-06
+updated: 2026-12-07
 repo: "github.com/adithya-badidey/fm1-riyaz (private)"
 supersedes: null
 changelog:
@@ -15,6 +15,7 @@ changelog:
   - { version: 1.0.0, date: 2026-12-05, change: "Sections 1-11 agreed with the owner" }
   - { version: 1.1.0, date: 2026-12-05, change: "New Section 7, User interface, from the wireframes; later sections renumbered" }
   - { version: 1.2.0, date: 2026-12-06, change: "Section 7.1: 12 px minimum text on the device type scale; tag line folded into the page and footer" }
+  - { version: 1.3.0, date: 2026-12-07, change: "Section 7: answers to Q-28, Q-30, Q-32 to Q-35; intensity dial and build-up keys proposed (7.4), Q-36 to Q-39" }
 sections:                # todo | draft | agreed. Move on only once a section is agreed.
   context: agreed
   goals-and-requirements: agreed
@@ -923,12 +924,12 @@ Colours: tabla saffron, tanpura 1 teal, tanpura 2 blue, shruti box pink, PLAY gr
 | SEL | Open or confirm in lists; flips the knob strip to a page's second set of knobs; held + knob: fine steps |
 | OCT− / OCT+ | Sa down or up a semitone, from any page |
 | SELECT | Tempo, from any page |
-| ALGO | Variation on taal pages; the string or reed being edited on drone pages |
+| ALGO | Intensity on Home (proposed, Section 7.4); variation on the Taal page; the string or reed being edited on drone pages |
 | PRESET | Taal on taal pages; preset on drone pages |
 | K1-K4 | The knob strip |
 | MASTER | Volume |
 | Black keys, playing | VAR 1-5, FILL, TIHAI, AUTO, half tempo, double tempo, CANCEL (all land on sam) |
-| White keys, playing | Playhead display only |
+| White keys, playing | Keys 1-4: build up and land a tihai on sam in 1-4 cycles (proposed, Section 7.4). Keys 5-16: playhead display |
 | All 27 keys, stopped | The bol palette: black = core 11 bols, white = the rest and groups |
 
 ### 7.3 Screens
@@ -944,21 +945,57 @@ Colours: tabla saffron, tanpura 1 teal, tanpura 2 blue, shruti box pink, PLAY gr
 | 7 Global | GLO | Big Sa (with cents and Hz) and big tempo (with laya); A4, shruti scheme, MIDI rows | Sa, cents, tempo, dayan offset |
 | 8 Help card | Hold any button 1 s | A card over the dimmed page, bordered in the instrument's colour | None |
 
-### 7.4 Open questions
+### 7.4 Intensity and build-up (proposed)
+
+The tabla gets a second performance dial beside tempo. Tempo sets how fast the matras go; **intensity** sets how many strokes fill each matra. Four white keys use it to build up to a tihai on sam.
+
+**Intensity, 1 to 100.** It acts on the chosen variation, every cycle, without changing the tempo:
+
+| Intensity | What plays |
+|---|---|
+| 1 | Sam, and one more stroke: the start of khali (or, where sam is khali, the first tali). Like vilambit |
+| about 25 | The first stroke of each vibhag |
+| 50 | The variation exactly as written |
+| about 75 | The theka, with half the matras doubled (DhaGe, TiTa) |
+| 100 | Every matra four strokes, TiRaKiTa style, the theka's bol kept on the beat |
+
+- **Thinning (below 50):** each stroke of the theka gets a rank when the library is built: sam first, then vibhag starts, then the rest. Lower intensity drops the lowest-ranked strokes first, so the taal's shape (sam, tali, khali) always survives.
+- **Filling (above 50):** each matra gets filler strokes from a small table of fillers per bol (DhaGe, TiTa, TiRaKiTa). Higher intensity fills more matras, those leading into the next vibhag first, then splits them finer (2, then 3, then 4 strokes).
+- **Never mechanical:** which matras are filled at a given intensity varies a little from cycle to cycle with the humanise seed (G-2).
+- **Changes:** a turn is heard from the next matra, so the dial feels live; it never moves sam.
+
+**Build-up keys (white keys 1-4, while playing).** Key N means "build up over N cycles and land a tihai on sam":
+
+1. Counting starts at the next sam. Over N cycles, intensity rises from where the dial is to 100.
+2. The last cycle ends with the variation's tihai, placed so its last bol lands on sam (as the TIHAI black key does).
+3. On that sam, intensity goes back to the dial's value.
+4. Key LEDs count down: keys 1 to N light, and one goes out at each sam. Pressing the lit key again cancels; another key replaces it (the last press wins).
+
+The TIHAI black key stays: a tihai at the next sam with no build-up.
+
+**On Home:** ALGO turns intensity, beside SELECT for tempo, so the two performance dials sit together. Variations stay on the black keys (VAR 1-5), so Home loses nothing. The top-left corner shows intensity (the variation name moves under the bol); the top-right shows the build-up countdown ("TIHAI IN 2"); small dots inside the chakra show how many strokes each matra has.
+
+Once agreed, this also changes Section 2 (new requirements), Section 3 (stroke rank and fillers), Section 5 (the sequencer and library) and Section 6 (the build-up flow); those are updated then.
+
+### 7.5 Open questions
 
 > [!IMPORTANT]
 > These block this section from being agreed. A recommendation is not an answer.
 
 | ID | Question | Options | Recommendation |
 |---|---|---|---|
-| Q-28 | Chakra: sam fixed at the top with the playhead going round, or the playhead fixed at the top with the ring turning? | Sam fixed / playhead fixed | Sam fixed: the cycle's shape stays still and readable at a glance |
+| ~~Q-28~~ | ~~Chakra: sam fixed at the top, or the ring turning?~~ | | **Answer:** sam fixed at the top; the playhead goes round |
 | Q-29 | Is a separate stopped screen worth it, or should Home show the chakra at sam with the auditioned bol in the centre? | Separate screen / one Home | One Home, with the drums picture shown briefly in the centre when a bol is auditioned |
-| Q-30 | Should PRESET on Home also change the taal, so a taal can change without leaving the chakra? | Yes / only on the Taal page | Yes |
-| Q-31 | Two buttons for the two tanpuras (ENV, LFO), or one button that alternates? | Two buttons / one | Two buttons: one press to either |
-| Q-32 | Jawari picture: harmonics with a sweeping band, or a vibrating string over a buzzing bridge? | Harmonics / string / both (alternating with SEL) | Decide on the device in M4; prototype both |
-| Q-33 | On the shruti page, with the tabla stopped, should the keys open and close reeds instead of auditioning bols? | Yes / no | Yes: keys mean "this page's notes" on drone pages |
-| Q-34 | Should the A4 reference be adjustable (to match a harmonium)? | Fixed 440 / adjustable 415-466 | Adjustable |
-| Q-35 | Holding PLAY starts or stops everything, but holding any button shows its help card. What wins for PLAY? | PLAY has no help card / a longer hold (2 s) for help / help via HOME + PLAY | PLAY has no help card; its help is on Home's card |
+| ~~Q-30~~ | ~~Should PRESET on Home also change the taal?~~ | | **Answer:** no; the taal changes only on the Taal page. Revisit later if needed |
+| Q-31 | Two buttons for the two tanpuras (ENV, LFO), or one button that alternates? ENV and LFO are two of the FM-1's panel buttons (named for the stock synth's envelope and LFO pages); Riyaz relabels them on screen only | Two buttons / one | Two buttons: one press to either |
+| ~~Q-32~~ | ~~Jawari picture: harmonics or a vibrating string?~~ | | **Answer:** prototype both in M4 and decide on the device |
+| ~~Q-33~~ | ~~On the shruti page, with the tabla stopped, do keys open and close reeds?~~ | | **Answer:** yes |
+| ~~Q-34~~ | ~~Adjustable A4 reference?~~ | | **Answer:** adjustable, 415-466 Hz |
+| ~~Q-35~~ | ~~What wins for a held PLAY: start everything, or help?~~ | | **Answer:** start everything; PLAY has no help card (its help is on Home's card) |
+| Q-36 | Build-up keys: is one "bar" one full cycle of the taal (avartan), counted from the next sam? | Full cycle from the next sam / include the current cycle | Full cycles from the next sam: the landing point is always predictable |
+| Q-37 | After the tihai lands: back to the dial's intensity, stay at 100, or drop to 1? | Back / stay / drop | Back to the dial's value: the build-up is a phrase, not a new setting |
+| Q-38 | Is intensity 50 the variation exactly as written, thinning below and filling above? | 50 = as written / 1 = as written (only filling) | 50 = as written: the dial goes both ways, down to vilambit-like sparseness |
+| Q-39 | Which control turns intensity on Home? | ALGO (variations stay on black keys) / K1 (levels move to the SEL set) | ALGO: beside tempo, and Home keeps its four levels |
 
 ---
 
@@ -1249,14 +1286,18 @@ Most of Riyaz is testable on a Mac: the sound modules have no platform calls, th
 | ~~Q-25~~ | ~~Backup and sharing of setups and presets~~ | Section 8 | resolved |
 | ~~Q-26~~ | ~~Who reviews the thekas, fills and tihais musically~~ | Section 9 | resolved |
 | ~~Q-27~~ | ~~Repository location and visibility~~ | Section 9 | resolved |
-| Q-28 | Chakra orientation | Section 7 | owner |
+| ~~Q-28~~ | ~~Chakra orientation~~ | Section 7 | resolved |
 | Q-29 | Separate stopped screen or one Home | Section 7 | owner |
-| Q-30 | Taal change from Home | Section 7 | owner |
+| ~~Q-30~~ | ~~Taal change from Home~~ | Section 7 | resolved |
 | Q-31 | One or two buttons for the tanpuras | Section 7 | owner |
-| Q-32 | Jawari picture | Section 7 | owner |
-| Q-33 | Keys open reeds on the shruti page | Section 7 | owner |
-| Q-34 | Adjustable A4 | Section 7 | owner |
-| Q-35 | PLAY hold: start everything or help | Section 7 | owner |
+| ~~Q-32~~ | ~~Jawari picture~~ | Section 7 | resolved |
+| ~~Q-33~~ | ~~Keys open reeds on the shruti page~~ | Section 7 | resolved |
+| ~~Q-34~~ | ~~Adjustable A4~~ | Section 7 | resolved |
+| ~~Q-35~~ | ~~PLAY hold: start everything or help~~ | Section 7 | resolved |
+| Q-36 | Build-up: what counts as a bar | Section 7 | owner |
+| Q-37 | Intensity after the tihai | Section 7 | owner |
+| Q-38 | Intensity 50 = as written | Section 7 | owner |
+| Q-39 | Which control turns intensity on Home | Section 7 | owner |
 
 ---
 
