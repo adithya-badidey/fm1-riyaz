@@ -157,6 +157,7 @@ void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         in.intensity = pgeti(P_INTENSITY);
         in.human_ms = pget(P_HUMAN_T);
         in.human_vel = pget(P_HUMAN_V) * 0.01f;
+        in.emphasis = pget(P_EMPHASIS) * (1.0f / 60.0f);
         in.auto_cycles = pgeti(P_AUTO);
         got = seq_block(n, &in, evs, 48);
         for (k = 0; k < got; k++)

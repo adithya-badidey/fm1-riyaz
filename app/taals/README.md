@@ -20,6 +20,8 @@ tihai    ...
 - A space separates matras; `|` marks a vibhag boundary (checked where present).
 - `/` separates the bols inside one matra: `Dha/Ge` is two equal parts, `Ti/Ra/Ki/Ta` four (up to 8).
 - `-` is silence, `S` holds the previous bol.
+- `!` after a bol accents it (`Dha!`): 3 dB over the emphasis the sequencer gives every beat (sam strongest, khali
+  lighter, off-beats softer). Fills rise into sam and tihais grow phrase by phrase on their own.
 - Bol names are case-insensitive and must be in `BOLS` in `tools/gen_taals.py`.
 
 The fills, tihais and the vilambit and drut versions here are first drafts for the engine; a tabla player reviews the

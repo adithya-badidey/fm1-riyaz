@@ -24,6 +24,7 @@ const param_def_t PARAMS[P_COUNT] = {
     [P_LANDS] = G("LANDS", 0, 1, 0, 1, F_INT),
     [P_TAAL] = G("TAAL", 0, 31, 0, 1, F_INT),
     [P_VAR] = G("VAR", 0, 15, 0, 1, F_INT),
+    [P_EMPHASIS] = G("EMPHASIS", 0, 100, 60, 1, F_INT),   /* 60: the emphasis as designed (seq.c emphasis_db) */
     [P_TP_LINK] = G("LINK", 0, 1, 1, 1, F_ONOFF),
     [P_SP_SIZE] = G("SIZE", 0, 1, 0.6f, 0.01f, F_PCT),
     [P_SP_DAMP] = G("DAMP", 0, 1, 0.45f, 0.01f, F_PCT),

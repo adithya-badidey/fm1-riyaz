@@ -27,6 +27,7 @@ typedef struct {                          /* what the render reads from the para
     float human_ms;                       /* timing wander, 0..10 ms */
     float human_vel;                      /* velocity wander, 0..0.3 */
     int auto_cycles;                      /* 0 off, else a change every so many cycles */
+    float emphasis;                       /* how strongly beats are shaped: 0 flat, 1 as designed, up to 1.67 */
 } seq_in_t;
 
 typedef struct {                          /* a snapshot for the screen */

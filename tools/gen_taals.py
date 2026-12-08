@@ -36,8 +36,11 @@ def die(f, line, msg):
     raise SystemExit(f"gen_taals: {f.name}:{line}: {msg}")
 
 
+ACCENTS = {}                                 # (file, line, matra, slot) -> +dB, from "Dha!"
+
+
 def parse_matras(f, ln, text):
-    """'Dha Dhin/Dha | Tin' -> ([[bol ids], ...], [index of the first matra after each bar])"""
+    """'Dha Dhin/Dha | Tin' -> ([[bol ids], ...], [index of the first matra after each bar]); "Dha!" accents a bol"""
     matras, bars = [], []
     for tok in text.split():
         if tok == "|":
@@ -48,6 +51,9 @@ def parse_matras(f, ln, text):
             die(f, ln, f"'{tok}': 1 to 8 bols in a matra")
         ids = []
         for p in parts:
+            if p.endswith("!"):
+                ACCENTS[(f.name, ln, len(matras), len(ids))] = 3.0
+                p = p[:-1]
             u = p.upper()
             if u not in BOL_ID:
                 die(f, ln, f"unknown bol '{p}' (add it to BOLS in tools/gen_taals.py)")
@@ -195,22 +201,56 @@ def c_slots(matras, vels):
     return ", ".join(f"{{{b}, {v}}}" for ms, vs in zip(matras, vels) for b, v in zip(ms, vs))
 
 
-def velocities(t, matras, phrase=False):
+def accent(db):
+    """a slot's accent as stored: 100 is none, 4 a dB (library.h); the sequencer adds the beat's own emphasis"""
+    return max(4, min(250, int(round(100 + 4 * db))))
+
+
+def tihai_shape(matras):
+    """dB per slot of a tihai: its three phrases grow (-1.5, 0, +1.5 dB), each phrase's last bol leans (+2.5), and the
+    landing on sam is the strongest (+4)"""
+    toks = ["/".join(map(str, m)) for m in matras]
+    n = len(toks)
+    for p in range(1, n // 3 + 1):
+        if (n - 3 * p) % 2:
+            continue
+        g = (n - 3 * p) // 2
+        if toks[:p] == toks[p + g:2 * p + g] == toks[2 * p + 2 * g:] and toks[p:p + g] == toks[2 * p + g:2 * p + 2 * g]:
+            break
+    else:
+        p, g = n, 0
+    out = []
+    for m, slots in enumerate(matras):
+        rep_i = 0 if m < p + g else 1 if m < 2 * p + 2 * g else 2
+        in_p = m - rep_i * (p + g)
+        row = []
+        for k, b in enumerate(slots):
+            db = (-1.5, 0.0, 1.5)[rep_i]
+            if in_p == p - 1 and k == len(slots) - 1:
+                db += 2.5
+            if m == n - 1:
+                db = 4.0
+            row.append(db)
+        out.append(row)
+    return out
+
+
+def velocities(t, matras, kind="theka", f=None, ln=None):
+    """theka: none but the author's own ("Dha!"); a fill rises into sam; a tihai is shaped (tihai_shape)"""
+    shape = tihai_shape(matras) if kind == "tihai" else None
+    n = len(matras)
     out = []
     for m, slots in enumerate(matras):
         row = []
         for k, b in enumerate(slots):
-            if phrase:
-                v = 110 if k == 0 else 92
-            elif k:
-                v = 84
-            elif m == 0:
-                v = 120
-            elif m in t["starts"]:
-                v = 108
+            if kind == "tihai":
+                db = shape[m][k]
+            elif kind == "fill":
+                db = 4.0 if m == n - 1 else -2.0 + 3.5 * m / max(1, n - 2)
             else:
-                v = 98
-            row.append(v if b >= 2 else 0)
+                db = 0.0
+            db += ACCENTS.get((f.name, ln, m, k), 0.0) if f else 0.0
+            row.append(accent(db) if b >= 2 else 0)
         out.append(row)
     return out
 
@@ -261,19 +301,19 @@ def generate():
                 if lname not in v["versions"]:
                     ver.append("{{0, 0, 0}, 0, 0}")
                     continue
-                matras = v["versions"][lname][0]
+                matras, _, vln = v["versions"][lname]
                 r = ranks(t, matras)
                 L.append(f"static const uint8_t {q}l{li}_d[] = {{{', '.join(str(len(m)) for m in matras)}}};")
-                L.append(f"static const slot_t {q}l{li}_s[] = {{{c_slots(matras, velocities(t, matras))}}};")
+                L.append(f"static const slot_t {q}l{li}_s[] = {{{c_slots(matras, velocities(t, matras, 'theka', t['file'], vln))}}};")
                 L.append(f"static const uint16_t {q}l{li}_r[] = {{{', '.join(map(str, r))}}};")
                 ns = sum(1 for m in matras for b in m if b >= 2)
                 ver.append(f"{{{{{M}, {q}l{li}_d, {q}l{li}_s}}, {q}l{li}_r, {ns}}}")
             for kind in ("fills", "tihais"):
                 pats = []
-                for k, (matras, _) in enumerate(v[kind]):
+                for k, (matras, pln) in enumerate(v[kind]):
                     nm = f"{q}{kind[0]}{k}"
                     L.append(f"static const uint8_t {nm}_d[] = {{{', '.join(str(len(m)) for m in matras)}}};")
-                    L.append(f"static const slot_t {nm}_s[] = {{{c_slots(matras, velocities(t, matras, True))}}};")
+                    L.append(f"static const slot_t {nm}_s[] = {{{c_slots(matras, velocities(t, matras, kind[:-1], t['file'], pln))}}};")
                     pats.append(f"{{{len(matras)}, {nm}_d, {nm}_s}}")
                 L.append(f"static const pattern_t {q}_{kind}[] = {{{', '.join(pats)}}};")
             vnames.append(f'{{"{v["name"]}", {{{", ".join(ver)}}}, {len(v["fills"])}, {len(v["tihais"])}, '

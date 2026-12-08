@@ -14,6 +14,9 @@ enum { BOL_REST, BOL_HOLD };              /* slot bols 0 and 1; real bols from 2
 enum { MARK_SAM, MARK_TALI, MARK_KHALI, MARK_SAM_KHALI };
 enum { LAYA_VILAMBIT, LAYA_MADHYA, LAYA_DRUT, NLAYA };
 
+/* vel: the slot's own accent, 100 = none, 4 a dB (a fill's rise, a tihai's shape, "Dha!" in the text); the sequencer
+ * adds the beat's emphasis (seq.c emphasis_db) */
+#define ACCENT_NONE 100
 typedef struct { uint8_t bol, vel; } slot_t;
 typedef struct {
     uint16_t matras;                      /* how many matras the pattern covers */

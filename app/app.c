@@ -64,7 +64,7 @@ static const page_t PAGES[NPAGES] = {
     [PG_GLOBAL] = {"GLOBAL", INST_NONE, {{P_SA, P_SA_CENTS, P_TEMPO, P_DAYAN}, {P_A4, P_SCHEME, P_MASTER_TRIM, -1}},
                    "GLO: MIDI page"},
     [PG_GLOBAL_MIDI] = {"MIDI", INST_NONE, {{-1, -1, -1, -1}, {-1, -1, -1, -1}}, "GLO: back to Sa and laya"},
-    [PG_TAAL] = {"TAAL", INST_TABLA, {{P_HUMAN_T, P_HUMAN_V, P_AUTO, P_TABLA_LEVEL}, {-1, -1, -1, -1}},
+    [PG_TAAL] = {"TAAL", INST_TABLA, {{P_HUMAN_T, P_HUMAN_V, P_EMPHASIS, P_AUTO}, {P_TABLA_LEVEL, P_TABLA_SEND, -1, -1}},
                  "PRESET taal, ALGO variation"},
 };
 static const uint16_t INST_COL[5] = {COL_TABLA, COL_TP1, COL_TP2, COL_SHRUTI, COL_TEXT};

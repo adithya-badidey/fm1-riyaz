@@ -117,17 +117,62 @@ static void push(mt_t t, uint8_t bol, uint8_t vel)
     S.q[i].vel = vel;
 }
 
-static uint8_t humanise_vel(uint8_t v, const seq_in_t *in)
+/* ---------------------------------------------------------------------------------------- emphasis --- */
+/* how much louder or softer a stroke is than the beat's middle, in dB, before the EMPHASIS knob scales it: the taal's
+ * shape (sam strongest, a tali's start lifted, khali lighter, the matra before sam leaning in), where in the matra
+ * (off-beats softer, quarter-beats softer still), and the stroke (an open bayan full, the dayan alone a little lighter,
+ * closed strokes clearly lighter) */
+static float emphasis_db(uint32_t m, uint32_t k, uint32_t div, uint8_t bol)
 {
-    float f = (float)v * (1.0f + in->human_vel * rng_bi(&S.rng));
-    return (uint8_t)(f < 1.0f ? 1.0f : f > 127.0f ? 127.0f : f);
+    const taal_t *t = S.t;
+    int starts, vib = lib_vibhag_of(t, (int)m, &starts);
+    int mark = t->vibhag_mark[vib];
+    const bol_t *b = &BOLS[bol];
+    float d = 0.0f;
+    if (k == 0) {
+        if (m == 0)
+            d += mark == MARK_SAM_KHALI ? 2.5f : 3.5f;
+        else if (starts)
+            d += mark == MARK_KHALI ? -0.5f : 2.0f;
+        if (m + 1u == t->matras)
+            d += 1.0f;
+    } else {
+        d += 2u * k == div ? -3.5f : -5.5f;
+    }
+    if (m && mark == MARK_KHALI)
+        d -= 1.5f;
+    if (b->bayan == ST_GE || b->bayan == ST_GHE)
+        d += 0.5f;
+    else if (b->dayan == ST_TE || b->dayan == ST_RE || b->bayan == ST_KE || b->bayan == ST_KAT)
+        d -= 3.0f;
+    else
+        d -= 1.0f;
+    return d;
+}
+
+/* dB to the voice's velocity: its gain goes as velocity^1.5 (tabla.c), so +3 dB is a factor 10^(3/30); the middle of
+ * the beat sits at 88, which leaves about 5 dB above it for sam and a tihai's landing */
+static uint8_t velocity_for(float db, const seq_in_t *in)
+{
+    float f = 88.0f * fm_exp2f(db * 0.110730936f);       /* 10^(db / 30) */
+    f *= 1.0f + in->human_vel * rng_bi(&S.rng);
+    return (uint8_t)(f < 4.0f ? 4.0f : f > 127.0f ? 127.0f : f);
 }
 
 /* one stroke at matra am, part k of div; timing wanders by the humanise amount, but sam never comes early and no
- * stroke leaves its own part of the matra */
-static void stroke(uint32_t am, uint32_t k, uint32_t div, uint8_t bol, uint8_t vel, const seq_in_t *in, int on_sam)
+ * stroke leaves its own part of the matra. accent: the slot's own (library.h: 100 none, 4 a dB); beat: whether the
+ * beat's emphasis applies (a theka) or the phrase carries its own shape (a fill, a tihai) */
+static void stroke(uint32_t am, uint32_t k, uint32_t div, uint8_t bol, uint8_t accent, const seq_in_t *in, int on_sam,
+                   int beat)
 {
     float f = (float)k / (float)div;
+    float db = ((float)accent - (float)ACCENT_NONE) * 0.25f;
+    uint32_t m = am - S.cyc_start;
+    if (beat)
+        db += emphasis_db(m < S.t->matras ? m : 0u, k, div, bol);
+    else if (k)
+        db -= 1.5f;                       /* (inside a phrase, the matra's later strokes a little lighter) */
+    db *= in->emphasis;
     if (in->human_ms > 0.0f) {
         float j = in->human_ms * 0.001f * in->tempo / 60.0f * rng_bi(&S.rng);
         float lim = 0.3f / (float)div;
@@ -137,7 +182,7 @@ static void stroke(uint32_t am, uint32_t k, uint32_t div, uint8_t bol, uint8_t v
             j = -j;
         f += j;
     }
-    push(mt(am, f), bol, humanise_vel(vel, in));
+    push(mt(am, f), bol, velocity_for(db, in));
 }
 
 /* ---------------------------------------------------------------------------------------- intensity --- */
@@ -220,7 +265,7 @@ static void make_matra(uint32_t am, const seq_in_t *in)
     int sam_here = 0, inten;
     if (am == S.next_sam) {
         if (S.stopping && am == S.stop_at) {     /* the stop: Dha on sam, and nothing after it */
-            push(mt(am, 0.0f), bol_dha, 118);
+            push(mt(am, 0.0f), bol_dha, velocity_for(4.0f * in->emphasis, in));
             S.gen_stopped = 1;
             return;
         }
@@ -237,7 +282,7 @@ static void make_matra(uint32_t am, const seq_in_t *in)
         for (k = 0; k < div; k++) {
             const slot_t *sl = &S.ph->slots[off + k];
             if (sl->bol >= 2)
-                stroke(am, k, div, sl->bol, sl->vel, in, sam_here);
+                stroke(am, k, div, sl->bol, sl->vel, in, sam_here, 0);
         }
         if (j + 1u == S.ph->matras) {      /* its last bol is on sam: done */
             S.ph = 0;
@@ -258,11 +303,11 @@ static void make_matra(uint32_t am, const seq_in_t *in)
         for (k = 0; k < div; k++) {
             const slot_t *sl = &ver->theka.slots[s0 + k];
             if (sl->bol >= 2 && ver->rank[s0 + k] >= floor_rank)
-                stroke(am, k, div, sl->bol, sl->vel, in, sam_here);
+                stroke(am, k, div, sl->bol, sl->vel, in, sam_here, 1);
         }
     } else {                                /* filling: matras into the next vibhag first, split in 2, then in 4 */
         uint32_t M = S.t->matras, p = 0, target = 1;
-        uint8_t first = 0, fvel = 100;
+        uint8_t first = 0, fvel = ACCENT_NONE;
         float x = (float)(inten - 50) / 50.0f;
         while (p < M && S.fo[p] != m)
             p++;
@@ -279,14 +324,14 @@ static void make_matra(uint32_t am, const seq_in_t *in)
             for (k = 0; k < div; k++) {
                 const slot_t *sl = &ver->theka.slots[s0 + k];
                 if (sl->bol >= 2)
-                    stroke(am, k, div, sl->bol, sl->vel, in, sam_here);
+                    stroke(am, k, div, sl->bol, sl->vel, in, sam_here, 1);
             }
-        } else if (target == 2) {
-            stroke(am, 0, 2, FILLERS[first].in2[0], fvel, in, sam_here);
-            stroke(am, 1, 2, FILLERS[first].in2[1], 80, in, sam_here);
+        } else if (target == 2) {             /* (the fillers take the beat's emphasis for their places) */
+            stroke(am, 0, 2, FILLERS[first].in2[0], fvel, in, sam_here, 1);
+            stroke(am, 1, 2, FILLERS[first].in2[1], ACCENT_NONE, in, sam_here, 1);
         } else {
             for (k = 0; k < 4u; k++)
-                stroke(am, k, 4, FILLERS[first].in4[k], k ? (uint8_t)(76 + 4 * (k & 1u)) : fvel, in, sam_here);
+                stroke(am, k, 4, FILLERS[first].in4[k], k ? ACCENT_NONE : fvel, in, sam_here, 1);
         }
     }
     S.counts[m & 31u] = (uint8_t)(S.nq - n0);

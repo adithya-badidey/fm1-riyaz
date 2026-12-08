@@ -13,13 +13,13 @@ static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 
 #define MAXEV 20000
-static struct { double s; uint8_t bol; } ev[MAXEV];
+static struct { double s; uint8_t bol, vel; } ev[MAXEV];
 static int nev;
 static double now_s;                      /* samples since the start of the run */
 
 static seq_in_t in_default(float tempo, int intensity)
 {
-    seq_in_t in = {tempo, intensity, 0.0f, 0.0f, 0};
+    seq_in_t in = {tempo, intensity, 0.0f, 0.0f, 0, 0.0f};
     return in;
 }
 
@@ -33,6 +33,7 @@ static void run(const seq_in_t *in, double samples)
         for (i = 0; i < got && nev < MAXEV; i++) {
             ev[nev].s = now_s + out[i].offset;
             ev[nev].bol = out[i].bol;
+            ev[nev].vel = out[i].vel;
             nev++;
         }
         now_s += n;
@@ -295,6 +296,63 @@ static void test_humanise(void)
     CHECK(early == 0, "sam early %d times", early);
 }
 
+/* emphasis: the velocity of the stroke at matra m of the second cycle (Teentaal at 120, one stroke a matra) */
+static int vel_at(double matra)
+{
+    int i;
+    for (i = 0; i < nev; i++)
+        if (fabs(ev[i].s / spm(120) - matra) < 0.01)
+            return ev[i].vel;
+    return -1;
+}
+
+static void test_emphasis(void)
+{
+    seq_in_t in = in_default(120, 50);
+    int v[16], i, flat = 1;
+    in.emphasis = 1.0f;
+    start(0, 0);
+    run(&in, 2 * 16 * spm(120) + 100);
+    for (i = 0; i < 16; i++)
+        v[i] = vel_at(16 + i);
+    printf("  emphasis, Teentaal: sam %d, tali %d, beat %d, khali %d, khali Tin %d, into sam %d\n", v[0], v[4], v[1],
+           v[8], v[9], v[15]);
+    CHECK(v[0] > v[4] && v[4] > v[1], "sam %d > a tali's start %d > a beat %d", v[0], v[4], v[1]);
+    CHECK(v[8] < v[4] && v[8] < v[0], "khali's start %d lighter than a tali's %d", v[8], v[4]);
+    CHECK(v[9] < v[1], "khali's Tin %d lighter than tali's Dhin %d", v[9], v[1]);
+    CHECK(v[15] > v[14], "the matra into sam leans: %d over %d", v[15], v[14]);
+    CHECK(v[0] - v[9] >= 25, "sam to khali's Tin spans %d (a clear shape)", v[0] - v[9]);
+    /* EMPHASIS 0: flat */
+    in.emphasis = 0.0f;
+    start(0, 0);
+    run(&in, 2 * 16 * spm(120) + 100);
+    for (i = 1; i < 16; i++)
+        flat &= vel_at(16 + i) == vel_at(16);
+    CHECK(flat, "emphasis 0: every beat the same");
+    /* intensity 100: each matra's first stroke over the three inside it; closed strokes lighter */
+    in = in_default(120, 100);
+    in.emphasis = 1.0f;
+    start(0, 0);
+    run(&in, 2 * 16 * spm(120) + 100);
+    CHECK(vel_at(17) > vel_at(17.5) && vel_at(17.5) > vel_at(17.25), "a filled matra: beat %d, half %d, quarter %d",
+          vel_at(17), vel_at(17.5), vel_at(17.25));
+    /* a tihai: its phrases grow, and the landing on sam is the strongest of it */
+    in = in_default(120, 50);
+    in.emphasis = 1.0f;
+    start(0, 0);
+    run(&in, 3 * spm(120));
+    seq_post(SQ_TIHAI_IN, 1);
+    run(&in, 16 * spm(120));
+    {
+        int land = vel_at(16), first = vel_at(6), third = vel_at(14), most = 0;
+        for (i = 0; i < nev; i++)
+            if (ev[i].s / spm(120) > 5.9 && ev[i].s / spm(120) < 15.99 && ev[i].vel > most)
+                most = ev[i].vel;
+        CHECK(land > most, "the tihai lands on sam at %d, over the rest of it (%d)", land, most);
+        CHECK(third > first, "the third phrase %d over the first %d", third, first);
+    }
+}
+
 int main(void)
 {
     test_library();
@@ -305,6 +363,7 @@ int main(void)
     test_stop();
     test_laya();
     test_humanise();
+    test_emphasis();
     printf(fails ? "seq: %d failed\n" : "seq: all passed\n", fails);
     return fails != 0;
 }
