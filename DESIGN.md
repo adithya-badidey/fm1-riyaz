@@ -3,11 +3,11 @@ title: "Riyaz: FM-1 accompaniment firmware, software design"
 status: accepted            # draft | in-review | accepted | superseded
 mode: design             # design | review | as-built
 scope: "whole firmware: tabla taal sequencer, tanpura, shruti drone"
-version: 1.6.0
+version: 1.7.0
 authors: []
 reviewers: []
 created: 2026-12-05
-updated: 2026-12-07
+updated: 2026-12-08
 repo: "github.com/adithya-badidey/fm1-riyaz (private)"
 supersedes: null
 changelog:
@@ -19,6 +19,7 @@ changelog:
   - { version: 1.4.0, date: 2026-12-07, change: "Section 7.4: white keys 1-8 are tihai keys (TIHAI black key removed); Q-36 to Q-39 answered; Q-40" }
   - { version: 1.5.0, date: 2026-12-07, change: "Q-40: the tempo picks a variation's laya version. Intensity, tihai keys and laya versions carried into Sections 2, 3, 5, 6 and 12 (FR-50 to FR-52)" }
   - { version: 1.6.0, date: 2026-12-08, change: "Q-29: one Home. Q-31: ENV and LFO with a tanpura Link (FR-53). All Section 7 questions answered" }
+  - { version: 1.7.0, date: 2026-12-08, change: "Section 7, User interface, agreed" }
 sections:                # todo | draft | agreed. Move on only once a section is agreed.
   context: agreed
   goals-and-requirements: agreed
@@ -26,7 +27,7 @@ sections:                # todo | draft | agreed. Move on only once a section is
   architecture: agreed
   modules: agreed
   flows: agreed
-  ui: draft
+  ui: agreed
   data: agreed
   cross-cutting: agreed
   decisions: agreed
@@ -909,6 +910,10 @@ sequenceDiagram
 
 ## 7. User interface
 
+Wireframes on a [design canvas](https://claude.ai/artifact/LUBXBzng6rEU4iCh7vPvUo), drawn on the FM-1's own fonts (12 px minimum). Four bands on every page; one button per instrument (ENV and LFO for the tanpuras, with Link on by default); one Home with the taal chakra, where SELECT sets tempo and ALGO intensity; white keys 1-8 land a tihai on sam after a build-up of up to eight cycles; the tempo picks the laya version.
+
+<details><summary><b>✅ Agreed</b> · show section</summary>
+
 The UI is drawn as wireframes on a design canvas: **[Riyaz FM-1 UI wireframes](https://claude.ai/artifact/LUBXBzng6rEU4iCh7vPvUo)** (private to the owner). It shows a controls map and eight screens at 2x the FM-1's 240 x 240. This section records what the wireframes decide; the canvas is the picture of it. It serves G-9 (a joyous UI) and the display requirements of G-3.
 
 ### 7.1 One screen layout everywhere
@@ -1008,8 +1013,7 @@ This also changes Section 2 (new requirements), Section 3 (stroke rank and fille
 
 ### 7.5 Open questions
 
-> [!IMPORTANT]
-> These block this section from being agreed. A recommendation is not an answer.
+All answered by the owner.
 
 | ID | Question | Options | Recommendation |
 |---|---|---|---|
@@ -1026,6 +1030,10 @@ This also changes Section 2 (new requirements), Section 3 (stroke rank and fille
 | ~~Q-38~~ | ~~Is intensity 50 the variation as written?~~ | | **Answer:** yes; thinning below, filling above |
 | ~~Q-39~~ | ~~Which control turns intensity on Home?~~ | | **Answer:** ALGO |
 | ~~Q-40~~ | ~~Where do the laya versions of a theka live?~~ | | **Answer:** the tempo picks the version (vilambit, madhya, drut), switching at sam; intensity thins or fills whichever is playing, 50 being as written (FR-52) |
+
+---
+
+</details>
 
 ---
 
