@@ -43,6 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOUNDS = ROOT / "app" / "sounds"
 STROKES = ["NA", "TIN", "TUN", "TE", "RE", "TAS", "GE", "GHE", "KE", "KAT"]   # app/core/library.h ST_*
 RINGING_DAYAN = {"NA", "TIN", "TUN"}
+DAYAN = {"NA", "TIN", "TUN", "TE", "RE", "TAS"}
 RATE = 32000
 BUDGET = 69 * 4096 - 32                     # app.h APP_RES_SECTORS, less the region's header
 MAGIC = 0x314B4254                          # "TBK1"
@@ -176,7 +177,10 @@ def pitch(x, rate, lo=120.0, hi=800.0):
     a, b, c = ac[best - 1], ac[best], ac[best + 1]
     den = a - 2 * b + c
     off = 0.5 * (a - c) / den if den else 0.0
-    return rate / (best + off)
+    if not -1.0 < off < 1.0:
+        off = 0.0
+    f = rate / (best + off)
+    return f if lo <= f <= hi else 0.0
 
 
 # ------------------------------------------------------------------------------------------- stand-ins ---
@@ -291,7 +295,7 @@ def build(force_wav_dir=None):
         for src, z, r, y in prepared[st]:
             pcm = np.clip(np.round(z * 32767), -32768, 32767).astype(np.int16)
             enc, p0, i0 = adpcm_encode(pcm)
-            root = pitch(y, r) if st in RINGING_DAYAN else 0.0
+            root = pitch(y, r) if st == "NA" else 0.0     # the drum's pitch: its Na
             take_rows.append((len(data), len(pcm), p0, i0, int(round(root * 10)), 4096))
             if force_wav_dir:
                 dec = adpcm_decode(enc, len(pcm), p0, i0)
@@ -300,13 +304,14 @@ def build(force_wav_dir=None):
                 with wave.open(str(d / f"{st}_{len(take_rows)}.wav"), "wb") as w:
                     w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(dec.tobytes())
             data += enc
-    # closed dayan strokes take the ringing ones' tuning (they shift with the drum)
-    roots = [t[4] for t, s in zip(take_rows, [s for s in STROKES for _ in prepared[s]]) if s in RINGING_DAYAN and t[4]]
+    # the dayan's tuning comes from its Na: each Na take lands on Sa by its own measured pitch (FR-3), and every other
+    # dayan stroke moves by the Na's median, so Tun stays where it sits against Na (the drum's own modes)
+    roots = [t[4] for t, s in zip(take_rows, [s for s in STROKES for _ in prepared[s]]) if s == "NA" and t[4]]
     med = int(np.median(roots)) if roots else 0
     rows = []
     flat = [s for s in STROKES for _ in prepared[s]]
     for (off, fr, p0, i0, root, gain), s in zip(take_rows, flat):
-        if s in ("TE", "RE", "TAS") or (s in RINGING_DAYAN and not root):
+        if s in DAYAN and not (s == "NA" and root):   # each Na on Sa by its own pitch; the rest follow Na's
             root = med
         rows.append(struct.pack("<IIhBBHH", off, fr, p0, i0, 0, min(root, 65535), gain))
     hdr_len = 32 + 4 * len(STROKES) + 16 * len(rows)

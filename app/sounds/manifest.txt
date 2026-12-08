@@ -4,13 +4,16 @@
 # Recordings: "tabla bols" by mmiron, Freesound pack 8162, CC0 (https://freesound.org/people/mmiron/packs/8162/).
 # The pack has no Tin and no Kat of its own: an open Na stands in for Tin, Ke for Kat.
 
-NA    len=1.2  takes=2  mmiron/na.wav mmiron/na_sharp.wav
-TIN   len=1.4  takes=2  mmiron/na-open.wav
+# Chosen by listening to the numbers (2026-12-08): the dayan sits near 280 Hz (Na, Tas); ghe_2, ghe_3 and ghe_7 settle
+# from about 116 to 90 Hz as a freely struck bayan does (Ge, in Dha and Dhin); ghe_5 and ghe_6 ring steady at 92 Hz for
+# 3.5 s (Ghe: the voice adds the meend); ghe_4 already rises (not used, the voice's meend would double it)
+NA    len=1.0  takes=2  mmiron/na.wav mmiron/na_sharp.wav
+TIN   len=1.2  takes=1  mmiron/na-open.wav
 TUN   len=1.4  takes=2  mmiron/tun.wav mmiron/tun_2.wav mmiron/tun_3.wav
 TE    len=0.3  takes=3  mmiron/te.wav mmiron/te_2.wav mmiron/te_middlefinger.wav
-RE    len=0.3  takes=2  mmiron/re.wav mmiron/te_2.wav
-TAS   len=0.8  takes=2  mmiron/tas.wav mmiron/tas_2.wav mmiron/tas_3.wav
-GE    len=1.2  takes=2  mmiron/ghe.wav mmiron/ghe_2.wav
-GHE   len=1.4  takes=3  mmiron/ghe_4.wav mmiron/ghe_6.wav mmiron/ghe_8.wav
+RE    len=0.3  takes=2  mmiron/re.wav mmiron/te_ne.wav
+TAS   len=0.8  takes=2  mmiron/tas_2.wav mmiron/tas_3.wav
+GE    len=1.0  takes=3  mmiron/ghe_7.wav mmiron/ghe_2.wav mmiron/ghe_3.wav
+GHE   len=1.4  takes=2  mmiron/ghe_5.wav mmiron/ghe_6.wav
 KE    len=0.3  takes=3  mmiron/ke.wav mmiron/ke_2.wav mmiron/ke_3.wav
 KAT   len=0.3  takes=1  gain=2 mmiron/ke_3.wav

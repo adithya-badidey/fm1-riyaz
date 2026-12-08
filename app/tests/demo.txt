@@ -1,0 +1,27 @@
+# A listening demo (not a test): Teentaal at 160 with both tanpuras, intensity rising, a tihai into sam, then a stop on
+# sam. sh build.sh --host; app/build/host/riyaz_host app/tests/demo.txt app/build/host  ->  app/build/host/demo.wav
+wait 900
+master 3600
+tap ENV
+wait 30
+tap PLAY
+wait 30
+tap LFO
+wait 30
+tap PLAY
+wait 30
+tap HOME
+wait 30
+wav demo.wav
+wait 2500
+tap PLAY
+wait 12000
+turn ALGO 15
+wait 12000
+tapkey w2
+wait 22000
+turn ALGO -40
+wait 12000
+tap PLAY
+wait 9000
+wavstop

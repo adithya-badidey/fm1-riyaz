@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 sh build.sh --host
 out=app/build/host
 for t in app/tests/*.txt; do
-    case "$t" in *screens.txt) continue ;; esac
+    case "$t" in *screens.txt|*demo.txt) continue ;; esac
     echo "== $t"
     "$out/riyaz_host" "$t" "$out" > "$out/$(basename "$t" .txt).log" 2>&1 || { tail -30 "$out/$(basename "$t" .txt).log"; exit 1; }
 done
