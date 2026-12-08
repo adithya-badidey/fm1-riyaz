@@ -3,7 +3,7 @@ title: "Riyaz: FM-1 accompaniment firmware, software design"
 status: accepted            # draft | in-review | accepted | superseded
 mode: design             # design | review | as-built
 scope: "whole firmware: tabla taal sequencer, tanpura, shruti drone"
-version: 1.4.0
+version: 1.5.0
 authors: []
 reviewers: []
 created: 2026-12-05
@@ -17,6 +17,7 @@ changelog:
   - { version: 1.2.0, date: 2026-12-06, change: "Section 7.1: 12 px minimum text on the device type scale; tag line folded into the page and footer" }
   - { version: 1.3.0, date: 2026-12-07, change: "Section 7: answers to Q-28, Q-30, Q-32 to Q-35; intensity dial and build-up keys proposed (7.4), Q-36 to Q-39" }
   - { version: 1.4.0, date: 2026-12-07, change: "Section 7.4: white keys 1-8 are tihai keys (TIHAI black key removed); Q-36 to Q-39 answered; Q-40" }
+  - { version: 1.5.0, date: 2026-12-07, change: "Q-40: the tempo picks a variation's laya version. Intensity, tihai keys and laya versions carried into Sections 2, 3, 5, 6 and 12 (FR-50 to FR-52)" }
 sections:                # todo | draft | agreed. Move on only once a section is agreed.
   context: agreed
   goals-and-requirements: agreed
@@ -157,9 +158,12 @@ The common taals are there, played the way tabla players play them.
 | ID | Requirement | Priority | Acceptance |
 |---|---|---|---|
 | FR-4 | Built-in taals include at least: Teentaal, Ektaal, Jhaptaal, Rupak, Keherwa, Dadra, Deepchandi, Dhamar, Chautaal, Tilwada, Jhoomra, Addha, Sooltaal, Pancham Sawari, Bhajani | Must | Each is selectable and plays its correct number of matras and vibhags |
-| FR-5 | Each taal has at least 5 variations: the basic theka, prakars (alternative thekas), and laya-specific versions (vilambit, madhya, drut) where tabla practice distinguishes them | Must | At least 5 variations for every taal in FR-4 |
+| FR-5 | Each taal has at least 5 variations: the basic theka and prakars (alternative thekas). A variation has laya versions (vilambit, madhya, drut) where tabla practice distinguishes them, chosen by the tempo (FR-52) | Must | At least 5 variations for every taal in FR-4 |
 | FR-6 | Each variation has at least one fill (tukda or short phrase) and one tihai that lands on sam | Must | Every variation has both; triggering one plays it and the cycle resumes exactly at sam |
 | FR-7 | A change of variation or a triggered fill takes effect at the next sam (or the next vibhag, as an option), never mid-stroke | Must | Measured on the audio output, the change starts on the beat |
+| FR-50 | An intensity dial, 1 to 100, sets how many strokes fill each matra without changing the tempo: 50 plays the version as written; lower drops the least important strokes first, down to sam and one more stroke at 1; higher adds fillers (DhaGe, TiTa, TiRaKiTa), up to four strokes in every matra at 100. Sam, tali and khali strokes play at every setting | Must | At 1 only sam and one stroke sound; at 50 the output equals the written theka; at 100 every matra has four strokes; a turn is heard from the next matra |
+| FR-51 | Tihai keys: while playing, white key 1 plays the variation's tihai, ending on the next sam it fits before; keys 2 to 8 raise intensity from the dial's value to 100 over that many cycles, counted from the next sam, and end the last cycle with the tihai on sam. Intensity then returns to the dial's value. The key lights count down; the last press wins; pressing the lit key cancels | Must | Key 4 pressed mid-cycle: the tihai's last bol lands on the sam that ends the fourth cycle after the next sam, measured on the output, and intensity is back at the dial's value after it |
+| FR-52 | The tempo chooses a variation's laya version: the vilambit version below a slow threshold, the drut version above a fast one, madhya between (thresholds per taal, by default 60 and 200 matras per minute). The switch happens at sam, with 5 % hysteresis so a tempo near a threshold does not flip back and forth. A variation with fewer versions uses the nearest one | Must | Sweep the tempo from 40 to 220: the version changes near each threshold, only at sam; a variation with one version plays it at every tempo |
 | FR-34 | Randomness that keeps it alive: humanised timing and velocity (amount adjustable, 0 = machine-exact); alternate recordings of the same stroke so repeats never sound identical; and an optional auto mode that picks a variation or a fill now and then (how often adjustable) | Must | At 0 every pass is identical; above 0 passes differ audibly but stay on the beat; auto mode changes variation only at sam |
 | QR-2 | Tabla timing jitter against the tempo grid | Must | 1 ms or less, measured on the output |
 | QR-3 | Tabla sounds realistic enough for a soloist to perform with | Must | Owner's listening test against a live tabla recording |
@@ -173,7 +177,7 @@ At a glance, from a metre away, the soloist sees where they are in the taal.
 |---|---|---|---|
 | FR-8 | The screen shows the whole cycle: every matra, sam marked X, tali by its number, khali as 0, and the matra now playing | Must | Correct for every built-in taal |
 | FR-9 | The current bol is shown large, and animated graphics pulse with each stroke (bayan and dayan separately) | Must | Visible from 1 m in a normally lit room |
-| FR-10 | The key LEDs follow the playhead on the white keys (for now the white keys' only job while playing: Section 5 Q-19) | Should | The lit key moves with each step |
+| FR-10 | While playing, the lights of white keys 9 to 16 follow the playhead (keys 1 to 8 are the tihai keys, FR-51) | Should | The lit key moves with each matra |
 | QR-4 | Screen and LED updates track the audio | Should | Within 20 ms of the stroke |
 
 ### G-4 Make the theka your own
@@ -305,7 +309,7 @@ Riyaz is a pleasure to use: you can find anything without the manual, the screen
 
 ## 3. Domain model
 
-Two halves meet at Sa. Rhythm: taal → vibhag → matra; a variation is a theka plus fills and tihais written as bols on slots (1-8 per matra); a bol always maps to the same strokes (one per drum), each with one or more recorded takes, which may glide (meend). Drone: two tanpuras (strings) and a shruti box (reeds), each note a swara relative to Sa, sound saved as a voicing. A session is what is live; setups are saved sessions.
+Two halves meet at Sa. Rhythm: taal → vibhag → matra; a variation is a theka (in up to three laya versions, chosen by tempo) plus fills and tihais written as bols on slots (1-8 per matra), thinned or filled by intensity; a bol always maps to the same strokes (one per drum), each with one or more recorded takes, which may glide (meend). Drone: two tanpuras (strings) and a shruti box (reeds), each note a swara relative to Sa, sound saved as a voicing. A session is what is live; setups are saved sessions.
 
 <details><summary><b>✅ Agreed</b> · show section</summary>
 
@@ -318,13 +322,15 @@ flowchart TD
   session["Session"] --> sa["Sa"]
   session --> laya["Laya"]
   session --> variation["Variation"]
+  session --> intensity["Intensity"]
   session --> tanpura["Tanpura (x2)"]
   session --> shruti["Shruti box"]
 
   taal["Taal"] --> vibhag["Vibhag"]
   vibhag --> matra["Matra"]
   variation --> taal
-  variation --> theka["Theka"]
+  variation --> version["Laya version"]
+  version --> theka["Theka"]
   variation --> phrase["Fill / Tihai"]
   theka --> slot["Slot"]
   phrase --> slot
@@ -348,10 +354,13 @@ flowchart TD
 | **Taal** | A named rhythmic cycle: a number of matras grouped into vibhags. **Always:** at least one matra; exactly one sam, on the first matra; the vibhags add up to the matra count | Teentaal: 16 matras, vibhags 4+4+4+4 |
 | **Vibhag** | A section of the taal, marked by a clap (tali, with its number), a wave (khali, 0), or sam (X, which is also the first tali). **Always:** the first vibhag starts on sam | Teentaal's third vibhag (matras 9-12) is khali |
 | **Matra** | One beat of the taal. **Always:** belongs to exactly one vibhag | Teentaal matra 9, the first khali matra |
-| **Laya** | The tempo, in matras per minute, and its family name: vilambit (slow), madhya (medium), drut (fast). **Always:** 10 to 360 matras per minute | Madhya laya, 160 |
+| **Laya** | The tempo, in matras per minute, and its family name: vilambit (slow), madhya (medium), drut (fast). It also chooses which laya version of the variation plays. **Always:** 10 to 360 matras per minute | Madhya laya, 160 |
 | **Theka** | The basic accompaniment pattern for a whole cycle, written as bols on slots. **Always:** covers exactly one cycle | Teentaal: Dha Dhin Dhin Dha, Dha Dhin Dhin Dha, Dha Tin Tin Ta, Ta Dhin Dhin Dha |
-| **Variation** | One way of playing a taal: a theka plus its own fills and tihais, and the laya range it suits. **Always:** belongs to one taal; has at least one fill and one tihai | Teentaal prakar 2, madhya, with its own tukda and tihai |
-| **Slot** | A place for one bol (or a rest) in time: a matra divided into 1 to 8 equal parts. Carries a velocity | Matra 1 split in 4: Dha, Ti, Dha, Ge |
+| **Variation** | One way of playing a taal (the theka or a prakar): up to three laya versions, plus its own fills and tihais. **Always:** belongs to one taal; has at least one laya version, one fill and one tihai | Teentaal prakar 2, with madhya and drut versions, its own tukda and tihai |
+| **Laya version** | A variation's theka as it is played at one laya; the tempo chooses which one plays. Vilambit versions have the most strokes per matra, since each matra is long; drut versions the fewest. **Always:** covers one cycle of the variation's taal; the version in play changes only at sam | Ektaal theka, vilambit version, with fillers inside each matra |
+| **Intensity** | How many strokes fill each matra, 1 to 100, independent of tempo. 50 is the version as written; lower drops slots by rank; higher adds fillers. **Always:** sam, tali and khali strokes always play | Intensity 72: about half the matras doubled |
+| **Filler** | Strokes added inside a matra when intensity is above 50, from a small table per bol. **Always:** the matra's written bol stays on the beat | Dha becomes Dha Ge, then Dha TiRaKiTa |
+| **Slot** | A place for one bol (or a rest) in time: a matra divided into 1 to 8 equal parts. Carries a velocity and a rank: how important it is when intensity thins the theka (sam first, then vibhag starts, then the rest), worked out by the build | Matra 1 split in 4: Dha, Ti, Dha, Ge |
 | **Bol** | A spoken tabla syllable, and what to play for it: one or two strokes (one per drum) played together. **Always:** at most one dayan and one bayan stroke; the same bol always maps to the same strokes | Dha = Na (dayan) + Ge (bayan); Tin = Tin (dayan) alone |
 | **Stroke** | One hand action on one drum. Dayan (right, tuned to Sa): Na, Tin, Tun, Te, Re, Tas. Bayan (left, bass): Ge, Ghe, Ke, Kat. **Always:** belongs to one drum | Na: the ringing rim stroke on the dayan |
 | **Take** | One recording of a stroke. A stroke has one or more takes, chosen in turn or at random, so repeats differ. A take may carry a pitch glide (meend), mostly for Ghe | Na, take 2 of 3; Ghe rising a whole tone over 200 ms |
@@ -371,7 +380,7 @@ flowchart TD
 | **Reed** | One reed: its swara and whether it is open | Reed Pa, open |
 | **Voicing** | The sound of a drone instrument: every synth parameter (pluck, string, jawari, body, filter, movement), saved as a preset with a name. **Always:** belongs to one kind of instrument (tanpura or shruti box) | Tanpura voicing "Concert": bright jawari, 5 s cycle |
 | **Setup** | A saved, named copy of a session, recalled in one action. **Always:** a fixed number of slots | Slot 3 "Yaman practice" |
-| **Session** | Everything live now: Sa, laya, the chosen variation, humanise, which instruments are playing, and each instrument's voicing and strings or reeds. Restored at power-on | Sa C#, Teentaal prakar 2 at 160, both tanpuras on, shruti off |
+| **Session** | Everything live now: Sa, laya, the chosen variation, intensity, humanise, which instruments are playing, and each instrument's voicing and strings or reeds. Restored at power-on | Sa C#, Teentaal prakar 2 at 160, both tanpuras on, shruti off |
 
 ### 3.3 Worked examples
 
@@ -383,7 +392,8 @@ Each example is written using only the concepts above.
 |---|---|---|
 | Sa | C# (MIDI 49), 0 cents | The user's voice |
 | Taal | Teentaal, 16 matras, vibhags 4+4+4+4: X, 2, 0, 3 | Standard |
-| Variation | Theka, madhya | Built-in |
+| Variation | Theka; its madhya version plays, chosen by the tempo | Built-in |
+| Intensity | 50: as written | Default |
 | Theka slots | One slot per matra: Dha Dhin Dhin Dha / Dha Dhin Dhin Dha / Dha Tin Tin Ta / Ta Dhin Dhin Dha | Standard theka |
 | Bols used | Dha = Na + Ge; Dhin = Tin + Ge; Tin = Tin; Ta = Na | Common mapping |
 | Fill | Tukda over matras 13-16, four slots per matra (Dha Ti Dha Ge / Na Dha Ti Dha / Ge Na Dha Ti / Dha Ge Na –), resolving onto Dha at the next sam | Built-in (illustrative) |
@@ -400,7 +410,8 @@ Each example is written using only the concepts above.
 |---|---|---|
 | Sa | A (MIDI 57), −10 cents | A female voice, a harmonium tuned flat |
 | Taal | Rupak, 7 matras, vibhags 3+2+2: X/0 (sam is khali), 1, 2 | Standard |
-| Variation | Theka, vilambit | Built-in |
+| Variation | Theka; its vilambit version plays, chosen by the tempo | Built-in |
+| Intensity | 40: a little thinner than written | The user |
 | Theka slots | Tin Tin Na / Dhi Na / Dhi Na | Standard theka |
 | Bols used | Tin = Tin; Na = Na; Dhi = Tun + Ge (gharanas differ) | Common mapping |
 | Fill | None chosen | |
@@ -610,12 +621,18 @@ Interfaces are C (the firmware's language), signatures and types only. Every sou
   typedef struct { uint8_t bol; uint8_t vel; } slot;          /* bol 0 = silence, 1 = hold (S) */
   typedef struct { uint16_t matras; const uint8_t *div;        /* slots in each matra, 1..8 */
                    const slot *slots; } pattern;                /* slots in order */
-  typedef struct { const char *name; uint8_t laya;              /* VILAMBIT, MADHYA, DRUT */
-                   pattern theka; uint8_t nfill, ntihai;
+  typedef struct { pattern theka; const uint8_t *rank; } version;   /* rank per slot, 255 = sam */
+  typedef struct { const char *name;
+                   version laya[3];                             /* VILAMBIT, MADHYA, DRUT; matras 0 = none */
+                   uint8_t nfill, ntihai;
                    const pattern *fills, *tihais; } variation;  /* fills/tihais end on sam */
   typedef struct { const char *name; uint8_t matras, nvibhag;
                    const uint8_t *vibhag_len, *vibhag_mark, *tali_no;
+                   uint16_t vilambit_below, drut_above;         /* matras per minute; FR-52 */
                    uint8_t nvar; const variation *vars; } taal;
+  /* intensity above 50: what a matra holding this bol becomes, split 2, 3 or 4 ways */
+  typedef struct { uint8_t bol; const uint8_t *in2, *in3, *in4; } filler;
+  extern const filler FILLERS[]; extern const uint8_t NFILLERS;
   typedef struct { const char *name; int8_t dayan, bayan; } bol;  /* stroke ids, -1 none */
 
   extern const taal TAALS[]; extern const uint8_t NTAALS;
@@ -625,7 +642,7 @@ Interfaces are C (the firmware's language), signatures and types only. Every sou
   const palette_entry *palette_key(uint8_t key);   /* black keys: core 11; white keys: the rest and groups */
   ```
 
-- **Invariants (checked by the build):** vibhag lengths sum to `matras`; the first vibhag is sam; every theka covers one cycle; every variation has at least one fill and one tihai; every fill and tihai is at most a whole number of cycles long and ends on sam; every bol name in the text exists in `BOLS`.
+- **Invariants (checked by the build):** vibhag lengths sum to `matras`; the first vibhag is sam; every version's theka covers one cycle; every variation has at least one version, one fill and one tihai; sam's slot has the highest rank and every vibhag's first slot outranks the rest of its vibhag; every bol in a theka has a filler; every fill and tihai is at most a whole number of cycles long and ends on sam; every bol name in the text exists in `BOLS`.
 - **Errors and edge cases:** the build fails with the file and line of any broken rule; nothing is checked at run time.
 
 ### 5.3 `transport`
@@ -652,21 +669,25 @@ Interfaces are C (the firmware's language), signatures and types only. Every sou
 
 ### 5.4 `sequencer`
 
-- **Responsibility:** walks the current variation in time and emits stroke events; queues changes for sam; humanise and auto mode.
+- **Responsibility:** walks the current variation in time and emits stroke events; picks the laya version for the tempo; thins or fills it for intensity; queues changes for sam; tihai keys and their build-up; humanise and auto mode.
 - **Public interface:**
 
   ```c
   typedef struct { uint32_t offset; int8_t stroke; uint8_t vel; int8_t take; } stroke_ev;
   void seq_select(const taal *t, uint8_t var);       /* applied at the next sam if playing */
-  void seq_queue(uint8_t kind, uint8_t index);       /* FILL or TIHAI: next cycle that fits, ending on sam */
+  void seq_queue(uint8_t kind, uint8_t index);       /* FILL: next cycle that fits, ending on sam */
+  void seq_intensity(uint8_t v);                     /* 1..100, heard from the next matra */
+  void seq_tihai_in(uint8_t cycles);                 /* 1: tihai at the next sam it fits; 2..8: build-up
+                                                        over that many cycles from the next sam; 0: cancel */
+  int  seq_tihai_left(void);                         /* cycles to go, for the key lights; -1 if none */
   void seq_seed(uint32_t seed);                      /* humanise is deterministic for a seed (tests) */
   /* render: the events falling in this block, in time order; returns how many */
   uint32_t seq_block(uint32_t nframes, stroke_ev *out, uint32_t max);
   int seq_now(uint16_t *matra, uint8_t *slot, uint8_t *bol);   /* for the display */
   ```
 
-- **Owns state:** current pattern and read position, the queued change, PRNG state, auto-mode counter.
-- **Invariants:** a queued variation, fill or tihai starts so that it ends exactly on sam (or begins exactly at sam, for a variation); humanised timing never moves a stroke across sam or before the previous stroke; at humanise 0 the output is identical every cycle.
+- **Owns state:** current pattern, version and read position, the queued change, the dial's intensity and the build-up (start cycle, length, intensity in effect), PRNG state, auto-mode counter.
+- **Invariants:** a queued variation, fill or tihai starts so that it ends exactly on sam (or begins exactly at sam, for a variation); humanised timing never moves a stroke across sam or before the previous stroke; at humanise 0 the output is identical every cycle; at intensity 50 the output is the written version; no intensity removes a sam, tali or khali stroke; the version and a build-up's start change only at sam; after a tihai lands, intensity is the dial's value.
 - **Errors and edge cases:** a fill longer than the remaining cycle waits for the next one; selecting another taal while playing switches at sam and restarts from its matra 1; a hold (S) emits nothing and does not choke the ringing stroke.
 
 ### 5.5 `bank` and `tabla`
@@ -794,13 +815,13 @@ stateDiagram-v2
   Playing --> Stopped: stop pressed twice
   Stopped --> Following: MIDI Start received while following
   Following --> Stopped: MIDI Stop, or clock lost for 0.5 s
-  Playing --> Playing: tempo, variation, fill, tihai (queued to sam)
+  Playing --> Playing: tempo, intensity, variation, fill, tihai keys (land on sam)
 ```
 
 - Start always begins at sam with the first slot of the theka, on the first frame of the next block (at most 5.8 ms later).
 - The drones are independent of this machine: each has only on and off (6.6).
 
-### 6.3 A queued change landing on sam
+### 6.3 A tihai key: build-up landing on sam
 
 ```mermaid
 sequenceDiagram
@@ -808,17 +829,20 @@ sequenceDiagram
   participant Q as event queue
   participant Sq as sequencer (render)
   participant T as tabla
-  U->>Q: QUEUE {TIHAI, 0}
-  U-->>U: message "TIHAI at sam", black key blinks
+  U->>Q: TIHAI_IN {3} (white key 3)
+  U-->>U: message "TIHAI IN 3", white keys 1-3 lit
   Q->>Sq: drained at the next block
-  Sq-->>Sq: start = end of cycle - tihai length; if already past, the next cycle
-  loop each block
-    Sq->>T: stroke events from the theka, then the tihai from its start
+  Sq-->>Sq: build-up starts at the next sam; tihai start = end of the third cycle - tihai length
+  loop each matra of the three cycles
+    Sq-->>Sq: intensity in effect rises from the dial's value toward 100
+    Sq->>T: stroke events from the version, thinned or filled for that intensity
   end
-  Sq-->>U: position shows the tihai playing; key lit
-  Sq-->>Sq: last bol lands on sam, theka resumes
+  Sq->>T: the tihai, from its start
+  Sq-->>U: one key light goes out at each sam
+  Sq-->>Sq: last bol lands on sam; intensity back to the dial's value
 ```
 
+- Key 1 has no build-up: the tihai starts at end of cycle - tihai length, or in the next cycle if that is already past.
 - A variation change takes effect **at** sam; a fill or tihai **ends** on sam. A second request before the first lands replaces it (the last press wins), and pressing the same key again cancels it.
 - Auto mode posts the same events itself, at most once per its period.
 
@@ -827,6 +851,8 @@ sequenceDiagram
 - The knob writes `P_TEMPO`; the render reads it at the start of each block and changes the rate at which the transport phase advances. The phase itself never jumps, so no stroke is skipped or doubled (FR-19).
 - Strokes already sounding keep their pitch and length; only the spacing of future strokes changes.
 - Halve and double (black keys while playing) change tempo at the next sam, not mid-cycle, and the theka continues at the same matra.
+- When the tempo crosses a laya threshold, the variation's version for the new laya takes over at the next sam (FR-52).
+- Intensity (ALGO on Home) works the same way as tempo: the render reads it each block and applies it from the next matra.
 
 ### 6.5 Following MIDI clock
 
@@ -939,7 +965,7 @@ Colours: tabla saffron, tanpura 1 teal, tanpura 2 blue, shruti box pink, PLAY gr
 |---|---|---|---|
 | 1 Home, playing | HOME | Taal chakra: a dot per matra, marks outside, current matra large; big bol in the centre with pulsing rings; bayan and dayan meters | Tabla, tanpura 1, tanpura 2, shruti box levels |
 | 2 Home, stopped | HOME again, or stop | The two drums lit where the auditioned bol strikes them; "DHA = NA + GE" | The same four levels |
-| 3 Taal and variation | SEQ | Taal list with matra counts; vibhag blocks with marks; theka in Bhatkhande text; variation list with laya | Humanise time, humanise strength, auto period, land on sam or vibhag |
+| 3 Taal and variation | SEQ | Taal list with matra counts; vibhag blocks with marks; theka in Bhatkhande text; variation list (prakars), with the laya versions each has and the one playing marked | Humanise time, humanise strength, auto period, land on sam or vibhag |
 | 4 Tanpura: strings | ENV (LFO for tanpura 2) | Strings between nut and bridge, glowing as plucked | Swara, cents, level of the selected string; cycle length |
 | 5 Tanpura: jawari and tone | ENV, third press | Harmonics of the ringing string, with the jawari band sweeping down | Jawari, settle time, brightness, decay (SEL: body, filter, drift) |
 | 6 Shruti box | EDIT | Bellows that breathe; two octaves of reeds, open ones filled | Breathing depth, rate, brightness, beating |
@@ -976,7 +1002,7 @@ Keys 9-16 keep showing the playhead. The black key the TIHAI control used is spa
 
 **On Home:** ALGO turns intensity, beside SELECT for tempo, so the two performance dials sit together. Variations stay on the black keys (VAR 1-5), so Home loses nothing. The top-left corner shows intensity (the variation name moves under the bol); the top-right shows the countdown ("TIHAI IN 2", with eight lights matching the keys); small dots inside the chakra show how many strokes each matra has.
 
-This also changes Section 2 (new requirements), Section 3 (stroke rank and fillers), Section 5 (the sequencer and library) and Section 6 (the build-up flow, and the TIHAI black key's removal); they are updated once Q-40 is settled, since it changes what a variation is.
+This also changes Section 2 (new requirements), Section 3 (stroke rank and fillers), Section 5 (the sequencer and library) and Section 6 (the build-up flow, and the TIHAI black key's removal); they now include it (FR-50 to FR-52).
 
 ### 7.5 Open questions
 
@@ -997,7 +1023,7 @@ This also changes Section 2 (new requirements), Section 3 (stroke rank and fille
 | ~~Q-37~~ | ~~Intensity after the tihai?~~ | | **Answer:** back to the dial's value |
 | ~~Q-38~~ | ~~Is intensity 50 the variation as written?~~ | | **Answer:** yes; thinning below, filling above |
 | ~~Q-39~~ | ~~Which control turns intensity on Home?~~ | | **Answer:** ALGO |
-| Q-40 | Where do the laya versions of a theka (vilambit, madhya, drut) live? | Separate variations / points on the intensity dial (vilambit at about 75, since it has the most strokes per matra) / intensity 1 = vilambit (the dial becomes calm-to-intense, not strokes per matra) / chosen by tempo | Chosen by tempo: vilambit is a laya, and its theka is written for slow matras. Below about 60 matras per minute the vilambit theka plays, above about 200 the drut theka, madhya between; the switch happens at sam. Intensity then thins or fills whichever version is playing, 50 being as written |
+| ~~Q-40~~ | ~~Where do the laya versions of a theka live?~~ | | **Answer:** the tempo picks the version (vilambit, madhya, drut), switching at sam; intensity thins or fills whichever is playing, 50 being as written (FR-52) |
 
 ---
 
@@ -1300,7 +1326,7 @@ Most of Riyaz is testable on a Mac: the sound modules have no platform calls, th
 | ~~Q-37~~ | ~~Intensity after the tihai~~ | Section 7 | resolved |
 | ~~Q-38~~ | ~~Intensity 50 = as written~~ | Section 7 | resolved |
 | ~~Q-39~~ | ~~Which control turns intensity on Home~~ | Section 7 | resolved |
-| Q-40 | Laya versions as points on the intensity scale | Section 7 | owner |
+| ~~Q-40~~ | ~~Where laya versions live~~ | Section 7 | resolved |
 
 ---
 
@@ -1327,7 +1353,7 @@ Each milestone leaves a working firmware that installs and returns to stock. The
 
 ### M3: Taal engine
 
-- [ ] Bhatkhande text parser and build checker; transport; sequencer with queued changes, stop on sam, humanise
+- [ ] Bhatkhande text parser and build checker; transport; sequencer with queued changes, stop on sam, humanise, intensity, tihai keys and laya versions chosen by tempo
 - [ ] Teentaal, Keherwa and Rupak with a theka, a fill and a tihai each; timing measured from the simulator (QR-2)
 
 ### M4: The UI
