@@ -61,3 +61,4 @@ jobs:
           path: |
             app/build/riyaz*.fwsc
             app/build/riyaz.bin
+            app/build/riyaz*-res.bin
