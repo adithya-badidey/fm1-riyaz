@@ -434,6 +434,13 @@ static void live_key(uint32_t k)          /* the tabla playing: black keys are l
     }
 }
 
+static int str_eq(const char *a, const char *b)   /* (no C library on the FM-1) */
+{
+    while (*a && *a == *b)
+        a++, b++;
+    return *a == *b;
+}
+
 /* a group plays as one matra at the current tempo, its bols evenly inside it */
 static const struct { const char *name; const char *bols[4]; } GROUPS[] = {
     {"DHAGE", {"DHA", "GE"}}, {"TITA", {"TI", "TA"}}, {"TIRAKITA", {"TI", "RA", "KI", "TA"}},
@@ -445,7 +452,7 @@ static void audition(uint32_t k)
     ui.aud_name = b >= 0 ? PAL_BLACK[b] : PAL_WHITE[w < 0 ? 0 : w];
     ui.aud_bol = (uint8_t)bol_named(ui.aud_name);
     for (g = 0; g < (int)(sizeof GROUPS / sizeof GROUPS[0]); g++)
-        if (!strcmp(GROUPS[g].name, ui.aud_name))
+        if (str_eq(GROUPS[g].name, ui.aud_name))
             break;
     if (g < (int)(sizeof GROUPS / sizeof GROUPS[0])) {
         int n = 0;
