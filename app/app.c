@@ -28,6 +28,7 @@ enum {
     PG_SHRUTI, PG_SHRUTI_TONE,
     PG_SPACE,
     PG_GLOBAL, PG_GLOBAL_MIDI,
+    PG_TAAL,
     NPAGES
 };
 /* each page: its title, instrument, two sets of four knobs (-1 none); string and reed knobs are relative to the
@@ -63,6 +64,8 @@ static const page_t PAGES[NPAGES] = {
     [PG_GLOBAL] = {"GLOBAL", INST_NONE, {{P_SA, P_SA_CENTS, P_TEMPO, P_DAYAN}, {P_A4, P_SCHEME, P_MASTER_TRIM, -1}},
                    "GLO: MIDI page"},
     [PG_GLOBAL_MIDI] = {"MIDI", INST_NONE, {{-1, -1, -1, -1}, {-1, -1, -1, -1}}, "GLO: back to Sa and laya"},
+    [PG_TAAL] = {"TAAL", INST_TABLA, {{P_HUMAN_T, P_HUMAN_V, P_AUTO, P_TABLA_LEVEL}, {-1, -1, -1, -1}},
+                 "PRESET taal, ALGO variation"},
 };
 static const uint16_t INST_COL[5] = {COL_TABLA, COL_TP1, COL_TP2, COL_SHRUTI, COL_TEXT};
 
@@ -77,6 +80,16 @@ static struct {
     uint32_t last_draw;
     uint8_t redraw;
     uint8_t armed;                        /* which instruments a held PLAY starts: bit INST_* */
+    uint8_t tihai_key;                    /* the tihai key pressed (1..8), lit until the tihai lands; 0 none */
+    uint32_t tihai_at;
+    float tempo_mul;                      /* half or double tempo, waiting for the next sam (0 none) */
+    uint32_t mul_cycle;
+    uint32_t taps[4];                     /* REC: tap tempo */
+    uint8_t ntaps;
+    const char *aud_name;                 /* the bol auditioned with the tabla stopped, shown for a moment */
+    uint8_t aud_bol;
+    uint32_t aud_until;
+    seq_state_t sq;                       /* the sequencer as of this frame */
 } ui;
 
 static int two_cores;
@@ -127,6 +140,8 @@ void app_init(void)
     session_load();
     two_cores = plat_cpu2_set(1) == 0;
     engine_init(two_cores, tanpura_mem, space_mem);
+    seq_post(SQ_TAAL, (int16_t)(pgeti(P_TAAL) % NTAALS));
+    seq_post(SQ_VAR, (int16_t)pgeti(P_VAR));
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12) { engine_render(lr, n, master_q12); }
@@ -232,6 +247,7 @@ static void page_button(int b)
     case B_EDIT: go(ui.page == PG_SHRUTI ? PG_SHRUTI_TONE : PG_SHRUTI); break;
     case B_FX: go(PG_SPACE); break;
     case B_GLO: go(ui.page == PG_GLOBAL ? PG_GLOBAL_MIDI : PG_GLOBAL); break;
+    case B_SEQ: go(PG_TAAL); break;
     default: break;
     }
 }
@@ -241,6 +257,17 @@ static void set_inst(int inst, int on)
     static const char *const NAME[4] = {"TABLA", "TANPURA 1", "TANPURA 2", "SHRUTI BOX"};
     if (inst >= INST_NONE)
         return;
+    if (inst == INST_TABLA) {             /* the tabla is the sequencer: a start begins on sam, a stop ends on it */
+        if (on) {
+            seq_post(SQ_START, 0);
+            ui.armed |= 1u << INST_TABLA;
+            app_say("TABLA", "FROM SAM");
+        } else {
+            seq_post(SQ_STOP, 0);
+            app_say("TABLA", ui.sq.stopping ? "STOPPED" : "ENDS ON SAM");
+        }
+        return;
+    }
     params_set(inst_on_param(inst), (float)on);
     if (on)
         ui.armed |= (uint8_t)(1u << inst);
@@ -252,7 +279,10 @@ static void play_press(void)
     int inst = inst_of_page();
     if (inst == INST_NONE)
         inst = INST_TABLA;
-    set_inst(inst, !pgeti(inst_on_param(inst)));
+    if (inst == INST_TABLA)               /* playing: one press ends on sam, two stop at once (seq.c) */
+        set_inst(INST_TABLA, !ui.sq.playing);
+    else
+        set_inst(inst, !pgeti(inst_on_param(inst)));
 }
 
 /* PLAY held: everything that was armed starts, or everything stops */
@@ -261,8 +291,13 @@ static void play_hold(void)
     int i, any = 0;
     for (i = 0; i < INST_NONE; i++)
         any |= pgeti(inst_on_param(i));
-    for (i = 0; i < INST_NONE; i++)
+    any |= ui.sq.playing;
+    for (i = 1; i < INST_NONE; i++)
         params_set(inst_on_param(i), (float)(!any && (ui.armed >> i & 1u)));
+    if (any)
+        seq_post(SQ_STOP_NOW, 0);
+    else if (ui.armed & 1u)
+        seq_post(SQ_START, 0);
     app_say(any ? "ALL" : "START", any ? "STOPPED" : "ALL");
 }
 
@@ -294,19 +329,137 @@ static void algo_turn(int32_t e)
         ui.reed = (uint8_t)clamp((int32_t)ui.reed + e, 0, 24);
     } else if (ui.page == PG_HOME) {
         params_turn(P_INTENSITY, e, 0);
+    } else if (ui.page == PG_TAAL) {
+        int nv = TAALS[pgeti(P_TAAL) % NTAALS].nvar;
+        params_set(P_VAR, (float)clamp(pgeti(P_VAR) + e, 0, nv - 1));
+        seq_post(SQ_VAR, (int16_t)pgeti(P_VAR));
     }
     ui.redraw = 1;
 }
 
+static void preset_turn(int32_t e)
+{
+    if (ui.page == PG_TAAL) {             /* another taal: from its sam if playing (Q-30: only on this page) */
+        params_set(P_TAAL, (float)clamp(pgeti(P_TAAL) + e, 0, NTAALS - 1));
+        params_set(P_VAR, 0);
+        seq_post(SQ_TAAL, (int16_t)pgeti(P_TAAL));
+        ui.redraw = 1;
+    }
+}
+
+/* ------------------------------------------------------------------------------------- the live keys --- */
+static const uint8_t WK[16] = PLAT_WHITE_KEYS, BK[11] = PLAT_BLACK_KEYS;
+static int white_index(uint32_t k) { int i; for (i = 0; i < 16; i++) if (WK[i] == k) return i; return -1; }
+static int black_index(uint32_t k) { int i; for (i = 0; i < 11; i++) if (BK[i] == k) return i; return -1; }
+
+/* the bol palette when stopped (Q-20): black keys the core eleven, white keys the rest and groups */
+static const char *const PAL_BLACK[11] = {"DHA", "DHIN", "DHI", "TA", "TIN", "TUN", "GE", "GHE", "KE", "TI", "RE"};
+static const char *const PAL_WHITE[16] = {"DHET", "KAT", "TIT", "TA", "NA", "TE", "GE", "GIN", "KRAN", "DHAGE",
+                                          "TITA", "TIRAKITA", "KITATAKA", "DHATI", "GHEN", "TAS"};
+static int bol_named(const char *n)
+{
+    int i, j;
+    for (i = 0; i < NBOLS; i++) {
+        for (j = 0; n[j] && BOLS[i].name[j] == n[j]; j++)
+            ;
+        if (!BOLS[i].name[j] && (!n[j] || j >= 2))   /* a group shows its first bol (DHAGE: DHA) */
+            return i;
+    }
+    return 2;
+}
+
+static void live_key(uint32_t k)          /* the tabla playing: black keys are live controls, white 1-8 tihai keys */
+{
+    int b = black_index(k), w = white_index(k);
+    char t[16];
+    if (b >= 0 && b < 5) {
+        const taal_t *ta = &TAALS[ui.sq.taal % NTAALS];
+        if (b < ta->nvar) {
+            params_set(P_VAR, (float)b);
+            seq_post(SQ_VAR, (int16_t)b);
+            app_say(ta->vars[b].name, "AT SAM");
+        } else {
+            app_say("NO VARIATION", "");
+        }
+    } else if (b == 5) {
+        seq_post(SQ_FILL, 0);
+        app_say("FILL", "INTO SAM");
+    } else if (b == 6) {
+        params_set(P_AUTO, pgeti(P_AUTO) ? 0.0f : 4.0f);
+        app_say("AUTO", pgeti(P_AUTO) ? "ON" : "OFF");
+    } else if (b == 7 || b == 8) {
+        ui.tempo_mul = b == 7 ? 0.5f : 2.0f;
+        ui.mul_cycle = ui.sq.cycle;
+        app_say(b == 7 ? "HALF TEMPO" : "DOUBLE TEMPO", "AT SAM");
+    } else if (b == 9) {
+        seq_post(SQ_CANCEL, 0);
+        ui.tihai_key = 0;
+        ui.tempo_mul = 0.0f;
+        app_say("CANCELLED", "");
+    } else if (w >= 0 && w < 8) {
+        int n = w + 1;
+        if (ui.tihai_key == n) {          /* the lit key again: cancel */
+            seq_post(SQ_TIHAI_IN, 0);
+            ui.tihai_key = 0;
+            app_say("TIHAI", "CANCELLED");
+        } else {
+            seq_post(SQ_TIHAI_IN, (int16_t)n);
+            ui.tihai_key = (uint8_t)n;
+            ui.tihai_at = plat_ms();
+            t[0] = 0;
+            if (n == 1)
+                text_cat(t, "AT SAM");
+            else {
+                char d[4] = {(char)('0' + n), 0};
+                text_cat(t, "IN ");
+                text_cat(t, d);
+            }
+            app_say("TIHAI", t);
+        }
+    }
+}
+
+static void audition(uint32_t k)
+{
+    int b = black_index(k), w = white_index(k);
+    ui.aud_name = b >= 0 ? PAL_BLACK[b] : PAL_WHITE[w < 0 ? 0 : w];
+    ui.aud_bol = (uint8_t)bol_named(ui.aud_name);
+    ui.aud_until = plat_ms() + 1000u;
+    ui.redraw = 1;
+}
+
+static void tap_tempo(void)
+{
+    uint32_t now = plat_ms();
+    if (ui.ntaps && now - ui.taps[(ui.ntaps - 1u) & 3u] > 2000u)
+        ui.ntaps = 0;
+    ui.taps[ui.ntaps & 3u] = now;
+    ui.ntaps++;
+    if (ui.ntaps >= 2u) {
+        uint32_t n = ui.ntaps < 4u ? ui.ntaps : 4u, first = ui.taps[(ui.ntaps - n) & 3u];
+        float ms = (float)(now - first) / (float)(n - 1u);
+        char t[12];
+        params_set(P_TEMPO, 60000.0f / ms);
+        params_text(P_TEMPO, t);
+        app_say("TAP TEMPO", t);
+    }
+}
+
 static void key_down(uint32_t k)
 {
+    if (ui.sq.playing) {
+        live_key(k);
+        return;
+    }
     /* the shruti box's page: keys open and close reeds (Q-33); the 27 keys from F3, the first 25 are the reeds */
     if ((ui.page == PG_SHRUTI || ui.page == PG_SHRUTI_TONE) && k < 25u) {
         int id = P_SH_OPEN0 + (int)k;
         params_set(id, (float)!pgeti(id));
         ui.reed = (uint8_t)k;
         ui.redraw = 1;
+        return;
     }
+    audition(k);
 }
 
 static void input(void)
@@ -335,6 +488,11 @@ static void input(void)
         case B_OCTDN: sa_step(-1); break;
         case B_OCTUP: sa_step(1); break;
         case B_SEL: sel_press(); break;
+        case B_REC: tap_tempo(); break;
+        case B_ARP:
+            params_set(P_AUTO, pgeti(P_AUTO) ? 0.0f : 4.0f);
+            app_say("AUTO", pgeti(P_AUTO) ? "ON" : "OFF");
+            break;
         case B_SAVE:
             app_say("SAVE", session_save() == 0 ? "DONE" : "FAILED");
             break;
@@ -359,6 +517,8 @@ static void input(void)
             params_turn(P_TEMPO, e, 0);
         else if (k == EN_ALGO)
             algo_turn(e);
+        else if (k == EN_PRESET)
+            preset_turn(e);
         else if (k >= EN_K1) {
             int id = knob_param((int)(k - EN_K1));
             if (id >= 0)
@@ -378,10 +538,23 @@ static void input(void)
         int inst = inst_of_page();
         if (inst != INST_NONE && pgeti(inst_on_param(inst)))
             lit |= 1u << B_PLAY;
-        if (ui.page == PG_SHRUTI || ui.page == PG_SHRUTI_TONE)
+        if (ui.sq.playing) {
+            int left = ui.sq.tihai_left;
+            if (left >= 0)                    /* white keys 1..N lit, one going out at each sam */
+                for (k = 0; k <= (uint32_t)(left < 7 ? left : 7); k++)
+                    lk |= 1u << WK[k];
+            lk |= 1u << WK[8 + ui.sq.matra % 8u];   /* keys 9-16: the playhead */
+            if (ui.sq.var < 5u)
+                lk |= 1u << BK[ui.sq.var];
+            if (pgeti(P_AUTO))
+                lk |= 1u << BK[6];
+            if (ui.sq.playing)
+                lit |= 1u << B_PLAY;
+        } else if (ui.page == PG_SHRUTI || ui.page == PG_SHRUTI_TONE) {
             for (k = 0; k < 25u; k++)
                 if (pgeti(P_SH_OPEN0 + (int)k))
                     lk |= 1u << k;
+        }
         plat_glow(1);
         plat_leds(btn | lit, keys | lk);
     }
@@ -498,27 +671,235 @@ static void title_for(char *t)
 }
 
 /* ---- the pictures, page by page; y in screen rows, drawn into whichever band is current (cv_band) ---- */
+/* the bol's name as written in Bhatkhande text: "Dha", "Tin" */
+static void bol_title(int bol, char *out)
+{
+    const char *n = BOLS[bol].name;
+    int i;
+    for (i = 0; n[i] && i < 7; i++)
+        out[i] = i ? (char)(n[i] >= 'A' && n[i] <= 'Z' ? n[i] + 32 : n[i]) : n[i];
+    out[i] = 0;
+}
+
+static void two_digit(char *d, int v)    /* "10/16" pieces */
+{
+    char t[8];
+    int n = 0;
+    do t[n++] = (char)('0' + v % 10); while ((v /= 10) && n < 6);
+    while (n) *d++ = t[--n];
+    *d = 0;
+}
+
+/* Home (DESIGN.md Section 7.3, screens 1 and 2): the taal chakra; intensity top left, the tihai's countdown top right;
+ * the drums; a bol auditioned with the tabla stopped shows for a moment over it */
 static void pic_home(void)
 {
-    char t[16];
-    int i;
-    static const char *const NAME[4] = {"TABLA", "TANPURA 1", "TANPURA 2", "SHRUTI BOX"};
-    for (i = 0; i < 4; i++) {
-        int32_t y = 36 + i * 34;
-        int on = pgeti(inst_on_param(i));
-        if (on)
-            cv_rect(8, y, 10, 22, INST_COL[i]);
-        else
-            box(8, y, 10, 22, INST_COL[i]);
-        txt(26, y, &FONT_B, NAME[i], on ? COL_TEXT : COL_SOFT);
-        txt(26, y + 15, &FONT_XS, on ? "PLAYING" : "OFF", on ? INST_COL[i] : COL_LABEL);
+    const seq_state_t *q = &ui.sq;
+    const taal_t *t = &TAALS[(q->playing ? q->taal : pgeti(P_TAAL)) % NTAALS];
+    int N = t->matras, i, v, start = 0;
+    int cur = q->playing ? q->matra : -1;
+    const int32_t cx = 120, cy = 103, r = 54, rl = 69;
+    char s[24];
+    float pulse = engine_drum(0) > engine_drum(1) ? engine_drum(0) : engine_drum(1);
+    /* intensity, top left */
+    txt(8, 30, &FONT_XS, "INTENSITY", COL_LABEL);
+    two_digit(s, q->playing && q->intensity ? q->intensity : pgeti(P_INTENSITY));
+    txt(8, 44, &FONT_M, s, COL_TEXT);
+    cv_rect(8, 71, 44, 4, COL_RULE);
+    cv_rect(8, 71, (pgeti(P_INTENSITY) * 44) / 100, 4, COL_TABLA);
+    /* top right: a tihai on its way, or the variation queued */
+    if (q->playing && q->tihai_left >= 0) {
+        txt_r(232, 30, &FONT_XS, "TIHAI IN", COL_LABEL);
+        if (q->tihai_left > 0) {
+            two_digit(s, q->tihai_left);
+            txt_r(232, 44, &FONT_M, s, COL_TABLA);
+        } else {
+            txt_r(232, 48, &FONT_B, "THIS CYCLE", COL_TABLA);
+        }
+        for (i = 0; i < 8; i++)
+            cv_rect(232 - 8 * 5 + i * 5, 71, 4, 5, i <= q->tihai_left ? COL_TABLA : RGB(44, 44, 50));
+    } else if (q->playing && q->queued_var >= 0) {
+        txt_r(232, 30, &FONT_XS, "NEXT", COL_LABEL);
+        txt_r(232, 46, &FONT_XS, t->vars[q->queued_var % t->nvar].name, COL_TABLA);
     }
-    txt_r(232, 36, &FONT_XS, "SA", COL_LABEL);
-    params_text(P_SA, t);
-    txt_r(232, 50, &FONT_L, t, COL_TEXT);
-    txt_r(232, 100, &FONT_XS, "TEMPO", COL_LABEL);
-    params_text(P_TEMPO, t);
-    txt_r(232, 114, &FONT_M, t, COL_TEXT);
+    /* the chakra: a dot per matra, sam at the top; the strokes in each matra as small dots inside */
+    if (pulse > 0.05f && q->playing)
+        ring(cx, cy, 40, dim(COL_TABLA, 0.25f + 0.6f * pulse));
+    else
+        ring(cx, cy, 40, q->playing ? dim(COL_TABLA, 0.3f) : RGB(42, 42, 48));
+    for (i = 0; i < N; i++) {
+        float a = (-90.0f + (float)i * 360.0f / (float)N) * 0.0174533f;
+        int32_t x = cx + (int32_t)(fm_cosf(a) * (float)r), y = cy + (int32_t)(fm_sinf(a) * (float)r);
+        int vs, vib = lib_vibhag_of(t, i, &vs), khali = t->vibhag_mark[vib] == MARK_KHALI;
+        int32_t rad = i == cur ? 6 : vs ? 4 : 3;
+        uint16_t c;
+        int k, ns = q->playing ? q->strokes[i & 31] : 0;
+        if (!q->playing)
+            c = RGB(52, 52, 58);
+        else if (i == cur)
+            c = RGB(245, 196, 106);
+        else if (i < cur)
+            c = khali ? RGB(58, 58, 64) : COL_SOFT;
+        else
+            c = khali ? RGB(107, 107, 115) : COL_LABEL;
+        if (i == cur)
+            disc(x, y, rad, COL_TABLA);
+        else if (i < cur && q->playing)
+            disc(x, y, rad, c);
+        else
+            ring(x, y, rad, c);
+        for (k = 0; k < ns && k < 4; k++) {   /* this matra's strokes, inside the ring */
+            float off = (ns == 1 ? 0.0f : ((float)k - (float)(ns - 1) * 0.5f) * 5.0f) * 0.0174533f;
+            int32_t sx = cx + (int32_t)(fm_cosf(a + off) * 45.0f), sy = cy + (int32_t)(fm_sinf(a + off) * 45.0f);
+            cv_rect(sx - 1, sy - 1, 2, 2, i < cur ? COL_TABLA : i == cur ? RGB(245, 196, 106) : RGB(85, 85, 92));
+        }
+    }
+    for (v = 0, start = 0; v < t->nvibhag; start += t->vibhag_len[v], v++) {   /* X, the tali numbers, 0 */
+        float a = (-90.0f + (float)start * 360.0f / (float)N) * 0.0174533f;
+        int32_t x = cx + (int32_t)(fm_cosf(a) * (float)rl), y = cy + (int32_t)(fm_sinf(a) * (float)rl);
+        int m = t->vibhag_mark[v];
+        char mk[4];
+        if (m == MARK_SAM) { mk[0] = 'X'; mk[1] = 0; }
+        else if (m == MARK_SAM_KHALI) { mk[0] = 'X'; mk[1] = '0'; mk[2] = 0; }
+        else if (m == MARK_KHALI) { mk[0] = '0'; mk[1] = 0; }
+        else two_digit(mk, t->tali_no[v]);
+        txt_c(x, y - 7, &FONT_XS, mk, !q->playing ? RGB(58, 58, 64) : v == 0 ? COL_TABLA : m == MARK_KHALI ? COL_LABEL : COL_TEXT);
+    }
+    /* the centre: the bol now, the matra and the variation */
+    if (q->playing) {
+        bol_title(q->last_bol, s);
+        for (i = 0; s[i]; i++)
+            if (s[i] >= 'a' && s[i] <= 'z') s[i] = (char)(s[i] - 32);   /* (the big font is capitals) */
+        txt_c(cx, cy - 21, &FONT_L, s, COL_TEXT);
+        two_digit(s, cur + 1);
+        text_cat(s, "/");
+        {
+            char d[6];
+            two_digit(d, N);
+            text_cat(s, d);
+        }
+        text_cat(s, "  ");
+        text_cat(s, t->vars[q->var % t->nvar].name);
+        txt_c(cx, cy + 13, &FONT_XS, s, COL_SOFT);
+    } else {
+        txt_c(cx, cy - 8, &FONT_XS, "PLAY: FROM SAM", COL_LABEL);
+    }
+    /* the drums' meters */
+    txt(8, 148, &FONT_XS, "BAYAN", COL_LABEL);
+    cv_rect(8, 164, 40, 5, COL_RULE);
+    cv_rect(8, 164, (int32_t)(40.0f * engine_drum(1)), 5, COL_TABLA);
+    txt_r(232, 148, &FONT_XS, "DAYAN", COL_LABEL);
+    cv_rect(192, 164, 40, 5, COL_RULE);
+    cv_rect(192, 164, (int32_t)(40.0f * engine_drum(0)), 5, COL_TABLA);
+    /* a bol auditioned: the two drums lit where it strikes them, for a moment (Q-29: one Home) */
+    if (!q->playing && plat_ms() < ui.aud_until) {
+        const bol_t *b = &BOLS[ui.aud_bol];
+        char d[12], ba[12];
+        cv_rect(28, 30, 184, 142, COL_CELL);
+        box(28, 30, 184, 142, COL_TABLA);
+        disc(78, 72, 31, RGB(20, 20, 22));
+        ring(78, 72, 31, b->bayan >= 0 ? COL_TABLA : COL_LABEL);
+        disc(78, 72, 14, RGB(44, 44, 50));
+        disc(162, 72, 25, RGB(20, 20, 22));
+        ring(162, 72, 25, b->dayan >= 0 ? COL_TABLA : COL_LABEL);
+        if (b->dayan >= 0)
+            ring(162, 72, 23, RGB(245, 196, 106));
+        disc(162, 72, 10, RGB(44, 44, 50));
+        txt_c(78, 110, &FONT_XS, b->bayan >= 0 ? STROKE_NAME[b->bayan] : "-", COL_TABLA);
+        txt_c(162, 110, &FONT_XS, b->dayan >= 0 ? STROKE_NAME[b->dayan] : "-", COL_TABLA);
+        (void)d;
+        (void)ba;
+        txt_c(120, 130, &FONT_L, ui.aud_name, COL_TEXT);
+    }
+}
+
+/* the Taal page (screen 3): the taals, the vibhags, the theka in Bhatkhande text, the variations and their layas */
+static void pic_taal(void)
+{
+    int ti = pgeti(P_TAAL) % NTAALS, vi = pgeti(P_VAR), i, first = ti > 7 ? ti - 7 : 0;
+    const taal_t *t = &TAALS[ti];
+    const variation_t *var = &t->vars[vi % t->nvar];
+    int laya = seq_laya_for(t, pget(P_TEMPO), -1);
+    const version_t *ver = lib_version(var, laya);
+    char s[24];
+    for (i = first; i < NTAALS && i < first + 9; i++) {
+        int32_t y = 28 + (i - first) * 16;
+        if (i == ti)
+            cv_rect(4, y, 102, 16, COL_TABLA);
+        txt(9, y + 1, &FONT_XS, TAALS[i].name, i == ti ? COL_BG : RGB(201, 201, 207));
+        two_digit(s, TAALS[i].matras);
+        txt_r(101, y + 1, &FONT_XS, s, i == ti ? COL_BG : COL_LABEL);
+    }
+    cv_rect(109, 28, 1, 148, COL_RULE);
+    txt(114, 28, &FONT_B, t->name, COL_TEXT);
+    {   /* the vibhags as blocks, khali hollow, with their marks */
+        int32_t x = 114;
+        int v;
+        int32_t cell = t->matras > 12 ? 6 : 9;
+        for (v = 0; v < t->nvibhag; v++) {
+            int m, kh = t->vibhag_mark[v] == MARK_KHALI || t->vibhag_mark[v] == MARK_SAM_KHALI;
+            char mk[4];
+            for (m = 0; m < t->vibhag_len[v]; m++) {
+                if (kh)
+                    box(x + m * (cell + 1), 49, cell, cell, COL_LABEL);
+                else
+                    cv_rect(x + m * (cell + 1), 49, cell, cell, RGB(58, 58, 64));
+            }
+            if (t->vibhag_mark[v] == MARK_SAM) { mk[0] = 'X'; mk[1] = 0; }
+            else if (t->vibhag_mark[v] == MARK_SAM_KHALI) { mk[0] = 'X'; mk[1] = '0'; mk[2] = 0; }
+            else if (t->vibhag_mark[v] == MARK_KHALI) { mk[0] = '0'; mk[1] = 0; }
+            else two_digit(mk, t->tali_no[v]);
+            txt(x, 49 + cell + 1, &FONT_XS, mk, kh ? COL_TABLA : COL_TEXT);
+            x += t->vibhag_len[v] * (cell + 1) + 4;
+        }
+    }
+    {   /* the theka, wrapped */
+        int32_t x = 114, y = 76;
+        int m, k, slot = 0, v = 0, vstart = 0;
+        for (m = 0; m < ver->theka.matras && y < 125; m++) {
+            char w[40] = "";
+            if (m == vstart + t->vibhag_len[v] && m) {
+                vstart += t->vibhag_len[v];
+                v++;
+                text_cat(w, "|  ");
+            }
+            for (k = 0; k < ver->theka.div[m]; k++) {
+                char b[8];
+                int bol = ver->theka.slots[slot + k].bol;
+                if (k)
+                    text_cat(w, "/");
+                if (bol == 0) text_cat(w, "-");
+                else if (bol == 1) text_cat(w, "S");
+                else { bol_title(bol, b); text_cat(w, b); }
+            }
+            slot += ver->theka.div[m];
+            if (x + text_w(&FONT_XS, w) > 236) {
+                x = 114;
+                y += 13;
+                if (y >= 125)
+                    break;
+            }
+            x = cv_text(x, y, &FONT_XS, w, COL_SOFT) + 4;
+        }
+    }
+    {   /* the variations: the letters of the laya versions each has; the one playing marked */
+        int first_v = vi > 2 ? vi - 2 : 0;
+        for (i = first_v; i < t->nvar && i < first_v + 3; i++) {
+            int32_t y = 130 + (i - first_v) * 16;
+            char l[8] = "";
+            static const char *const LAYA_L[3] = {"V", "M", "D"};
+            int k;
+            if (i == vi)
+                cv_rect(112, y, 124, 16, RGB(44, 44, 50));
+            txt(116, y + 1, &FONT_XS, t->vars[i].name, i == vi ? RGB(245, 196, 106) : COL_SOFT);
+            for (k = 0; k < 3; k++)
+                if (t->vars[i].laya[k].theka.matras) {
+                    if (l[0]) text_cat(l, " ");
+                    text_cat(l, LAYA_L[k]);
+                }
+            txt_r(232, y + 1, &FONT_XS, l, i == vi ? RGB(245, 196, 106) : COL_LABEL);
+        }
+    }
 }
 
 static void pic_strings(void)
@@ -743,6 +1124,7 @@ static void draw_page(void)
     case PG_SPACE: pic_space(); break;
     case PG_GLOBAL: pic_global(); break;
     case PG_GLOBAL_MIDI: pic_midi(); break;
+    case PG_TAAL: pic_taal(); break;
     default: break;
     }
 }
@@ -762,11 +1144,27 @@ static void draw(void)
     /* the top band: header and the upper page */
     cv_begin(240, BAND, COL_BG);
     if (ui.page == PG_HOME) {
-        char r[16];
+        char r[24], n[8];
+        const taal_t *t = &TAALS[(ui.sq.playing ? ui.sq.taal : pgeti(P_TAAL)) % NTAALS];
         params_text(P_TEMPO, r);
-        header("RIYAZ", COL_TABLA, 0);
-        txt_r(232 - 50, 6, &FONT_XS, r, COL_TEXT);
-        chips(232);
+        params_text(P_SA, n);
+        text_cat(r, "  ");
+        text_cat(r, n);
+        header(t->name, COL_TABLA, 0);
+        if (plat_ms() >= ui.msg_until) {
+            txt_r(232 - 50, 6, &FONT_XS, r, COL_TEXT);
+            chips(232);
+        }
+    } else if (ui.page == PG_TAAL) {
+        char r[24];
+        params_text(P_TEMPO, r);
+        text_cat(r, "  ");
+        {
+            char n[8];
+            params_text(P_SA, n);
+            text_cat(r, n);
+        }
+        header("TAAL", COL_TABLA, r);
     } else {
         header(title, col, right[0] ? right : 0);
     }
@@ -790,9 +1188,26 @@ void app_ui_init(void)
     ui.redraw = 1;
 }
 
+/* each frame: the sequencer's state; the tabla's on/off, a landed tihai's key, half or double tempo at sam */
+static void follow_seq(uint32_t now)
+{
+    seq_state(&ui.sq);
+    if (pgeti(P_TABLA_ON) != ui.sq.playing)
+        live[P_TABLA_ON] = (float)ui.sq.playing;
+    if (ui.tihai_key && now - ui.tihai_at > 300u && ui.sq.tihai_left < 0 && ui.sq.phrase != 2)
+        ui.tihai_key = 0;
+    if (!ui.sq.playing)
+        ui.tihai_key = 0;
+    if (ui.tempo_mul > 0.0f && ui.sq.cycle != ui.mul_cycle) {
+        params_set(P_TEMPO, pget(P_TEMPO) * ui.tempo_mul);
+        ui.tempo_mul = 0.0f;
+    }
+}
+
 void app_frame(void)
 {
     uint32_t now = plat_ms();
+    follow_seq(now);
     input();
     ann_tick(now);
     if (ui.msg_until && now >= ui.msg_until) {
@@ -837,6 +1252,24 @@ int app_expect(const char *what, int *got)
         *got = (int)(pget(P_TP(what[5] - '0', S1_CT) + 4 * (what[7] - '0')) * 100.0f);
     else if (!strncmp(what, "reedopen.", 9))
         *got = pgeti(P_SH_OPEN0 + atoi(what + 9));
+    else if (!strcmp(what, "playing"))
+        *got = ui.sq.playing;
+    else if (!strcmp(what, "taal"))
+        *got = ui.sq.taal;
+    else if (!strcmp(what, "taal_set"))
+        *got = pgeti(P_TAAL);
+    else if (!strcmp(what, "var"))
+        *got = ui.sq.var;
+    else if (!strcmp(what, "strokes"))
+        *got = (int)engine_strokes();
+    else if (!strcmp(what, "tihai_left"))
+        *got = ui.sq.tihai_left;
+    else if (!strcmp(what, "intensity"))
+        *got = pgeti(P_INTENSITY);
+    else if (!strcmp(what, "tempo"))
+        *got = pgeti(P_TEMPO);
+    else if (!strcmp(what, "auto"))
+        *got = pgeti(P_AUTO);
     else if (!strncmp(what, "p.", 2))
         *got = (int)(live[atoi(what + 2) % P_COUNT] * 100.0f + (live[atoi(what + 2) % P_COUNT] >= 0 ? 0.5f : -0.5f));
     else

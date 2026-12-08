@@ -4,6 +4,7 @@
 #include "engine.h"
 #include "params.h"
 #include "space.h"
+#include "seq.h"
 
 #define MAXB 256u                         /* app.h APP_BLOCK */
 
@@ -19,6 +20,22 @@ static tuning_t tun;
 static int cores2;
 static float gain_now, peak;
 static uint32_t job_n;
+static float drum[2];                     /* dayan, bayan */
+static uint32_t strokes;
+static seq_ev_t evs[48];
+
+/* the tabla's voice: for now a stand-in that only marks the drums (the sound waits for the decision between
+ * samples and synthesis; DESIGN.md risk R-1) */
+static void tabla_strike(const seq_ev_t *e)
+{
+    const bol_t *b = &BOLS[e->bol];
+    float v = (float)e->vel / 127.0f;
+    if (b->dayan >= 0 && v > drum[0])
+        drum[0] = v;
+    if (b->bayan >= 0 && v > drum[1])
+        drum[1] = v;
+    strokes++;
+}
 
 /* the params, once a block, into each instrument's own struct */
 static void read_params(void)
@@ -94,6 +111,7 @@ void engine_init(int two_cores, tanpura_t *tp_mem, float *space_mem)
     space_init(&sp, space_mem);
     cores2 = two_cores;
     read_params();
+    seq_init(0x5EEDu);
 }
 
 static void clear(float *a, uint32_t n)
@@ -126,6 +144,20 @@ void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     clear(ml, n);
     clear(mr, n);
     clear(ms, n);
+    {
+        seq_in_t in;
+        uint32_t k, got;
+        in.tempo = pget(P_TEMPO);
+        in.intensity = pgeti(P_INTENSITY);
+        in.human_ms = pget(P_HUMAN_T);
+        in.human_vel = pget(P_HUMAN_V) * 0.01f;
+        in.auto_cycles = pgeti(P_AUTO);
+        got = seq_block(n, &in, evs, 48);
+        for (k = 0; k < got; k++)
+            tabla_strike(&evs[k]);
+        drum[0] *= fm_expf(-(float)n * INV_SR * 5.0f);
+        drum[1] *= fm_expf(-(float)n * INV_SR * 3.0f);
+    }
     shruti_render(&sh, &shp, &tun, ml, mr, ms, n);
     if (!on2 || plat_cpu2_wait() != 0)
         tanpura_job(n);                       /* one core, or the job was dropped: do it here */
@@ -158,3 +190,5 @@ const tanpura_t *engine_tanpura(int which) { return &tp[which & 1]; }
 const shruti_t *engine_shruti(void) { return &sh; }
 int engine_two_cores(void) { return cores2 && plat_cpu2_on(); }
 float engine_peak(void) { return peak; }
+float engine_drum(int bayan) { return drum[bayan & 1]; }
+uint32_t engine_strokes(void) { return strokes; }

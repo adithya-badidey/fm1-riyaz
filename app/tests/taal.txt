@@ -1,0 +1,62 @@
+# The taal engine on the simulator (M3): the Taal page, the tabla started from Home, intensity, a tihai key, a
+# variation, half tempo at sam, a stop that ends on sam, and a bol auditioned with the tabla stopped
+wait 900
+tap SEQ
+wait 50
+expect page 10
+turn PRESET 3
+wait 50
+expect taal_set 3
+shot taal-rupak.png
+turn PRESET -3
+wait 50
+expect taal_set 0
+shot taal-teentaal.png
+tap HOME
+wait 50
+tap PLAY
+wait 2000
+expect playing 1
+expect taal 0
+expect strokes >4
+shot home-playing.png
+# intensity up with ALGO (beside SELECT for tempo)
+turn ALGO 20
+wait 50
+expect intensity 70
+# white key 4: a build-up over four cycles, then a tihai on sam
+tapkey w3
+wait 300
+expect tihai_left >2
+shot home-tihai.png
+# black key 2 (VAR 2) queues the prakar for the next sam
+tapkey b1
+wait 7000
+expect var 1
+# REC taps the tempo (each simulated tap lasts about 80 ms, so about 105); black key 8 halves it at the next sam
+tap REC
+wait 500
+tap REC
+wait 500
+tap REC
+wait 50
+expect tempo >95
+expect tempo <130
+tapkey b7
+wait 9000
+expect tempo <66
+# ARP: auto mode
+tap ARP
+wait 30
+expect auto 4
+tap ARP
+wait 30
+expect auto 0
+# one PLAY on Home: plays on to sam, ends with Dha there
+tap PLAY
+wait 40000
+expect playing 0
+# stopped: a key auditions a bol; the card shows the drums
+tapkey b0
+wait 100
+shot audition.png

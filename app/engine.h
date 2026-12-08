@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include "tanpura.h"
 #include "shruti.h"
+#include "seq.h"
 
 #include "space.h"
 #define ENGINE_SPACE_FLOATS SPACE_MEM_FLOATS
@@ -20,3 +21,6 @@ const tanpura_t *engine_tanpura(int which);
 const shruti_t *engine_shruti(void);
 int engine_two_cores(void);               /* 1 while the second core takes the tanpuras */
 float engine_peak(void);                  /* the output's peak over the last block, 0..1 */
+/* the tabla's two drums: how hard each was last struck, falling (0..1), for the meters and the drums picture */
+float engine_drum(int bayan);
+uint32_t engine_strokes(void);            /* strokes the sequencer has sent since boot */

@@ -1354,8 +1354,8 @@ Each milestone leaves a working firmware that installs and returns to stock. The
 
 ### M1: Drone sound and CPU (risks R-5, R-6)
 
-- [ ] One synthesised tanpura with the core controls (strings, cycle, jawari, decay, brightness) and the shruti box with reeds and bellows
-- [ ] Two cores running: drones on the second core; render time measured on the device with two tanpuras, shruti and a reverb
+- [x] One synthesised tanpura with the core controls (strings, cycle, jawari, decay, brightness) and the shruti box with reeds and bellows (simulator; every string and reed within 3 cents)
+- [ ] Two cores running: drones on the second core (done in code and the simulator); render time measured on the device with two tanpuras, shruti and a reverb
 - [ ] Listening test against CC0 recordings (QR-5, QR-6); go or rethink the string model
 
 ### M2: Tabla sound (risk R-1)
@@ -1365,8 +1365,8 @@ Each milestone leaves a working firmware that installs and returns to stock. The
 
 ### M3: Taal engine
 
-- [ ] Bhatkhande text parser and build checker; transport; sequencer with queued changes, stop on sam, humanise, intensity, tihai keys and laya versions chosen by tempo
-- [ ] Teentaal, Keherwa and Rupak with a theka, a fill and a tihai each; timing measured from the simulator (QR-2)
+- [x] Bhatkhande text parser and build checker; transport; sequencer with queued changes, stop on sam, humanise, intensity, tihai keys and laya versions chosen by tempo
+- [x] Teentaal, Keherwa and Rupak with a theka, a fill and a tihai each (plus Ektaal, Jhaptaal, Dadra); timing measured in unit tests: within half a sample of the grid (QR-2)
 
 ### M4: The UI
 
