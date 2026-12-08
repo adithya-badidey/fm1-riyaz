@@ -1346,8 +1346,8 @@ Each milestone leaves a working firmware that installs and returns to stock. The
 
 ### M0: Foundations
 
-- [ ] Private GitHub repository with fm1-base as a pinned submodule; GPL-3.0 licence; this design doc
-- [ ] Build the fm1-base template for the host simulator and for the device (Docker); CI on GitHub Actions
+- [x] Private GitHub repository with fm1-base as a pinned submodule; GPL-3.0 licence; this design doc
+- [x] Build the fm1-base template for the host simulator and for the device (Docker); CI on GitHub Actions
 - [ ] Install on an FM-1 from stock and return to stock; register an `FM-1_` identity
 
 ### M1: Drone sound and CPU (risks R-5, R-6)
