@@ -4,11 +4,11 @@ shot boot.png
 expect page 0
 expect on0 0
 expect on1 0
-expect sa 49
+expect sa 61
 # OCT keys move Sa a semitone from any page; the session keeps it, everything restarts stopped
 tap OCT+
 wait 30
-expect sa 50
+expect sa 62
 tap ENV
 wait 30
 tap PLAY
@@ -19,11 +19,11 @@ wait 30
 expect store_writes 1
 reboot
 wait 900
-expect sa 50
+expect sa 62
 expect on1 0
 tap OCT-
 wait 30
-expect sa 49
+expect sa 61
 # page buttons: ENV opens tanpura 1, again its next page; LFO tanpura 2; EDIT the shruti box; GLO, FX
 tap ENV
 wait 30

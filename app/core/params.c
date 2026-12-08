@@ -7,7 +7,7 @@
 #define T(label, mn, mx, d, st, f) {label, mn, mx, d, st, f, PF_NOSAVE}
 
 const param_def_t PARAMS[P_COUNT] = {
-    [P_SA] = G("SA", 40, 72, 49, 1, F_NOTE),
+    [P_SA] = G("SA", 40, 76, 61, 1, F_NOTE),     /* C#4 by default (MIDI 61), E2..E5 */
     [P_SA_CENTS] = G("CENTS", -50, 50, 0, 1, F_CENTS),
     [P_A4] = G("A4", 415, 466, 440, 1, F_HZ),
     [P_SCHEME] = G("SHRUTI", 0, 1, 1, 1, F_SCHEME),

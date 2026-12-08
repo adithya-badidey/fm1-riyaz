@@ -65,11 +65,11 @@ static void test_tuning(void)
 static void test_tanpura_pitch(void)
 {
     static tanpura_t tp;
-    static const int sas[] = {44, 49, 56, 68};          /* G#2 .. G#4 */
+    static const int sas[] = {44, 49, 56, 68, 73};      /* G#2 .. C#5 */
     static const float jaw[] = {0.0f, 0.7f};
     int si, st, ji, n = (int)SR * 2;
     float *l = malloc(sizeof(float) * (size_t)n), *r = malloc(sizeof(float) * (size_t)n);
-    for (si = 0; si < 4; si++)
+    for (si = 0; si < 5; si++)
         for (ji = 0; ji < 2; ji++)
             for (st = 0; st < 4; st++) {
                 tuning_t t = {sas[si], 0.0f, 440.0f, SCHEME_JUST};

@@ -1,23 +1,22 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Riyaz authors */
-/* A synthesised tanpura (DESIGN.md G-6, FR-22 to FR-26), made to be a curtain of sound rather than plucks:
- * - strings: 4 to 6 waveguides with a loss filter, plucked in a humanised cycle;
- * - jawari: a one-sided bridge contact in the loop whose depth follows the string's own amplitude, so the buzz is
- *   regenerated for the whole decay (not only at the pluck); then an asymmetric waveshaper on normalised drive (even
- *   and odd harmonics) and a narrow formant band that rides down the harmonics as the string quietens;
- * - sympathetic resonance: three resonators tuned to the tanpura's own notes (Sa, Pa, Sa'), fed by the strings,
- *   keep a sustained bed between plucks;
- * - shimmer: a slowly modulated delay per side, for the beating and width of a real instrument.
- * Pure C: the render adds into float buffers. */
+/* A synthesised tanpura (DESIGN.md G-6, FR-22 to FR-26), built as a pure additive sine bank (modal synthesis) so the
+ * drone is a silky, continuous curtain of singing overtones with zero sawtooth harshness and tiny RAM:
+ * - strings: 4 to 6 strings, each a bank of 22 pure sine partials (complex phasors, random initial phases, slight
+ *   stiffness dispersion B = 5e-6) plucked in a humanised cycle;
+ * - zero-truncation envelopes: each pluck pours into continuous two-stage attack/bloom reservoirs, so re-plucking
+ *   swells smoothly on top of the still-ringing string;
+ * - jawari: a traveling Gaussian formant window riding down the harmonic series as each string settles, independent
+ *   per-partial shimmer LFOs, strong octave harmonic lift (2x, 4x, 8x, 16x), and fixed-Hz acoustic body resonances;
+ * - stereo halo: odd and even harmonics spread subtly around each string's pan, with no chorus delay buffer.
+ * Pure C (no libm): the render adds into float buffers. */
 #pragma once
 #include <stdint.h>
 #include "dsp.h"
 #include "tuning.h"
 
 #define TP_MAX_STR 6
-#define TP_BUF 1024u                      /* the longest string: low Sa of G#2 is 52 Hz, 848 samples */
-#define TP_SYMP 3                         /* sympathetic resonators: Sa, Pa, Sa' */
-#define TP_CHO 1024u                      /* the shimmer's delay line, per side */
+#define TP_HARM 22                        /* pure sine partials per string (even, for unrolled odd/even loop) */
 
 typedef struct {                          /* what the player sets (the params registry fills it) */
     uint8_t on;
@@ -34,11 +33,11 @@ typedef struct {                          /* what the player sets (the params re
     float jawari;                         /* 0..1 */
     float settle_s;                       /* 0.3..6 s: how long the buzz takes to slide down */
     float bright;                         /* 0..1 */
-    float decay_s;                        /* T60 of a string, 2..20 s */
+    float decay_s;                        /* T60-like sustain of a string, 2..20 s */
     float body;                           /* 0..1 body resonance */
-    float cutoff_hz;                      /* 300..12000 */
+    float cutoff_hz;                      /* 300..16000 */
     float reso;                           /* 0..1 */
-    float drift;                          /* 0..1: slow pitch wander, up to 6 cents */
+    float drift;                          /* 0..1: slow pitch wander & unison beating */
     float detune;                         /* -20..+20 cents for the whole tanpura */
     float level;                          /* 0..1 */
     float pan;                            /* -1..1 */
@@ -47,24 +46,17 @@ typedef struct {                          /* what the player sets (the params re
 } tp_params_t;
 
 typedef struct {
-    float buf[TP_BUF];
-    uint32_t w;
-    float lp;                             /* loop filter state */
-    float dly;                            /* loop length in samples */
-    float g;                              /* loss per pass */
-    float a;                              /* loop low-pass coefficient */
-    float since;                          /* seconds since the last pluck */
+    float re[TP_HARM], im[TP_HARM];       /* unit-circle complex phasors (pure sine oscillators) */
+    float cr[TP_HARM], ci[TP_HARM];       /* per-sample rotation step (cos w, sin w) */
+    float amp[TP_HARM];                   /* current per-partial amplitude */
+    float damp[TP_HARM];                  /* linear ramp per sample across a chunk */
+    float h_env[TP_HARM];                 /* continuous per-partial decay energy */
+    float p_drive;                        /* smooth pluck attack reservoir (pours into env) */
+    float env;                            /* continuous string body energy */
+    float j_drive;                        /* smooth jawari bloom reservoir (pours into jenv) */
+    float jenv;                           /* continuous jawari bloom/sweep envelope */
     float hz;
-    float drift_c, drift_target, drift_t; /* cents */
-    svf_t band;                           /* the sweeping jawari band */
-    svf_coef_t bandc;
-    float env;                            /* a follower of the string's amplitude, for the meters */
-    float amp;                            /* the loop's peak, falling slowly: the bridge's contact follows it */
-    float amp0;                           /* that peak just after the last pluck: the formant rides amp / amp0 */
-    float dc;                             /* the waveshaper's DC blocker */
-    float bloom;                          /* 0 at a pluck, rising to 1 in about 0.1 s: the buzz blooms after it */
-    uint8_t armed;                        /* ready to buzz: the string has swung back up since its last contact */
-    float click;                          /* the impact softened to a short pulse (a 4.5 kHz low-pass) */
+    float drift_c, drift_target, drift_t; /* slow pitch drift in cents */
     float glow;                           /* 1 at a pluck, falling: the screen's picture */
 } tp_string_t;
 
@@ -76,14 +68,8 @@ typedef struct {
     uint8_t slot;                         /* the next slot to pluck */
     uint8_t fresh;                        /* a new start: find the slot from where the clock is */
     float gain;                           /* smoothed on / off */
-    svf_t body_s, filt_l, filt_r;
-    svf_t nose;                           /* the nasal formant: the metallic sheen of the jawari, near 2.5 kHz */
-    float symp[TP_SYMP][TP_BUF];          /* sympathetic resonators: comb delay lines tuned to the drone's notes */
-    float symp_lp[TP_SYMP];
-    uint32_t symp_w;
-    float cho[2][TP_CHO];                 /* the shimmer */
-    uint32_t cho_w;
-    float cho_ph;
+    float time_s;                         /* wrapped LFO clock [0, 100) s */
+    svf_t filt_l, filt_r;                 /* stereo tone filter (FILTER / RESO) */
     rng_t rng;
     uint32_t plucks;                      /* plucks since start (tests) */
     float harm[16];                       /* the ringing string's harmonics, 0..1, for the jawari picture */
