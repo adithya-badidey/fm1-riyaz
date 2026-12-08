@@ -3,7 +3,7 @@ title: "Riyaz: FM-1 accompaniment firmware, software design"
 status: accepted            # draft | in-review | accepted | superseded
 mode: design             # design | review | as-built
 scope: "whole firmware: tabla taal sequencer, tanpura, shruti drone"
-version: 1.3.0
+version: 1.4.0
 authors: []
 reviewers: []
 created: 2026-12-05
@@ -16,6 +16,7 @@ changelog:
   - { version: 1.1.0, date: 2026-12-05, change: "New Section 7, User interface, from the wireframes; later sections renumbered" }
   - { version: 1.2.0, date: 2026-12-06, change: "Section 7.1: 12 px minimum text on the device type scale; tag line folded into the page and footer" }
   - { version: 1.3.0, date: 2026-12-07, change: "Section 7: answers to Q-28, Q-30, Q-32 to Q-35; intensity dial and build-up keys proposed (7.4), Q-36 to Q-39" }
+  - { version: 1.4.0, date: 2026-12-07, change: "Section 7.4: white keys 1-8 are tihai keys (TIHAI black key removed); Q-36 to Q-39 answered; Q-40" }
 sections:                # todo | draft | agreed. Move on only once a section is agreed.
   context: agreed
   goals-and-requirements: agreed
@@ -924,12 +925,12 @@ Colours: tabla saffron, tanpura 1 teal, tanpura 2 blue, shruti box pink, PLAY gr
 | SEL | Open or confirm in lists; flips the knob strip to a page's second set of knobs; held + knob: fine steps |
 | OCT− / OCT+ | Sa down or up a semitone, from any page |
 | SELECT | Tempo, from any page |
-| ALGO | Intensity on Home (proposed, Section 7.4); variation on the Taal page; the string or reed being edited on drone pages |
+| ALGO | Intensity on Home (Section 7.4); variation on the Taal page; the string or reed being edited on drone pages |
 | PRESET | Taal on taal pages; preset on drone pages |
 | K1-K4 | The knob strip |
 | MASTER | Volume |
-| Black keys, playing | VAR 1-5, FILL, TIHAI, AUTO, half tempo, double tempo, CANCEL (all land on sam) |
-| White keys, playing | Keys 1-4: build up and land a tihai on sam in 1-4 cycles (proposed, Section 7.4). Keys 5-16: playhead display |
+| Black keys, playing | VAR 1-5, FILL, AUTO, half tempo, double tempo, CANCEL (all land on sam); one spare |
+| White keys, playing | Key 1: tihai on the next sam. Keys 2-8: build up over 2-8 cycles and land a tihai on sam (Section 7.4). Keys 9-16: playhead display |
 | All 27 keys, stopped | The bol palette: black = core 11 bols, white = the rest and groups |
 
 ### 7.3 Screens
@@ -945,11 +946,11 @@ Colours: tabla saffron, tanpura 1 teal, tanpura 2 blue, shruti box pink, PLAY gr
 | 7 Global | GLO | Big Sa (with cents and Hz) and big tempo (with laya); A4, shruti scheme, MIDI rows | Sa, cents, tempo, dayan offset |
 | 8 Help card | Hold any button 1 s | A card over the dimmed page, bordered in the instrument's colour | None |
 
-### 7.4 Intensity and build-up (proposed)
+### 7.4 Intensity and tihai keys
 
-The tabla gets a second performance dial beside tempo. Tempo sets how fast the matras go; **intensity** sets how many strokes fill each matra. Four white keys use it to build up to a tihai on sam.
+The tabla gets a second performance dial beside tempo. Tempo sets how fast the matras go; **intensity** sets how many strokes fill each matra. White keys 1-8 use it to land a tihai on sam, with a build-up over up to eight cycles.
 
-**Intensity, 1 to 100.** It acts on the chosen variation, every cycle, without changing the tempo:
+**Intensity, 1 to 100.** Agreed: 50 is the variation as written; the dial thins below and fills above. It acts on the chosen variation, every cycle, without changing the tempo:
 
 | Intensity | What plays |
 |---|---|
@@ -964,18 +965,18 @@ The tabla gets a second performance dial beside tempo. Tempo sets how fast the m
 - **Never mechanical:** which matras are filled at a given intensity varies a little from cycle to cycle with the humanise seed (G-2).
 - **Changes:** a turn is heard from the next matra, so the dial feels live; it never moves sam.
 
-**Build-up keys (white keys 1-4, while playing).** Key N means "build up over N cycles and land a tihai on sam":
+**Tihai keys (white keys 1-8, while playing).** They replace the TIHAI black key.
 
-1. Counting starts at the next sam. Over N cycles, intensity rises from where the dial is to 100.
-2. The last cycle ends with the variation's tihai, placed so its last bol lands on sam (as the TIHAI black key does).
-3. On that sam, intensity goes back to the dial's value.
-4. Key LEDs count down: keys 1 to N light, and one goes out at each sam. Pressing the lit key again cancels; another key replaces it (the last press wins).
+- **Key 1:** the variation's tihai, with no build-up, ending on the next sam it fits before.
+- **Keys 2-8:** build up over N cycles, counted from the next sam. Intensity rises from where the dial is to 100, and the Nth cycle ends with the tihai, its last bol on sam.
+- **After the tihai:** on that sam, intensity goes back to the dial's value.
+- **Key lights count down:** keys 1 to N light, and one goes out at each sam. Pressing the lit key again cancels; another key replaces it (the last press wins).
 
-The TIHAI black key stays: a tihai at the next sam with no build-up.
+Keys 9-16 keep showing the playhead. The black key the TIHAI control used is spare for now.
 
-**On Home:** ALGO turns intensity, beside SELECT for tempo, so the two performance dials sit together. Variations stay on the black keys (VAR 1-5), so Home loses nothing. The top-left corner shows intensity (the variation name moves under the bol); the top-right shows the build-up countdown ("TIHAI IN 2"); small dots inside the chakra show how many strokes each matra has.
+**On Home:** ALGO turns intensity, beside SELECT for tempo, so the two performance dials sit together. Variations stay on the black keys (VAR 1-5), so Home loses nothing. The top-left corner shows intensity (the variation name moves under the bol); the top-right shows the countdown ("TIHAI IN 2", with eight lights matching the keys); small dots inside the chakra show how many strokes each matra has.
 
-Once agreed, this also changes Section 2 (new requirements), Section 3 (stroke rank and fillers), Section 5 (the sequencer and library) and Section 6 (the build-up flow); those are updated then.
+This also changes Section 2 (new requirements), Section 3 (stroke rank and fillers), Section 5 (the sequencer and library) and Section 6 (the build-up flow, and the TIHAI black key's removal); they are updated once Q-40 is settled, since it changes what a variation is.
 
 ### 7.5 Open questions
 
@@ -992,10 +993,11 @@ Once agreed, this also changes Section 2 (new requirements), Section 3 (stroke r
 | ~~Q-33~~ | ~~On the shruti page, with the tabla stopped, do keys open and close reeds?~~ | | **Answer:** yes |
 | ~~Q-34~~ | ~~Adjustable A4 reference?~~ | | **Answer:** adjustable, 415-466 Hz |
 | ~~Q-35~~ | ~~What wins for a held PLAY: start everything, or help?~~ | | **Answer:** start everything; PLAY has no help card (its help is on Home's card) |
-| Q-36 | Build-up keys: is one "bar" one full cycle of the taal (avartan), counted from the next sam? | Full cycle from the next sam / include the current cycle | Full cycles from the next sam: the landing point is always predictable |
-| Q-37 | After the tihai lands: back to the dial's intensity, stay at 100, or drop to 1? | Back / stay / drop | Back to the dial's value: the build-up is a phrase, not a new setting |
-| Q-38 | Is intensity 50 the variation exactly as written, thinning below and filling above? | 50 = as written / 1 = as written (only filling) | 50 = as written: the dial goes both ways, down to vilambit-like sparseness |
-| Q-39 | Which control turns intensity on Home? | ALGO (variations stay on black keys) / K1 (levels move to the SEL set) | ALGO: beside tempo, and Home keeps its four levels |
+| ~~Q-36~~ | ~~How are build-up cycles counted?~~ | | **Answer:** in full cycles from the next sam |
+| ~~Q-37~~ | ~~Intensity after the tihai?~~ | | **Answer:** back to the dial's value |
+| ~~Q-38~~ | ~~Is intensity 50 the variation as written?~~ | | **Answer:** yes; thinning below, filling above |
+| ~~Q-39~~ | ~~Which control turns intensity on Home?~~ | | **Answer:** ALGO |
+| Q-40 | Should the laya versions of a theka (vilambit, madhya, drut) be points on the intensity scale instead of separate variations? | Separate variations / anchors on the intensity scale | Anchors: each written version sits at its own density (drut about 35, madhya 50, vilambit about 75), and the dial passes through the hand-written strokes where they exist |
 
 ---
 
@@ -1294,10 +1296,11 @@ Most of Riyaz is testable on a Mac: the sound modules have no platform calls, th
 | ~~Q-33~~ | ~~Keys open reeds on the shruti page~~ | Section 7 | resolved |
 | ~~Q-34~~ | ~~Adjustable A4~~ | Section 7 | resolved |
 | ~~Q-35~~ | ~~PLAY hold: start everything or help~~ | Section 7 | resolved |
-| Q-36 | Build-up: what counts as a bar | Section 7 | owner |
-| Q-37 | Intensity after the tihai | Section 7 | owner |
-| Q-38 | Intensity 50 = as written | Section 7 | owner |
-| Q-39 | Which control turns intensity on Home | Section 7 | owner |
+| ~~Q-36~~ | ~~How build-up cycles are counted~~ | Section 7 | resolved |
+| ~~Q-37~~ | ~~Intensity after the tihai~~ | Section 7 | resolved |
+| ~~Q-38~~ | ~~Intensity 50 = as written~~ | Section 7 | resolved |
+| ~~Q-39~~ | ~~Which control turns intensity on Home~~ | Section 7 | resolved |
+| Q-40 | Laya versions as points on the intensity scale | Section 7 | owner |
 
 ---
 
