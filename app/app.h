@@ -15,6 +15,21 @@
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u}
 
+/* the resource region: the tabla's sample bank (fm1.toml resources; tools/pack_bank.py), the data area below the
+ * store's objects: 0x97000..0xDBFFF */
+#define APP_RES_BASE 0x97000u
+#define APP_RES_SECTORS 69u
+
+/* backup and restore of the session over USB (fm1.toml backup: the resource region's transfer is the restore's) */
+#define APP_BACKUP_OBJS {OBJ_SETTINGS}
+#define APP_BACKUP_MAGIC 0x5A595252u      /* "RRYZ" */
+#define APP_BACKUP_VERSION 1
+#define APP_BACKUP_WHAT "replaces the saved session"
+int app_backup_playing(void);
+void app_backup_flush(void);
+void app_backup_hold(int on);
+void app_backup_restored(void);
+
 #define APP_FILE_OBJS {{OBJ_SETTINGS, PLAT_FK_SETTINGS, PLAT_FF_READ | PLAT_FF_WRITE, "session"}}
 int app_file_busy(void);
 void app_file_changed(uint32_t obj);

@@ -139,7 +139,11 @@ void app_init(void)
     memset(&ui, 0, sizeof ui);               /* (a restart starts on Home: the simulator's reboot keeps RAM) */
     session_load();
     two_cores = plat_cpu2_set(1) == 0;
-    engine_init(two_cores, tanpura_mem, space_mem);
+    {
+        uint32_t len = 0;
+        const uint8_t *res = plat_res(&len);
+        engine_init(two_cores, tanpura_mem, space_mem, res, len);
+    }
     seq_post(SQ_TAAL, (int16_t)(pgeti(P_TAAL) % NTAALS));
     seq_post(SQ_VAR, (int16_t)pgeti(P_VAR));
 }
@@ -148,6 +152,17 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12) { engine_render(lr
 void app_panic(void) { engine_panic(); }
 
 int app_file_busy(void) { return pgeti(P_TP1_ON) || pgeti(P_TP2_ON) || pgeti(P_SH_ON) || pgeti(P_TABLA_ON); }
+int app_backup_playing(void) { return app_file_busy(); }
+void app_backup_flush(void) { session_save(); }
+void app_backup_hold(int on) { (void)on; }   /* (the session is saved only when SAVE is pressed) */
+void app_backup_restored(void)
+{
+    session_load();
+    seq_post(SQ_TAAL, (int16_t)(pgeti(P_TAAL) % NTAALS));
+    seq_post(SQ_VAR, (int16_t)pgeti(P_VAR));
+    ui.redraw = 1;
+}
+
 void app_file_changed(uint32_t obj)
 {
     if (obj == OBJ_SETTINGS) {
@@ -419,11 +434,29 @@ static void live_key(uint32_t k)          /* the tabla playing: black keys are l
     }
 }
 
+/* a group plays as one matra at the current tempo, its bols evenly inside it */
+static const struct { const char *name; const char *bols[4]; } GROUPS[] = {
+    {"DHAGE", {"DHA", "GE"}}, {"TITA", {"TI", "TA"}}, {"TIRAKITA", {"TI", "RA", "KI", "TA"}},
+    {"KITATAKA", {"KI", "TA", "TA", "KA"}}, {"DHATI", {"DHA", "TI"}}};
+
 static void audition(uint32_t k)
 {
-    int b = black_index(k), w = white_index(k);
+    int b = black_index(k), w = white_index(k), g, i;
     ui.aud_name = b >= 0 ? PAL_BLACK[b] : PAL_WHITE[w < 0 ? 0 : w];
     ui.aud_bol = (uint8_t)bol_named(ui.aud_name);
+    for (g = 0; g < (int)(sizeof GROUPS / sizeof GROUPS[0]); g++)
+        if (!strcmp(GROUPS[g].name, ui.aud_name))
+            break;
+    if (g < (int)(sizeof GROUPS / sizeof GROUPS[0])) {
+        int n = 0;
+        uint32_t spm = (uint32_t)(44100.0f * 60.0f / pget(P_TEMPO));
+        while (n < 4 && GROUPS[g].bols[n])
+            n++;
+        for (i = 0; i < n; i++)
+            engine_audition((uint8_t)bol_named(GROUPS[g].bols[i]), i ? 90 : 110, spm * (uint32_t)i / (uint32_t)n);
+    } else {
+        engine_audition(ui.aud_bol, 110, 0);
+    }
     ui.aud_until = plat_ms() + 1000u;
     ui.redraw = 1;
 }
@@ -784,6 +817,8 @@ static void pic_home(void)
     } else {
         txt_c(cx, cy - 8, &FONT_XS, "PLAY: FROM SAM", COL_LABEL);
     }
+    if (engine_bank() != 2)               /* no recordings yet: say so, quietly */
+        txt_c(cx, cy + 28, &FONT_XS, engine_bank() ? "STAND-IN TABLA" : "NO TABLA SOUNDS", RGB(107, 107, 115));
     /* the drums' meters */
     txt(8, 148, &FONT_XS, "BAYAN", COL_LABEL);
     cv_rect(8, 164, 40, 5, COL_RULE);
@@ -1260,6 +1295,8 @@ int app_expect(const char *what, int *got)
         *got = pgeti(P_TAAL);
     else if (!strcmp(what, "var"))
         *got = ui.sq.var;
+    else if (!strcmp(what, "bank"))
+        *got = engine_bank();
     else if (!strcmp(what, "strokes"))
         *got = (int)engine_strokes();
     else if (!strcmp(what, "tihai_left"))

@@ -20,21 +20,25 @@ static tuning_t tun;
 static int cores2;
 static float gain_now, peak;
 static uint32_t job_n;
-static float drum[2];                     /* dayan, bayan */
 static uint32_t strokes;
 static seq_ev_t evs[48];
+static tabla_t tb;
+static bank_t bank;
+static int bank_ok;
+static tb_params_t tbp;
+/* auditions: the frame side posts, the render takes (single producer, single consumer) */
+static struct { uint8_t bol, vel; uint32_t delay; } aud[16];
+static volatile uint32_t aud_w, aud_r;
 
-/* the tabla's voice: for now a stand-in that only marks the drums (the sound waits for the decision between
- * samples and synthesis; DESIGN.md risk R-1) */
-static void tabla_strike(const seq_ev_t *e)
+void engine_audition(uint8_t bol, uint8_t vel, uint32_t delay)
 {
-    const bol_t *b = &BOLS[e->bol];
-    float v = (float)e->vel / 127.0f;
-    if (b->dayan >= 0 && v > drum[0])
-        drum[0] = v;
-    if (b->bayan >= 0 && v > drum[1])
-        drum[1] = v;
-    strokes++;
+    uint32_t w = aud_w;
+    if (w - aud_r >= 16u)
+        return;
+    aud[w & 15u].bol = bol;
+    aud[w & 15u].vel = vel;
+    aud[w & 15u].delay = delay;
+    aud_w = w + 1u;
 }
 
 /* the params, once a block, into each instrument's own struct */
@@ -102,8 +106,10 @@ static void read_params(void)
     spp.level = pget(P_SP_LEVEL);
 }
 
-void engine_init(int two_cores, tanpura_t *tp_mem, float *space_mem)
+void engine_init(int two_cores, tanpura_t *tp_mem, float *space_mem, const uint8_t *bank_p, uint32_t bank_len)
 {
+    bank_ok = bank_open(&bank, bank_p, bank_len) == 0;
+    tabla_init(&tb, 0x7AB1Au);
     tp = tp_mem;
     tanpura_init(&tp[0], 0x1234u);
     tanpura_init(&tp[1], 0x8765u);
@@ -154,9 +160,18 @@ void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         in.auto_cycles = pgeti(P_AUTO);
         got = seq_block(n, &in, evs, 48);
         for (k = 0; k < got; k++)
-            tabla_strike(&evs[k]);
-        drum[0] *= fm_expf(-(float)n * INV_SR * 5.0f);
-        drum[1] *= fm_expf(-(float)n * INV_SR * 3.0f);
+            tabla_strike(&tb, evs[k].bol, evs[k].vel, evs[k].offset);
+        while (aud_r != aud_w) {
+            tabla_strike(&tb, aud[aud_r & 15u].bol, aud[aud_r & 15u].vel, aud[aud_r & 15u].delay);
+            aud_r++;
+        }
+        strokes += got;
+        tbp.sa_hz = tuning_sa_hz(&tun);
+        tbp.dayan_cents = pget(P_DAYAN);
+        tbp.level = pget(P_TABLA_LEVEL) * 0.9f;
+        tbp.send = pget(P_TABLA_SEND);
+        tbp.meend_cents = 150.0f;
+        tabla_render(&tb, &bank, &tbp, ml, mr, ms, n);
     }
     shruti_render(&sh, &shp, &tun, ml, mr, ms, n);
     if (!on2 || plat_cpu2_wait() != 0)
@@ -183,6 +198,8 @@ void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 void engine_panic(void)
 {
     live[P_TP1_ON] = live[P_TP2_ON] = live[P_SH_ON] = 0.0f;
+    seq_post(SQ_STOP_NOW, 0);
+    tabla_silence(&tb);
     gain_now = 0.0f;
 }
 
@@ -190,5 +207,6 @@ const tanpura_t *engine_tanpura(int which) { return &tp[which & 1]; }
 const shruti_t *engine_shruti(void) { return &sh; }
 int engine_two_cores(void) { return cores2 && plat_cpu2_on(); }
 float engine_peak(void) { return peak; }
-float engine_drum(int bayan) { return drum[bayan & 1]; }
+float engine_drum(int bayan) { return tb.drum[bayan & 1]; }
+int engine_bank(void) { return !bank_ok ? 0 : (bank.flags & BANK_STAND_IN) ? 1 : 2; }
 uint32_t engine_strokes(void) { return strokes; }

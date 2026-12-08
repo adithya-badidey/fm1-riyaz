@@ -8,11 +8,15 @@
 #include "tanpura.h"
 #include "shruti.h"
 #include "seq.h"
+#include "tabla.h"
 
 #include "space.h"
 #define ENGINE_SPACE_FLOATS SPACE_MEM_FLOATS
 /* tp_mem: two tanpuras, space_mem: ENGINE_SPACE_FLOATS floats; both big, so the caller puts them in the RAM pool */
-void engine_init(int two_cores, tanpura_t *tp_mem, float *space_mem);
+void engine_init(int two_cores, tanpura_t *tp_mem, float *space_mem, const uint8_t *bank, uint32_t bank_len);
+/* a bol played now (a key with the tabla stopped), `delay` frames from the next block: groups are several */
+void engine_audition(uint8_t bol, uint8_t vel, uint32_t delay);
+int engine_bank(void);                    /* 0 no sample bank (silent tabla), 1 stand-in strokes, 2 the recordings */
 void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12);
 void engine_panic(void);
 

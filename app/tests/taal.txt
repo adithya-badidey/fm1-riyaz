@@ -14,9 +14,12 @@ expect taal_set 0
 shot taal-teentaal.png
 tap HOME
 wait 50
+expect bank >0
 tap PLAY
+wav tabla.wav
 wait 2000
 expect playing 1
+expect peak >3
 expect taal 0
 expect strokes >4
 shot home-playing.png
@@ -29,6 +32,8 @@ tapkey w3
 wait 300
 expect tihai_left >2
 shot home-tihai.png
+wait 4000
+wavstop
 # black key 2 (VAR 2) queues the prakar for the next sam
 tapkey b1
 wait 7000
@@ -57,6 +62,12 @@ tap PLAY
 wait 40000
 expect playing 0
 # stopped: a key auditions a bol; the card shows the drums
+wav audition.wav
 tapkey b0
 wait 100
 shot audition.png
+expect peak >2
+wait 700
+tapkey w11
+wait 600
+wavstop

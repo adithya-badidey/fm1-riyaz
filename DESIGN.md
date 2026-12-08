@@ -1284,7 +1284,7 @@ Most of Riyaz is testable on a Mac: the sound modules have no platform calls, th
 
 | ID | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| R-1 | The only CC0 tabla one-shot set found (mmiron "tabla bols", Freesound pack 8162, 26 sounds) covers dayan strokes (na, tun, te, re, tas) and ke, but no ge, ghe or kat (bayan) were seen, and 11 sounds are unchecked | High | High | Check the rest of the pack; look for other CC0 bayan sounds; fall back to synthesised bayan |
+| R-1 | The only CC0 tabla one-shot set found (mmiron "tabla bols", Freesound pack 8162, 26 sounds). Checked in full (2026-12-08): it has the bayan's Ghe (8 takes) and Ke (3) as well as Na, Tun, Te, Re and Tas; only Tin and Kat are missing | Medium | Medium | An open Na stands in for Tin and Ke for Kat (app/sounds/manifest.txt); the voice plays a stroke's nearest relative when it has none; until the files are downloaded the packer synthesises stand-ins |
 | ~~R-2~~ | ~~CC0 tanpura recordings are full cycles, not single plucks~~ | | | Retired: tanpura is synthesised (D-1) |
 | ~~R-3~~ | ~~The only CC0 shruti box is 11 s long, pitch unknown~~ | | | Retired: shruti box is synthesised (D-1) |
 | R-5 | A synthesised tanpura may sound thin or electronic next to sampled tabla; jawari (the bridge buzz) is the hard part to model | Medium | High | Prototype and listen early (first milestone); compare against the CC0 recordings as a reference |
@@ -1360,8 +1360,10 @@ Each milestone leaves a working firmware that installs and returns to stock. The
 
 ### M2: Tabla sound (risk R-1)
 
-- [ ] Choose and download the CC0 strokes (owner); bank packer (WAV + manifest to bank, SOUNDS.md); resource region
-- [ ] 12-voice tabla with takes, Sa retuning, chokes and meend; listening test (QR-3)
+- [ ] Download the CC0 strokes into app/sounds/mmiron (owner)
+- [x] Bank packer (WAV + manifest to bank, SOUNDS.md); resource region; stand-in strokes until the recordings are in
+- [x] 12-voice tabla with takes, Sa retuning, chokes and meend (unit tests: dayan on Sa within 3 cents)
+- [ ] Listening test with the recordings (QR-3)
 
 ### M3: Taal engine
 
