@@ -1,0 +1,160 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Riyaz authors */
+#include "plat.h"
+#include "engine.h"
+#include "params.h"
+#include "space.h"
+
+#define MAXB 256u                         /* app.h APP_BLOCK */
+
+static tanpura_t *tp;                    /* both in the RAM pool, kept by app.c */
+static shruti_t sh;
+static space_t sp;
+static float tl[MAXB], tr[MAXB], ts[MAXB];   /* the second core's: the tanpuras */
+static float ml[MAXB], mr[MAXB], ms[MAXB];   /* the first core's: everything else */
+static tp_params_t tpp[2];
+static sh_params_t shp;
+static sp_params_t spp;
+static tuning_t tun;
+static int cores2;
+static float gain_now, peak;
+static uint32_t job_n;
+
+/* the params, once a block, into each instrument's own struct */
+static void read_params(void)
+{
+    int w, i;
+    tun.sa_semi = pgeti(P_SA);
+    tun.sa_cents = pget(P_SA_CENTS);
+    tun.a4_hz = pget(P_A4);
+    tun.scheme = (uint8_t)pgeti(P_SCHEME);
+    for (w = 0; w < 2; w++) {
+        tp_params_t *p = &tpp[w];
+        static const uint8_t ORD[4][6] = {{0, 1, 2, 3, 4, 5}, {1, 2, 3, 0, 4, 5}, {0, 2, 1, 3, 4, 5}, {3, 0, 1, 2, 4, 5}};
+        int o = pgeti(P_TP(w, ORDER)) & 3;
+        p->on = (uint8_t)pgeti(P_TP(w, ON));
+        p->nstrings = (uint8_t)pgeti(P_TP(w, NSTR));
+        for (i = 0; i < TP_MAX_STR; i++) {
+            int b = P_TP(w, S1_SW) + 4 * i;
+            p->swara[i] = (int8_t)pgeti(b);
+            p->octave[i] = (int8_t)pgeti(b + 1);
+            p->cents[i] = pget(b + 2);
+            p->slevel[i] = pget(b + 3);
+            p->order[i] = ORD[o][i];
+        }
+        if (p->nstrings > 4)                  /* a 5th and 6th string join the order at its end */
+            for (i = 4; i < TP_MAX_STR; i++)
+                p->order[i] = (uint8_t)i;
+        p->cycle_s = pget(P_TP(w, CYCLE));
+        p->pause = pget(P_TP(w, PAUSE));
+        p->humanise = pget(P_TP(w, HUMAN));
+        p->offset = pget(P_TP(w, OFFSET));
+        p->jawari = pget(P_TP(w, JAWARI));
+        p->settle_s = pget(P_TP(w, SETTLE));
+        p->bright = pget(P_TP(w, BRIGHT));
+        p->decay_s = pget(P_TP(w, DECAY));
+        p->body = pget(P_TP(w, BODY));
+        p->cutoff_hz = pget(P_TP(w, CUTOFF));
+        p->reso = pget(P_TP(w, RESO));
+        p->drift = pget(P_TP(w, DRIFT));
+        p->detune = pget(P_TP(w, DETUNE));
+        p->level = pget(P_TP(w, LEVEL));
+        p->pan = pget(P_TP(w, PAN));
+        p->width = pget(P_TP(w, WIDTH));
+        p->send = pget(P_TP(w, SEND));
+    }
+    shp.on = (uint8_t)pgeti(P_SH_ON);
+    for (i = 0; i < SH_REEDS; i++) {
+        shp.open[i] = (uint8_t)pgeti(P_SH_OPEN0 + i);
+        shp.cents[i] = pget(P_SH_CENTS0 + i);
+    }
+    shp.breath = pget(P_SH_BREATH);
+    shp.rate_s = pget(P_SH_RATE);
+    shp.bright = pget(P_SH_BRIGHT);
+    shp.beat = pget(P_SH_BEAT);
+    shp.nasal = pget(P_SH_NASAL);
+    shp.attack_s = pget(P_SH_ATTACK);
+    shp.release_s = pget(P_SH_RELEASE);
+    shp.drift = pget(P_SH_DRIFT);
+    shp.level = pget(P_SH_LEVEL);
+    shp.pan = pget(P_SH_PAN);
+    shp.send = pget(P_SH_SEND);
+    spp.size = pget(P_SP_SIZE);
+    spp.damp = pget(P_SP_DAMP);
+    spp.width = pget(P_SP_WIDTH);
+    spp.level = pget(P_SP_LEVEL);
+}
+
+void engine_init(int two_cores, tanpura_t *tp_mem, float *space_mem)
+{
+    tp = tp_mem;
+    tanpura_init(&tp[0], 0x1234u);
+    tanpura_init(&tp[1], 0x8765u);
+    shruti_init(&sh, 0x55AAu);
+    space_init(&sp, space_mem);
+    cores2 = two_cores;
+    read_params();
+}
+
+static void clear(float *a, uint32_t n)
+{
+    uint32_t i;
+    for (i = 0; i < n; i++)
+        a[i] = 0.0f;
+}
+
+/* the second core's job: both tanpuras, into their own buffers (nothing the first core writes) */
+static void tanpura_job(uint32_t n)
+{
+    clear(tl, n);
+    clear(tr, n);
+    clear(ts, n);
+    tanpura_render(&tp[0], &tpp[0], &tun, tl, tr, ts, n);
+    tanpura_render(&tp[1], &tpp[1], &tun, tl, tr, ts, n);
+}
+
+void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12)
+{
+    uint32_t i;
+    int on2;
+    float gain = (float)master_q12 / 4096.0f * 8300000.0f * pget(P_MASTER_TRIM), pk = 0.0f;
+    if (n > MAXB)
+        n = MAXB;
+    read_params();
+    job_n = n;
+    on2 = cores2 && plat_cpu2_on() && plat_cpu2_run(tanpura_job, n);
+    clear(ml, n);
+    clear(mr, n);
+    clear(ms, n);
+    shruti_render(&sh, &shp, &tun, ml, mr, ms, n);
+    if (!on2 || plat_cpu2_wait() != 0)
+        tanpura_job(n);                       /* one core, or the job was dropped: do it here */
+    for (i = 0; i < n; i++) {
+        ml[i] += tl[i];
+        mr[i] += tr[i];
+        ms[i] += ts[i];
+    }
+    space_render(&sp, &spp, ms, ml, mr, n);
+    for (i = 0; i < n; i++) {
+        float a, b;
+        gain_now += (gain - gain_now) * 0.004f;
+        a = fm_tanhf(ml[i]);                   /* a soft ceiling: never a hard clip */
+        b = fm_tanhf(mr[i]);
+        if (fm_fabsf(a) > pk) pk = fm_fabsf(a);
+        if (fm_fabsf(b) > pk) pk = fm_fabsf(b);
+        lr[2 * i] = (int32_t)(a * gain_now);
+        lr[2 * i + 1] = (int32_t)(b * gain_now);
+    }
+    peak = pk;
+}
+
+void engine_panic(void)
+{
+    live[P_TP1_ON] = live[P_TP2_ON] = live[P_SH_ON] = 0.0f;
+    gain_now = 0.0f;
+}
+
+const tanpura_t *engine_tanpura(int which) { return &tp[which & 1]; }
+const shruti_t *engine_shruti(void) { return &sh; }
+int engine_two_cores(void) { return cores2 && plat_cpu2_on(); }
+float engine_peak(void) { return peak; }

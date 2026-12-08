@@ -24,7 +24,10 @@ typedef struct {
     float cf[2][SP_COMBS];                /* the combs' damping state */
 } space_t;
 
-/* mem: space_mem_floats() floats, kept by the caller (the RAM pool) */
+/* the buffers' size, floats: both sides' combs (1116, 1188, 1277, 1356) and all-passes (556, 441), the right side
+ * SPREAD (23) longer each */
+#define SPACE_MEM_FLOATS (2u * (1116u + 1188u + 1277u + 1356u + 556u + 441u) + 6u * 23u)
+/* mem: SPACE_MEM_FLOATS floats, kept by the caller (the RAM pool) */
 uint32_t space_mem_floats(void);
 void space_init(space_t *s, float *mem);
 /* reads the mono send, adds the wet stereo into l, r */

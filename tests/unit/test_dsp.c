@@ -134,6 +134,7 @@ static void test_shruti_pitch(void)
 /* everything on, defaults, 20 s: bounded, no NaN, and actually sounding */
 static void test_bounded(void)
 {
+    CHECK(space_mem_floats() == SPACE_MEM_FLOATS, "space memory %u, macro %u", space_mem_floats(), SPACE_MEM_FLOATS);
     static tanpura_t a, b;
     static shruti_t sh;
     static space_t sp;

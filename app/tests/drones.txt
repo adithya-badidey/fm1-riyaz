@@ -1,0 +1,69 @@
+# The drones (M1): each started from its page, recorded, every page drawn; Link; PLAY held stops everything
+wait 900
+tap ENV
+wait 60
+tap PLAY
+wait 60
+expect on1 1
+wav drones.wav
+wait 6000
+shot tp1-strings.png
+expect plucks0 >3
+tap LFO
+wait 60
+tap PLAY
+wait 60
+expect on2 1
+tap EDIT
+wait 60
+tap PLAY
+wait 60
+expect on3 1
+wait 6000
+shot shruti.png
+expect peak >5
+expect peak <100
+expect plucks1 >2
+tap ENV
+wait 60
+tap ENV
+wait 2000
+shot tp1-pluck.png
+tap ENV
+wait 1500
+shot tp1-jawari.png
+tap ENV
+wait 100
+shot tp1-space.png
+tap GLO
+wait 100
+shot global.png
+tap FX
+wait 100
+shot space.png
+tap HOME
+wait 100
+shot home-playing.png
+wavstop
+# Link (on by default): string 1's cents on tanpura 1 move tanpura 2's too; pan stays apart
+tap ENV
+wait 30
+turn K2 4
+wait 100
+expect tpct.0.0 200
+expect tpct.1.0 200
+# the shruti page's keys open and close reeds (key 4 is GA)
+tap EDIT
+wait 30
+expect reedopen.4 0
+tapkey 4
+wait 30
+expect reedopen.4 1
+# PLAY held: everything stops
+press PLAY
+wait 800
+release PLAY
+wait 50
+expect on1 0
+expect on2 0
+expect on3 0

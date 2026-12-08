@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Riyaz authors */
+/* The audio engine (DESIGN.md Section 4): reads the params once a block and renders every instrument. The two
+ * tanpuras go to the second core when it runs; the shruti box (and the tabla) stay on the first; the space and the
+ * master after both. The UI only reads what it shows from here. */
+#pragma once
+#include <stdint.h>
+#include "tanpura.h"
+#include "shruti.h"
+
+#include "space.h"
+#define ENGINE_SPACE_FLOATS SPACE_MEM_FLOATS
+/* tp_mem: two tanpuras, space_mem: ENGINE_SPACE_FLOATS floats; both big, so the caller puts them in the RAM pool */
+void engine_init(int two_cores, tanpura_t *tp_mem, float *space_mem);
+void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12);
+void engine_panic(void);
+
+/* for the screen (read on the frame side; values are snapshots, never written there) */
+const tanpura_t *engine_tanpura(int which);
+const shruti_t *engine_shruti(void);
+int engine_two_cores(void);               /* 1 while the second core takes the tanpuras */
+float engine_peak(void);                  /* the output's peak over the last block, 0..1 */
