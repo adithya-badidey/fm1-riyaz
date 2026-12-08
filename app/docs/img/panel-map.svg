@@ -1,0 +1,226 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 430" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <rect width="880" height="430" rx="14" fill="#16161a"/>
+  <rect x="10" y="10" width="860" height="410" rx="10" fill="#1e1e24" stroke="#34343e" stroke-width="1.5"/>
+
+  <!-- Top Left: MASTER + 3 Navigation Encoders -->
+  <g transform="translate(32, 26)">
+    <circle cx="32" cy="34" r="22" fill="#2a2a32" stroke="#8a8a96" stroke-width="2"/>
+    <line x1="32" y1="34" x2="45" y2="19" stroke="#ececec" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="32" y="72" fill="#ececec" font-size="11" font-weight="700" text-anchor="middle">MASTER</text>
+    <text x="32" y="85" fill="#9a9aa6" font-size="9.5" text-anchor="middle">Volume</text>
+
+    <circle cx="108" cy="34" r="20" fill="#2a2a32" stroke="#e8a030" stroke-width="2"/>
+    <text x="108" y="72" fill="#e8a030" font-size="11" font-weight="700" text-anchor="middle">SELECT</text>
+    <text x="108" y="85" fill="#c8c8d0" font-size="9.5" text-anchor="middle">Tempo (10-360)</text>
+
+    <circle cx="182" cy="34" r="20" fill="#2a2a32" stroke="#3cc7b4" stroke-width="2"/>
+    <text x="182" y="72" fill="#3cc7b4" font-size="11" font-weight="700" text-anchor="middle">ALGO</text>
+    <text x="182" y="85" fill="#c8c8d0" font-size="9.5" text-anchor="middle">Intens / Var / Str</text>
+
+    <circle cx="256" cy="34" r="20" fill="#2a2a32" stroke="#e8a030" stroke-width="2"/>
+    <text x="256" y="72" fill="#e8a030" font-size="11" font-weight="700" text-anchor="middle">PRESET</text>
+    <text x="256" y="85" fill="#c8c8d0" font-size="9.5" text-anchor="middle">Taal (on SEQ)</text>
+  </g>
+
+  <!-- Center: 240x240 Screen -->
+  <g transform="translate(345, 22)">
+    <rect x="0" y="0" width="166" height="166" rx="6" fill="#0b0b0d" stroke="#464652" stroke-width="2"/>
+    <text x="10" y="18" fill="#e8a030" font-size="11" font-weight="700">TEENTAAL</text>
+    <text x="115" y="18" fill="#ececec" font-size="9.5" text-anchor="end">160 C#</text>
+    <rect x="122" y="10" width="7" height="7" fill="#e8a030"/>
+    <rect x="132" y="10" width="7" height="7" fill="#3cc7b4"/>
+    <rect x="142" y="10" width="7" height="7" fill="#7b9cff"/>
+    <rect x="152" y="10" width="7" height="7" fill="#e77ab5"/>
+    <line x1="0" y1="24" x2="166" y2="24" stroke="#2a2a30"/>
+    <circle cx="83" cy="82" r="38" fill="none" stroke="#e8a030" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="83" cy="44" r="4" fill="#e8a030"/>
+    <text x="83" y="36" fill="#e8a030" font-size="8.5" font-weight="700" text-anchor="middle">X</text>
+    <text x="83" y="81" fill="#ececec" font-size="17" font-weight="700" text-anchor="middle">DHA</text>
+    <text x="83" y="96" fill="#a6a6ad" font-size="8.5" text-anchor="middle">1/16 THEKA</text>
+    <text x="10" y="142" fill="#8a8a92" font-size="8">TABLA</text>
+    <text x="50" y="142" fill="#8a8a92" font-size="8">TANP 1</text>
+    <text x="90" y="142" fill="#8a8a92" font-size="8">TANP 2</text>
+    <text x="130" y="142" fill="#8a8a92" font-size="8">SHRUTI</text>
+    <rect x="0" y="150" width="166" height="16" rx="2" fill="#17171a"/>
+    <text x="8" y="161" fill="#8a8a92" font-size="7.8">ALGO intensity, SELECT/REC tempo</text>
+  </g>
+
+  <!-- Top Right: K1..K4 Page Knobs -->
+  <g transform="translate(544, 26)">
+    <g transform="translate(0,0)">
+      <circle cx="28" cy="34" r="20" fill="#2a2a32" stroke="#a6a6ad" stroke-width="2"/>
+      <text x="28" y="72" fill="#ececec" font-size="11" font-weight="700" text-anchor="middle">K1</text>
+      <text x="28" y="85" fill="#9a9aa6" font-size="9.5" text-anchor="middle">Knob 1</text>
+    </g>
+    <g transform="translate(76,0)">
+      <circle cx="28" cy="34" r="20" fill="#2a2a32" stroke="#a6a6ad" stroke-width="2"/>
+      <text x="28" y="72" fill="#ececec" font-size="11" font-weight="700" text-anchor="middle">K2</text>
+      <text x="28" y="85" fill="#9a9aa6" font-size="9.5" text-anchor="middle">Knob 2</text>
+    </g>
+    <g transform="translate(152,0)">
+      <circle cx="28" cy="34" r="20" fill="#2a2a32" stroke="#a6a6ad" stroke-width="2"/>
+      <text x="28" y="72" fill="#ececec" font-size="11" font-weight="700" text-anchor="middle">K3</text>
+      <text x="28" y="85" fill="#9a9aa6" font-size="9.5" text-anchor="middle">Knob 3</text>
+    </g>
+    <g transform="translate(228,0)">
+      <circle cx="28" cy="34" r="20" fill="#2a2a32" stroke="#a6a6ad" stroke-width="2"/>
+      <text x="28" y="72" fill="#ececec" font-size="11" font-weight="700" text-anchor="middle">K4</text>
+      <text x="28" y="85" fill="#9a9aa6" font-size="9.5" text-anchor="middle">Knob 4</text>
+    </g>
+    <text x="142" y="106" fill="#9a9aa6" font-size="10" text-anchor="middle">Match the 4 bars at the bottom of each screen (hold SEL for fine steps)</text>
+  </g>
+
+  <!-- Middle Row: 14 Panel Buttons -->
+  <g transform="translate(28, 140)" font-size="9.5">
+    <!-- Left 6 Page Buttons -->
+    <g transform="translate(0, 0)">
+      <rect x="0" y="0" width="46" height="24" rx="4" fill="#282830" stroke="#7a7a88"/>
+      <text x="23" y="15" fill="#ececec" font-weight="700" text-anchor="middle">HOME</text>
+      <text x="23" y="37" fill="#a6a6ad" font-size="8.5" text-anchor="middle">Chakra</text>
+    </g>
+    <g transform="translate(52, 0)">
+      <rect x="0" y="0" width="46" height="24" rx="4" fill="#282830" stroke="#e8a030"/>
+      <text x="23" y="15" fill="#e8a030" font-weight="700" text-anchor="middle">SEQ</text>
+      <text x="23" y="37" fill="#e8a030" font-size="8.5" text-anchor="middle">Taal</text>
+    </g>
+    <g transform="translate(104, 0)">
+      <rect x="0" y="0" width="46" height="24" rx="4" fill="#282830" stroke="#3cc7b4"/>
+      <text x="23" y="15" fill="#3cc7b4" font-weight="700" text-anchor="middle">ENV</text>
+      <text x="23" y="37" fill="#3cc7b4" font-size="8.5" text-anchor="middle">Tanpura 1</text>
+    </g>
+    <g transform="translate(156, 0)">
+      <rect x="0" y="0" width="46" height="24" rx="4" fill="#282830" stroke="#7b9cff"/>
+      <text x="23" y="15" fill="#7b9cff" font-weight="700" text-anchor="middle">LFO</text>
+      <text x="23" y="37" fill="#7b9cff" font-size="8.5" text-anchor="middle">Tanpura 2</text>
+    </g>
+    <g transform="translate(208, 0)">
+      <rect x="0" y="0" width="46" height="24" rx="4" fill="#282830" stroke="#e77ab5"/>
+      <text x="23" y="15" fill="#e77ab5" font-weight="700" text-anchor="middle">EDIT</text>
+      <text x="23" y="37" fill="#e77ab5" font-size="8.5" text-anchor="middle">Shruti</text>
+    </g>
+    <g transform="translate(260, 0)">
+      <rect x="0" y="0" width="46" height="24" rx="4" fill="#282830" stroke="#7a7a88"/>
+      <text x="23" y="15" fill="#ececec" font-weight="700" text-anchor="middle">FX</text>
+      <text x="23" y="37" fill="#a6a6ad" font-size="8.5" text-anchor="middle">Space</text>
+    </g>
+
+    <!-- Right 8 Action / Transport Buttons -->
+    <g transform="translate(502, 0)">
+      <rect x="0" y="0" width="38" height="24" rx="4" fill="#282830" stroke="#7a7a88"/>
+      <text x="19" y="15" fill="#ececec" font-weight="700" text-anchor="middle">GLO</text>
+      <text x="19" y="37" fill="#a6a6ad" font-size="8.5" text-anchor="middle">Sa/Tempo</text>
+    </g>
+    <g transform="translate(544, 0)">
+      <rect x="0" y="0" width="38" height="24" rx="4" fill="#282830" stroke="#7a7a88"/>
+      <text x="19" y="15" fill="#ececec" font-weight="700" text-anchor="middle">SEL</text>
+      <text x="19" y="37" fill="#a6a6ad" font-size="8.5" text-anchor="middle">2nd/Fine</text>
+    </g>
+    <g transform="translate(586, 0)">
+      <rect x="0" y="0" width="38" height="24" rx="4" fill="#282830" stroke="#7a7a88"/>
+      <text x="19" y="15" fill="#ececec" font-weight="700" text-anchor="middle">ARP</text>
+      <text x="19" y="37" fill="#a6a6ad" font-size="8.5" text-anchor="middle">Auto</text>
+    </g>
+    <g transform="translate(628, 0)">
+      <rect x="0" y="0" width="38" height="24" rx="4" fill="#282830" stroke="#7a7a88"/>
+      <text x="19" y="15" fill="#ececec" font-weight="700" text-anchor="middle">SAVE</text>
+      <text x="19" y="37" fill="#a6a6ad" font-size="8.5" text-anchor="middle">Session</text>
+    </g>
+    <g transform="translate(670, 0)">
+      <rect x="0" y="0" width="38" height="24" rx="4" fill="#282830" stroke="#e8a030"/>
+      <text x="19" y="15" fill="#e8a030" font-weight="700" text-anchor="middle">REC</text>
+      <text x="19" y="37" fill="#e8a030" font-size="8.5" text-anchor="middle">Tap Tempo</text>
+    </g>
+    <g transform="translate(712, 0)">
+      <rect x="0" y="0" width="42" height="24" rx="4" fill="#1e3b24" stroke="#5bd16a" stroke-width="1.5"/>
+      <text x="21" y="15" fill="#5bd16a" font-weight="700" text-anchor="middle">PLAY</text>
+      <text x="21" y="37" fill="#5bd16a" font-size="8.5" text-anchor="middle">Tap/Hold</text>
+    </g>
+    <g transform="translate(758, 0)">
+      <rect x="0" y="0" width="66" height="24" rx="4" fill="#282830" stroke="#7a7a88"/>
+      <text x="33" y="15" fill="#ececec" font-weight="700" text-anchor="middle">OCT- / +</text>
+      <text x="33" y="37" fill="#a6a6ad" font-size="8.5" text-anchor="middle">Sa -/+ 1</text>
+    </g>
+  </g>
+
+  <!-- Bottom: 27-Key Keyboard (16 White, 11 Black) -->
+  <g transform="translate(28, 206)">
+    <text x="0" y="10" fill="#a6a6ad" font-size="10" font-weight="700">27 KEYS (F3 to G5) — Live Tabla Performance (when playing) · Bol Audition (stopped) · Playable Notes (Tanpura) · 25 Reeds (Shruti)</text>
+
+    <!-- 16 White Keys -->
+    <g transform="translate(0, 22)">
+      <!-- Keys 1..8: Tihai & Build-up -->
+      <rect x="0"   y="0" width="49" height="146" rx="4" fill="#ececec" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="51"  y="0" width="49" height="146" rx="4" fill="#ececec" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="102" y="0" width="49" height="146" rx="4" fill="#ececec" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="153" y="0" width="49" height="146" rx="4" fill="#ececec" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="204" y="0" width="49" height="146" rx="4" fill="#ececec" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="255" y="0" width="49" height="146" rx="4" fill="#ececec" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="306" y="0" width="49" height="146" rx="4" fill="#ececec" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="357" y="0" width="49" height="146" rx="4" fill="#ececec" stroke="#1e1e24" stroke-width="2"/>
+      <!-- Keys 9..16: Playhead LEDs -->
+      <rect x="408" y="0" width="49" height="146" rx="4" fill="#dcdce2" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="459" y="0" width="49" height="146" rx="4" fill="#dcdce2" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="510" y="0" width="49" height="146" rx="4" fill="#dcdce2" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="561" y="0" width="49" height="146" rx="4" fill="#dcdce2" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="612" y="0" width="49" height="146" rx="4" fill="#dcdce2" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="663" y="0" width="49" height="146" rx="4" fill="#dcdce2" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="714" y="0" width="49" height="146" rx="4" fill="#dcdce2" stroke="#1e1e24" stroke-width="2"/>
+      <rect x="765" y="0" width="49" height="146" rx="4" fill="#dcdce2" stroke="#1e1e24" stroke-width="2"/>
+
+      <!-- White Key Labels -->
+      <g fill="#1e2b5a" font-size="9.5" font-weight="700" text-anchor="middle">
+        <text x="24.5"  y="118">TIHAI</text><text x="24.5"  y="132" fill="#c23a22">NOW</text>
+        <text x="75.5"  y="118">TIHAI</text><text x="75.5"  y="132" fill="#c23a22">IN 2</text>
+        <text x="126.5" y="118">TIHAI</text><text x="126.5" y="132" fill="#c23a22">IN 3</text>
+        <text x="177.5" y="118">TIHAI</text><text x="177.5" y="132" fill="#c23a22">IN 4</text>
+        <text x="228.5" y="118">TIHAI</text><text x="228.5" y="132" fill="#c23a22">IN 5</text>
+        <text x="279.5" y="118">TIHAI</text><text x="279.5" y="132" fill="#c23a22">IN 6</text>
+        <text x="330.5" y="118">TIHAI</text><text x="330.5" y="132" fill="#c23a22">IN 7</text>
+        <text x="381.5" y="118">TIHAI</text><text x="381.5" y="132" fill="#c23a22">IN 8</text>
+      </g>
+      <text x="611" y="126" fill="#4a4a58" font-size="10.5" font-weight="700" text-anchor="middle">MATRA PLAYHEAD LEDS (White Keys 9 - 16)</text>
+
+      <!-- 11 Black Keys (F#3, G#3, A#3 | C#4, D#4 | F#4, G#4, A#4 | C#5, D#5 | F#5) -->
+      <g fill="#222228" stroke="#0b0b0d" stroke-width="1.5">
+        <rect x="33"  y="0" width="34" height="88" rx="3"/>
+        <rect x="84"  y="0" width="34" height="88" rx="3"/>
+        <rect x="135" y="0" width="34" height="88" rx="3"/>
+
+        <rect x="237" y="0" width="34" height="88" rx="3"/>
+        <rect x="288" y="0" width="34" height="88" rx="3"/>
+
+        <rect x="390" y="0" width="34" height="88" rx="3"/>
+        <rect x="441" y="0" width="34" height="88" rx="3"/>
+        <rect x="492" y="0" width="34" height="88" rx="3"/>
+
+        <rect x="594" y="0" width="34" height="88" rx="3"/>
+        <rect x="645" y="0" width="34" height="88" rx="3"/>
+
+        <rect x="747" y="0" width="34" height="88" rx="3"/>
+      </g>
+
+      <!-- Black Key Live Tabla Labels -->
+      <g fill="#e8a030" font-size="8.5" font-weight="700" text-anchor="middle">
+        <text x="50"  y="56">VAR</text><text x="50"  y="70">1</text>
+        <text x="101" y="56">VAR</text><text x="101" y="70">2</text>
+        <text x="152" y="56">VAR</text><text x="152" y="70">3</text>
+        <text x="254" y="56">VAR</text><text x="254" y="70">4</text>
+        <text x="305" y="56">VAR</text><text x="305" y="70">5</text>
+
+        <text x="407" y="64" fill="#3cc7b4">FILL</text>
+        <text x="458" y="64" fill="#3cc7b4">AUTO</text>
+        <text x="509" y="56" fill="#7b9cff">1/2x</text><text x="509" y="70" fill="#7b9cff">SAM</text>
+
+        <text x="611" y="56" fill="#7b9cff">2x</text><text x="611" y="70" fill="#7b9cff">SAM</text>
+        <text x="662" y="64" fill="#e77ab5">CNCL</text>
+        <text x="764" y="64" fill="#7a7a88">-</text>
+      </g>
+    </g>
+
+    <!-- Bottom Bracket Captions -->
+    <line x1="2" y1="180" x2="404" y2="180" stroke="#e8a030" stroke-width="2"/>
+    <text x="203" y="194" fill="#e8a030" font-size="9.5" font-weight="700" text-anchor="middle">Tihai Now (Key 1) or Build Up Intensity to 100 over 2-8 Cycles &amp; Land on Sam</text>
+    <line x1="410" y1="180" x2="812" y2="180" stroke="#8a8a96" stroke-width="1.5"/>
+    <text x="611" y="194" fill="#a6a6ad" font-size="9.5" text-anchor="middle">On Tanpura Screens: All 27 Keys Play Tanpura Notes (Sa Keys Lit)</text>
+  </g>
+</svg>

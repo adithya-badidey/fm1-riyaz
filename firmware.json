@@ -7,6 +7,7 @@
   "description": "An accompaniment box for Indian classical soloists: tabla taals, two tanpuras and a shruti box, tuned to your Sa.",
   "tags": ["synth", "utility"],
   "source": "https://github.com/adithya-badidey/fm1-riyaz",
+  "screenshot": "app/docs/img/screen-playing.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],

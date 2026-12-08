@@ -1,20 +1,15 @@
-# TEMPLATE
+# RIYAZ
 
-TEMPLATE is the smallest complete firmware for the M-VAVE FM-1, and it's made to be copied. Every control shows
-its name on the screen as you use it. The keys play a simple voice with velocity and pressure, your settings save,
-MIDI goes in and out over USB and Bluetooth and comes in over TRS, and it works with a screen reader. Copy it
-to start your own firmware on fm1-base.
+Riyaz turns the M-VAVE FM-1 into an Indian classical accompaniment box for daily *riyaz* and live performance: a sampled **tabla** playing traditional taals with variations, fills, high-intensity *tihais* and humanised feel, **two synthesised tanpuras** with continuous overtone shimmer and *jawari*, and a **synthesised shruti box** — all tuned together to your **Sa** in Just Intonation or Equal Temperament.
 
-![TEMPLATE while a key is held: C4 in the header with V 90 P 64, FX lit among the buttons, K3 at 3, the key filled](manual/img/screen-playing.png "TEMPLATE on the FM-1's screen")
+![Riyaz playing Teentaal at tempo 160 in C#: the 16-matra taal chakra with DHIN in the centre, all four instrument chips lit in the header, intensity at 50, and bayan and dayan meters active](manual/img/screen-playing.png "Riyaz on the FM-1's screen")
 
-This is version {{VERSION}}. You install it at your own risk, and the installer can put M-VAVE's own firmware back.
+This is version {{VERSION}}. You install it at your own risk, and the web installer can put M-VAVE's stock firmware back at any time.
 
-- [Try it in the browser](emu/). Play it right here, with sound. It runs the same code as the FM-1, so you don't
-  need one.
-- [Install](install/) it from Chrome or Edge, with the FM-1 connected by USB.
-- The [Manual](manual/) explains the screen, the controls, saving and MIDI.
-- [Download {{PKG}}](firmware/{{PKG}}) to use the command-line installer: `python3 tools/fm1_install.py {{PKG}}`.
-- The [Source](https://github.com/charlesvestal/fm1-base) is under MPL-2.0. It's built on fm1-base and
-  felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton Instruments.
+- [Try it in the browser](emu/). Play Riyaz directly in your browser with sound — the same C DSP and sequencer running in WebAssembly.
+- [Install](install/) it from Chrome or Edge over USB-C using Web MIDI.
+- Read the [Manual](manual/) for a complete guide to the panel map, live tabla & tihai keys, tanpuras, shruti box, tap tempo and global tuning.
+- [Download {{PKG}}](firmware/{{PKG}}) for the command-line installer: `python3 base/tools/fm1_install.py {{PKG}}`.
+- The [Source](https://github.com/adithya-badidey/fm1-riyaz) is licensed under GPL-3.0-only and built on fm1-base and felucca-bsp.
 
-M-VAVE and FM-1 are trademarks of their owners. TEMPLATE is not affiliated with M-VAVE.
+M-VAVE and FM-1 are trademarks of their owners. Riyaz is an independent community firmware and is not affiliated with M-VAVE.

@@ -1,0 +1,56 @@
+# Build and deploy the Riyaz illustrated user manual to GitHub Pages.
+# Works when Repository Settings -> Pages -> Source is set to "GitHub Actions"
+# (or you can choose "Deploy from a branch -> /docs", since docs/ is also kept built in the repo).
+name: pages
+
+on:
+  push:
+    branches: [main, initial-implementation]
+    paths:
+      - 'app/**'
+      - 'tools/build_docs.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d   # v10.4.0
+
+      - name: Python environment (Pillow & numpy for host build and screenshots)
+        working-directory: base
+        run: uv sync --frozen --group extras
+
+      - name: Re-render live simulator screenshots & build Pages HTML
+        run: |
+          sh build.sh --host
+          app/build/host/riyaz_host app/tests/screens.txt app/docs/img
+          rm -f app/docs/img/midi_out.txt
+          base/.venv/bin/python tools/build_docs.py _site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -43,7 +43,7 @@ typedef struct {
 #define SEL_REED 2000                     /* the selected reed's cents, open */
 static const page_t PAGES[NPAGES] = {
     [PG_HOME] = {"HOME", INST_NONE, {{P_TABLA_LEVEL, P_TP1_LEVEL, P_TP2_LEVEL, P_SH_LEVEL}, {-1, -1, -1, -1}},
-                 "ALGO intensity, SELECT bpm"},
+                 "ALGO intensity, SELECT/REC tempo"},
     [PG_TP_STRINGS] = {"STRINGS", INST_TP1, {{SEL_STRING + 0, SEL_STRING + 2, SEL_STRING + 3, P_TP1_CYCLE},
                                              {SEL_STRING + 1, P_TP1_NSTR, -1, -1}},
                        "Keys play note, ALGO string"},
@@ -62,8 +62,8 @@ static const page_t PAGES[NPAGES] = {
     [PG_SPACE] = {"SPACE", INST_NONE, {{P_SP_SIZE, P_SP_DAMP, P_SP_WIDTH, P_SP_LEVEL}, {P_TABLA_SEND, -1, -1, -1}},
                   "FX: reverb for every instrument"},
     [PG_GLOBAL] = {"GLOBAL", INST_NONE, {{P_SA, P_SA_CENTS, P_TEMPO, P_DAYAN}, {P_A4, P_SCHEME, P_MASTER_TRIM, -1}},
-                   "GLO: MIDI page"},
-    [PG_GLOBAL_MIDI] = {"MIDI", INST_NONE, {{-1, -1, -1, -1}, {-1, -1, -1, -1}}, "GLO: back to Sa and BPM"},
+                   "REC tap tempo, GLO MIDI page"},
+    [PG_GLOBAL_MIDI] = {"MIDI", INST_NONE, {{-1, -1, -1, -1}, {-1, -1, -1, -1}}, "GLO: back to Sa and tempo"},
     [PG_TAAL] = {"TAAL", INST_TABLA, {{P_HUMAN_T, P_HUMAN_V, P_EMPHASIS, P_AUTO}, {P_TABLA_LEVEL, P_TABLA_SEND, -1, -1}},
                  "PRESET taal, ALGO variation"},
 };
@@ -84,7 +84,7 @@ static struct {
     uint32_t tihai_at;
     float tempo_mul;                      /* half or double tempo, waiting for the next sam (0 none) */
     uint32_t mul_cycle;
-    uint32_t taps[4];                     /* REC: tap tempo */
+    uint32_t taps[8];                     /* REC: tap tempo */
     uint8_t ntaps;
     const char *aud_name;                 /* the bol auditioned with the tabla stopped, shown for a moment */
     uint8_t aud_bol;
@@ -503,17 +503,24 @@ static void audition(uint32_t k)
 static void tap_tempo(void)
 {
     uint32_t now = plat_ms();
-    if (ui.ntaps && now - ui.taps[(ui.ntaps - 1u) & 3u] > 2000u)
-        ui.ntaps = 0;
-    ui.taps[ui.ntaps & 3u] = now;
+    if (ui.ntaps) {
+        uint32_t dt = now - ui.taps[(ui.ntaps - 1u) & 7u];
+        if (dt < 140u)                        /* ignore switch bounce */
+            return;
+        if (dt > 3500u)                       /* start a fresh tap train (supports slow vilambit too) */
+            ui.ntaps = 0;
+    }
+    ui.taps[ui.ntaps & 7u] = now;
     ui.ntaps++;
-    if (ui.ntaps >= 2u) {
-        uint32_t n = ui.ntaps < 4u ? ui.ntaps : 4u, first = ui.taps[(ui.ntaps - n) & 3u];
+    if (ui.ntaps == 1u) {
+        app_say("TAP TEMPO", "TAP AGAIN");
+    } else {
+        uint32_t n = ui.ntaps < 5u ? ui.ntaps : 5u, first = ui.taps[(ui.ntaps - n) & 7u];
         float ms = (float)(now - first) / (float)(n - 1u);
         char t[12];
         params_set(P_TEMPO, 60000.0f / ms);
         params_text(P_TEMPO, t);
-        app_say("TAP BPM", t);
+        app_say("TAP TEMPO", t);
     }
 }
 
@@ -604,8 +611,14 @@ static void input(void)
         if ((e = plat_enc((int)k)) == 0)
             continue;
         ui.redraw = 1;
-        if (k == EN_SELECT)
+        if (k == EN_SELECT) {
             params_turn(P_TEMPO, e, 0);
+            if (ui.page != PG_HOME && ui.page != PG_TAAL && ui.page != PG_GLOBAL) {
+                char t[12];
+                params_text(P_TEMPO, t);
+                app_say("TEMPO", t);
+            }
+        }
         else if (k == EN_ALGO)
             algo_turn(e);
         else if (k == EN_PRESET)
@@ -631,6 +644,8 @@ static void input(void)
             lit |= 1u << B_PLAY;
         else if ((inst == INST_NONE || inst == INST_TABLA) && ui.sq.playing)
             lit |= 1u << B_PLAY;
+        if ((ui.ntaps && now - ui.taps[(ui.ntaps - 1u) & 7u] < 2500u) || (ui.sq.playing && ui.sq.frac < 0.15f))
+            lit |= 1u << B_REC;
         if (ui.page >= PG_TP_STRINGS && ui.page <= PG_TP_SPACE) {
             int sa = pgeti(P_SA);
             for (k = 0; k < NKEYS; k++)
@@ -878,7 +893,8 @@ static void pic_home(void)
         text_cat(s, t->vars[q->var % t->nvar].name);
         txt_c(cx, cy + 13, &FONT_XS, s, COL_SOFT);
     } else {
-        txt_c(cx, cy - 8, &FONT_XS, "PLAY: FROM SAM", COL_LABEL);
+        txt_c(cx, cy - 15, &FONT_XS, "PLAY:", COL_SOFT);
+        txt_c(cx, cy + 1, &FONT_XS, "FROM SAM", COL_LABEL);
     }
     if (engine_bank() != 2)               /* no recordings yet: say so, quietly */
         txt_c(cx, cy + 28, &FONT_XS, engine_bank() ? "STAND-IN TABLA" : "NO TABLA SOUNDS", RGB(107, 107, 115));
@@ -1168,7 +1184,7 @@ static void pic_global(void)
         txt_c(60, 80, &FONT_XS, t, COL_TABLA);
     }
     cv_rect(120, 32, 1, 58, COL_RULE);
-    txt_c(180, 30, &FONT_XS, "BPM", COL_LABEL);
+    txt_c(180, 30, &FONT_XS, "TEMPO", COL_LABEL);
     params_text(P_TEMPO, t);
     txt_c(180, 44, &FONT_L, t, COL_TEXT);
     {
