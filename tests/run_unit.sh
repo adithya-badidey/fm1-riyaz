@@ -19,7 +19,7 @@ for t in tests/unit/test_*.c; do
     echo "== $name"
     $CC $flags -o "$out/$name" "$t" $src -lm          # (-lm last: the GNU linker reads in order)
     if [ "$name" = test_tabla ]; then          # on a bank packed now (the recordings, or the stand-ins)
-        "$PY" tools/pack_bank.py "$out/test.bank" --force > /dev/null
+        "$PY" tools/pack_bank.py "$out/test.bank" > /dev/null
         "$out/$name" "$out/test.bank"
     else
         "$out/$name"

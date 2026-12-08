@@ -6,9 +6,14 @@ region (DESIGN.md Sections 5.5 and 8): each take trimmed, faded, resampled to 32
 the ringing dayan strokes' pitch measured so the voice can tune the dayan to Sa. If a stroke has no recording on disk,
 the packer synthesises a stand-in for it (and marks the bank), so the firmware always builds and plays.
 
-  tools/pack_bank.py OUT.bank          (fm1.toml gen: run by every build; skipped when OUT is newer than its inputs)
-  tools/pack_bank.py OUT.bank --force
+  tools/pack_bank.py OUT.bank          (fm1.toml gen: run by every build) the bank into OUT
+  tools/pack_bank.py OUT.bank --force  packed again even if nothing changed
   tools/pack_bank.py OUT.bank --wav DIR   also write each take as decoded, for listening
+  tools/pack_bank.py --check           exit 1 if app/sounds/tabla.bank is not what its inputs make (CI)
+
+The packed bank is committed (app/sounds/tabla.bank, with the hash of what made it in tabla.bank.sha256), so a build
+needs no numpy: when the recordings, the manifest and this script are unchanged it copies the committed bank; when
+they change, a machine with numpy packs it again and updates the committed copy.
 
 Bank layout (little-endian; app/core/bank.h reads it):
   header 32 B   magic "TBK1", u16 version 1, u16 rate, u16 strokes, u16 takes, u16 flags (1: stand-ins), u16 0,
@@ -25,7 +30,13 @@ import sys
 import wave
 from pathlib import Path
 
-import numpy as np
+import hashlib
+import shutil
+
+try:
+    import numpy as np
+except ImportError:                         # (a build only copies the committed bank; packing needs numpy)
+    np = None
 
 ROOT = Path(__file__).resolve().parents[1]
 SOUNDS = ROOT / "app" / "sounds"
@@ -291,19 +302,45 @@ def build(force_wav_dir=None):
     return blob, notes, scale, med
 
 
+COMMITTED = SOUNDS / "tabla.bank"
+STAMP = SOUNDS / "tabla.bank.sha256"
+
+
+def inputs_hash():
+    """what makes the bank: this script, the manifest, every recording (name and bytes)"""
+    h = hashlib.sha256()
+    for p in [Path(__file__).resolve(), SOUNDS / "manifest.txt", *sorted(SOUNDS.rglob("*.wav"))]:
+        h.update(str(p.relative_to(ROOT)).encode())
+        h.update(p.read_bytes())
+    return h.hexdigest()
+
+
 def main():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
+    want = inputs_hash()
+    current = COMMITTED.exists() and STAMP.exists() and STAMP.read_text().split()[0] == want
+    if sys.argv[1] == "--check":
+        if not current:
+            raise SystemExit("pack_bank: app/sounds/tabla.bank is out of date: run tools/pack_bank.py OUT.bank")
+        print("pack_bank: app/sounds/tabla.bank up to date")
+        return
     out = Path(sys.argv[1])
     wav_dir = sys.argv[sys.argv.index("--wav") + 1] if "--wav" in sys.argv else None
-    inputs = [Path(__file__), SOUNDS / "manifest.txt", *SOUNDS.rglob("*.wav")]
-    if out.exists() and "--force" not in sys.argv and not wav_dir and \
-            out.stat().st_mtime >= max(p.stat().st_mtime for p in inputs):
-        print(f"pack_bank: {out.name} up to date")
+    if current and "--force" not in sys.argv and not wav_dir:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if not out.exists() or out.read_bytes() != COMMITTED.read_bytes():
+            shutil.copyfile(COMMITTED, out)
+        print(f"pack_bank: {out.name} ({COMMITTED.stat().st_size} B, as committed)")
         return
+    if np is None:
+        raise SystemExit("pack_bank: the recordings or the manifest changed, and packing them needs numpy "
+                         "(pip install numpy, or uv sync --group extras in base/)")
     blob, notes, scale, med = build(wav_dir)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(blob)
+    COMMITTED.write_bytes(blob)
+    STAMP.write_text(want + "\n")
     msg = f"pack_bank: {len(blob)} B of {BUDGET} ({100 * len(blob) // BUDGET} %), dayan at {med / 10:.1f} Hz"
     if scale < 1.0:
         msg += f", ringing strokes shortened to {scale:.0%}"

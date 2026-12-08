@@ -29,7 +29,7 @@ jobs:
 
       - name: fm1-base's Python packages (uv.lock, hash-checked)
         working-directory: base
-        run: uv sync --frozen
+        run: uv sync --frozen --group extras   # (numpy: tools/pack_bank.py)
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
         with:
@@ -42,6 +42,9 @@ jobs:
 
       - name: The taal library is checked and its tables up to date
         run: python3 tools/gen_taals.py --check
+
+      - name: The tabla's sample bank is up to date with its recordings
+        run: python3 tools/pack_bank.py --check
 
       - name: Unit tests (instruments, taal engine)
         run: sh tests/run_unit.sh
