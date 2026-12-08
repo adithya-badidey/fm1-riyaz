@@ -1,0 +1,448 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Riyaz authors */
+#include "seq.h"
+#include "dsp.h"
+
+#define QMAX 96u
+#define CMDS 16u
+#define LOOKAHEAD 0.35                    /* a matra is made this far ahead of the playhead (humanise reaches back) */
+
+typedef struct { double t; uint8_t bol, vel; } qev_t;
+
+/* the frame side posts, the render takes: a single-producer, single-consumer ring */
+static struct { uint8_t cmd; int16_t arg; } cmdq[CMDS];
+static volatile uint32_t cmd_w, cmd_r;
+
+static struct {
+    const taal_t *t;
+    uint8_t ti, vi, laya;
+    int8_t pend_var, pend_taal;
+    uint8_t playing, stopping, gen_stopped;
+    uint32_t stop_at;
+    double pos;                           /* matras since the start */
+    uint32_t gen_upto;                    /* the next matra to make (absolute) */
+    uint32_t cyc_start, prev_cyc_start, next_sam, cycle;
+    /* a fill or tihai: its pattern, where it starts (absolute matra), what it is */
+    const pattern_t *ph;
+    uint32_t ph_start;
+    uint8_t ph_kind;
+    /* a build-up: from the sam bu_s0, intensity rises to 100 by bu_ts, where the tihai starts */
+    uint8_t bu_on;
+    uint32_t bu_s0, bu_ts;
+    qev_t q[QMAX];
+    uint32_t nq;
+    double last_t;
+    rng_t rng;
+    uint32_t auto_count;
+    uint8_t fo[32];                       /* this cycle's fill order */
+    uint8_t counts[32];
+    uint8_t last_bol, eff_int;
+    uint32_t bols;
+    float tempo;
+} S;
+
+static uint8_t bol_dha;
+
+void seq_init(uint32_t seed)
+{
+    uint32_t i;
+    S.rng.s = seed ? seed : 0xC0FFEEu;
+    S.t = &TAALS[0];
+    S.ti = S.vi = 0;
+    S.laya = LAYA_MADHYA;
+    S.pend_var = S.pend_taal = -1;
+    S.playing = 0;
+    S.nq = 0;
+    for (i = 0; i < NBOLS; i++)
+        if (BOLS[i].name[0] == 'D' && BOLS[i].name[1] == 'H' && BOLS[i].name[2] == 'A' && !BOLS[i].name[3])
+            bol_dha = (uint8_t)i;
+    cmd_w = cmd_r = 0;
+}
+
+void seq_post(uint8_t cmd, int16_t arg)
+{
+    uint32_t w = cmd_w;
+    if (w - cmd_r >= CMDS)
+        return;                           /* (full: the oldest are still waiting; this one is dropped) */
+    cmdq[w % CMDS].cmd = cmd;
+    cmdq[w % CMDS].arg = arg;
+    cmd_w = w + 1u;
+}
+
+int seq_laya_for(const taal_t *t, float tempo, int current)
+{
+    float vb = (float)t->vilambit_below, da = (float)t->drut_above;
+    if (tempo < vb * 0.95f)
+        return LAYA_VILAMBIT;
+    if (tempo > da * 1.05f)
+        return LAYA_DRUT;
+    if (tempo > vb * 1.05f && tempo < da * 0.95f)
+        return LAYA_MADHYA;
+    if (current < 0)                      /* (no current one: no hysteresis) */
+        return tempo < vb ? LAYA_VILAMBIT : tempo > da ? LAYA_DRUT : LAYA_MADHYA;
+    return current;
+}
+
+/* ------------------------------------------------------------------------------------------ the queue --- */
+static void push(double t, uint8_t bol, uint8_t vel)
+{
+    uint32_t i;
+    if (S.nq >= QMAX)
+        return;
+    if (t <= S.last_t)
+        t = S.last_t + 1e-7;              /* never before the stroke before it */
+    S.last_t = t;
+    i = S.nq++;
+    while (i && S.q[i - 1].t > t) {       /* (almost always appended in order) */
+        S.q[i] = S.q[i - 1];
+        i--;
+    }
+    S.q[i].t = t;
+    S.q[i].bol = bol;
+    S.q[i].vel = vel;
+}
+
+static uint8_t humanise_vel(uint8_t v, const seq_in_t *in)
+{
+    float f = (float)v * (1.0f + in->human_vel * rng_bi(&S.rng));
+    return (uint8_t)(f < 1.0f ? 1.0f : f > 127.0f ? 127.0f : f);
+}
+
+/* one stroke at matra am, part k of div; timing wanders by the humanise amount, but sam never comes early and no
+ * stroke leaves its own part of the matra */
+static void stroke(uint32_t am, uint32_t k, uint32_t div, uint8_t bol, uint8_t vel, const seq_in_t *in, int on_sam)
+{
+    double t = (double)am + (double)k / (double)div;
+    if (in->human_ms > 0.0f) {
+        double j = (double)(in->human_ms * 0.001f * in->tempo / 60.0f) * (double)rng_bi(&S.rng);
+        double lim = 0.3 / (double)div;
+        if (j > lim) j = lim;
+        if (j < -lim) j = -lim;
+        if (on_sam && k == 0 && j < 0)
+            j = -j;
+        t += j;
+    }
+    push(t, bol, humanise_vel(vel, in));
+}
+
+/* ---------------------------------------------------------------------------------------- intensity --- */
+/* how many of a version's strokes play at intensity i (below 50): 2 at 1, the vibhag starts at 25, all at 50 */
+static uint32_t keep_count(const version_t *v, int i)
+{
+    int32_t n = v->nstrokes, k1 = n < 2 ? n : 2, k25 = S.t->nvibhag, k;
+    if (k25 < k1) k25 = k1;
+    if (k25 > n) k25 = n;
+    if (i <= 25)
+        k = k1 + ((k25 - k1) * (i - 1) + 12) / 24;
+    else
+        k = k25 + ((n - k25) * (i - 25) + 12) / 25;
+    return (uint32_t)(k < 1 ? 1 : k > n ? n : k);
+}
+
+static int intensity_at(uint32_t am, int dial)
+{
+    if (S.bu_on && am >= S.bu_s0 && am < S.bu_ts) {
+        uint32_t span = S.bu_ts - S.bu_s0;
+        return dial + ((100 - dial) * (int)(am - S.bu_s0 + 1u) + (int)span / 2) / (int)span;
+    }
+    return dial;
+}
+
+/* ------------------------------------------------------------------------------------------- at sam --- */
+static void on_sam(uint32_t am, const seq_in_t *in)
+{
+    uint32_t i, M;
+    if (S.pend_taal >= 0) {               /* another taal: from its sam, its first variation; anything queued goes */
+        S.ti = (uint8_t)S.pend_taal;
+        S.t = &TAALS[S.ti];
+        S.vi = 0;
+        S.pend_taal = -1;
+        S.pend_var = -1;
+        S.ph = 0;
+        S.bu_on = 0;
+    }
+    if (S.pend_var >= 0) {
+        S.vi = (uint8_t)S.pend_var;
+        S.pend_var = -1;
+    }
+    S.laya = (uint8_t)seq_laya_for(S.t, in->tempo, am == 0 ? -1 : S.laya);
+    M = S.t->matras;
+    S.prev_cyc_start = S.cyc_start;
+    S.cyc_start = am;
+    S.next_sam = am + M;
+    if (am)
+        S.cycle++;
+    /* this cycle's fill order: the taal's, a few neighbours swapped so filling never sounds the same twice */
+    for (i = 0; i < M; i++)
+        S.fo[i] = S.t->fill_order[i];
+    if (in->human_ms > 0.0f || in->human_vel > 0.0f)
+        for (i = 0; i + 1u < M; i++)
+            if (rng_uni(&S.rng) < 0.25f) {
+                uint8_t x = S.fo[i];
+                S.fo[i] = S.fo[i + 1u];
+                S.fo[i + 1u] = x;
+            }
+    /* auto mode: now and then a fill into the next sam, or another variation from it */
+    if (in->auto_cycles > 0 && am && !S.ph && !S.bu_on && ++S.auto_count >= (uint32_t)in->auto_cycles) {
+        const variation_t *v = &S.t->vars[S.vi];
+        S.auto_count = 0;
+        if (S.t->nvar > 1 && rng_uni(&S.rng) < 0.4f) {
+            uint32_t nv = (S.vi + 1u + rng_u32(&S.rng) % (S.t->nvar - 1u)) % S.t->nvar;
+            S.pend_var = (int8_t)nv;
+        } else if (v->nfill && v->fills[0].matras - 1u <= M) {
+            S.ph = &v->fills[rng_u32(&S.rng) % v->nfill];
+            S.ph_start = S.next_sam - (S.ph->matras - 1u);
+            S.ph_kind = 1;
+        }
+    }
+}
+
+/* ----------------------------------------------------------------------------------- one matra made --- */
+static void make_matra(uint32_t am, const seq_in_t *in)
+{
+    const version_t *ver;
+    uint32_t m, k, s0 = 0, div, n0 = S.nq;
+    int sam_here = 0, inten;
+    if (am == S.next_sam) {
+        if (S.stopping && am == S.stop_at) {     /* the stop: Dha on sam, and nothing after it */
+            push((double)am, bol_dha, 118);
+            S.gen_stopped = 1;
+            return;
+        }
+        sam_here = 1;
+        on_sam(am, in);
+    }
+    m = am - S.cyc_start;
+    /* a fill or tihai covering this matra plays as written */
+    if (S.ph && am >= S.ph_start && am < S.ph_start + S.ph->matras) {
+        uint32_t j = am - S.ph_start, off = 0;
+        for (k = 0; k < j; k++)
+            off += S.ph->div[k];
+        div = S.ph->div[j];
+        for (k = 0; k < div; k++) {
+            const slot_t *sl = &S.ph->slots[off + k];
+            if (sl->bol >= 2)
+                stroke(am, k, div, sl->bol, sl->vel, in, sam_here);
+        }
+        if (j + 1u == S.ph->matras) {      /* its last bol is on sam: done */
+            S.ph = 0;
+            S.bu_on = 0;
+        }
+        S.counts[m & 31u] = (uint8_t)(S.nq - n0);
+        return;
+    }
+    ver = lib_version(&S.t->vars[S.vi], S.laya);
+    for (k = 0; k < m; k++)
+        s0 += ver->theka.div[k];
+    div = ver->theka.div[m];
+    inten = intensity_at(am, in->intensity);
+    S.eff_int = (uint8_t)inten;
+    if (inten <= 50) {                     /* thinning: the highest-ranked strokes stay */
+        uint32_t keep = inten >= 50 ? 0xFFFFu : keep_count(ver, inten);
+        uint16_t floor_rank = keep >= 0xFFFFu ? 1u : (uint16_t)(65536u - keep);
+        for (k = 0; k < div; k++) {
+            const slot_t *sl = &ver->theka.slots[s0 + k];
+            if (sl->bol >= 2 && ver->rank[s0 + k] >= floor_rank)
+                stroke(am, k, div, sl->bol, sl->vel, in, sam_here);
+        }
+    } else {                                /* filling: matras into the next vibhag first, split in 2, then in 4 */
+        uint32_t M = S.t->matras, p = 0, target = 1;
+        uint8_t first = 0, fvel = 100;
+        float x = (float)(inten - 50) / 50.0f;
+        while (p < M && S.fo[p] != m)
+            p++;
+        if ((float)p < x * (float)M)
+            target = 2;
+        if ((float)p < (x - 0.5f) * 2.0f * (float)M)
+            target = 4;
+        for (k = 0; k < div && !first; k++)
+            if (ver->theka.slots[s0 + k].bol >= 2) {
+                first = ver->theka.slots[s0 + k].bol;
+                fvel = ver->theka.slots[s0 + k].vel;
+            }
+        if (target <= div || !first || !FILLERS[first].in2[0]) {
+            for (k = 0; k < div; k++) {
+                const slot_t *sl = &ver->theka.slots[s0 + k];
+                if (sl->bol >= 2)
+                    stroke(am, k, div, sl->bol, sl->vel, in, sam_here);
+            }
+        } else if (target == 2) {
+            stroke(am, 0, 2, FILLERS[first].in2[0], fvel, in, sam_here);
+            stroke(am, 1, 2, FILLERS[first].in2[1], 80, in, sam_here);
+        } else {
+            for (k = 0; k < 4u; k++)
+                stroke(am, k, 4, FILLERS[first].in4[k], k ? (uint8_t)(76 + 4 * (k & 1u)) : fvel, in, sam_here);
+        }
+    }
+    S.counts[m & 31u] = (uint8_t)(S.nq - n0);
+}
+
+/* ------------------------------------------------------------------------------------------ commands --- */
+/* the first sam at or after `from` that a phrase of L matras (its last on sam) can end on */
+static uint32_t sam_that_fits(uint32_t L, uint32_t from)
+{
+    uint32_t e = S.next_sam;
+    while (e < from + (L - 1u))
+        e += S.t->matras;
+    return e;
+}
+
+static void command(uint8_t c, int16_t a, const seq_in_t *in)
+{
+    const variation_t *v = &S.t->vars[S.vi];
+    switch (c) {
+    case SQ_START:
+        if (S.playing)
+            break;
+        S.playing = 1;
+        S.stopping = S.gen_stopped = 0;
+        S.pos = 0.0;
+        S.gen_upto = 0;
+        S.next_sam = 0;
+        S.cyc_start = S.prev_cyc_start = 0;
+        S.cycle = 0;
+        S.nq = 0;
+        S.last_t = -1.0;
+        S.ph = 0;
+        S.bu_on = 0;
+        S.auto_count = 0;
+        break;
+    case SQ_STOP:
+        if (!S.playing)
+            break;
+        if (S.stopping) {
+            S.playing = 0;
+            S.nq = 0;
+            break;
+        }
+        S.stopping = 1;
+        S.stop_at = S.next_sam >= S.gen_upto ? S.next_sam : S.next_sam + S.t->matras;
+        break;
+    case SQ_STOP_NOW:
+        S.playing = 0;
+        S.nq = 0;
+        break;
+    case SQ_TAAL:
+        if (a < 0 || a >= NTAALS)
+            break;
+        if (S.playing)
+            S.pend_taal = (int8_t)a;
+        else {
+            S.ti = (uint8_t)a;
+            S.t = &TAALS[a];
+            S.vi = 0;
+        }
+        break;
+    case SQ_VAR:
+        if (a < 0 || a >= (S.pend_taal >= 0 ? TAALS[S.pend_taal].nvar : S.t->nvar))
+            break;
+        if (S.playing)
+            S.pend_var = (int8_t)a;
+        else
+            S.vi = (uint8_t)a;
+        break;
+    case SQ_FILL:
+        if (!S.playing || !v->nfill)
+            break;
+        S.ph = &v->fills[rng_u32(&S.rng) % v->nfill];
+        S.ph_start = sam_that_fits(S.ph->matras, S.gen_upto) - (S.ph->matras - 1u);
+        S.ph_kind = 1;
+        S.bu_on = 0;
+        break;
+    case SQ_TIHAI_IN:
+        if (!S.playing)
+            break;
+        if (a <= 0) {
+            S.ph = 0;
+            S.bu_on = 0;
+            break;
+        }
+        S.ph = &v->tihais[rng_u32(&S.rng) % v->ntihai];
+        S.ph_kind = 2;
+        if (a == 1) {
+            S.ph_start = sam_that_fits(S.ph->matras, S.gen_upto) - (S.ph->matras - 1u);
+            S.bu_on = 0;
+        } else {
+            uint32_t s0 = S.next_sam, e = s0 + (uint32_t)a * S.t->matras;
+            while (e - (S.ph->matras - 1u) < s0)
+                e += S.t->matras;
+            S.ph_start = e - (S.ph->matras - 1u);
+            S.bu_on = 1;
+            S.bu_s0 = s0;
+            S.bu_ts = S.ph_start;
+        }
+        break;
+    case SQ_CANCEL:
+        S.pend_var = -1;
+        if (S.ph && S.ph_start >= S.gen_upto)
+            S.ph = 0;
+        S.bu_on = 0;
+        break;
+    default:
+        break;
+    }
+    (void)in;
+}
+
+/* ---------------------------------------------------------------------------------------- the block --- */
+uint32_t seq_block(uint32_t n, const seq_in_t *in, seq_ev_t *out, uint32_t max)
+{
+    uint32_t got = 0, i, drop = 0;
+    double rate, end;
+    while (cmd_r != cmd_w) {
+        command(cmdq[cmd_r % CMDS].cmd, cmdq[cmd_r % CMDS].arg, in);
+        cmd_r++;
+    }
+    S.tempo = in->tempo;
+    if (!S.playing)
+        return 0;
+    rate = (double)in->tempo / 60.0 / 44100.0;
+    end = S.pos + (double)n * rate;
+    while (!S.gen_stopped && (double)S.gen_upto < end + LOOKAHEAD)
+        make_matra(S.gen_upto++, in);
+    for (i = 0; i < S.nq && S.q[i].t < end; i++) {
+        double off = (S.q[i].t - S.pos) / rate;
+        if (got < max) {
+            out[got].offset = off <= 0.0 ? 0u : off >= (double)(n - 1u) ? n - 1u : (uint32_t)(off + 0.5);
+            out[got].bol = S.q[i].bol;
+            out[got].vel = S.q[i].vel;
+            got++;
+            S.last_bol = S.q[i].bol;
+            S.bols++;
+        }
+        drop++;
+    }
+    for (i = drop; i < S.nq; i++)
+        S.q[i - drop] = S.q[i];
+    S.nq -= drop;
+    S.pos = end;
+    if (S.gen_stopped && S.nq == 0 && S.pos > (double)S.stop_at)
+        S.playing = 0;
+    return got;
+}
+
+void seq_state(seq_state_t *s)
+{
+    uint32_t i, cur = (uint32_t)S.pos, start = cur >= S.cyc_start ? S.cyc_start : S.prev_cyc_start;
+    s->playing = S.playing;
+    s->stopping = S.stopping;
+    s->taal = S.ti;
+    s->var = S.vi;
+    s->laya = S.laya;
+    s->queued_var = S.pend_var;
+    s->matra = S.playing ? (uint16_t)((cur - start) % S.t->matras) : 0;
+    s->frac = S.playing ? (float)(S.pos - (double)cur) : 0.0f;
+    s->cycle = S.cycle;
+    s->last_bol = S.last_bol;
+    s->bols = S.bols;
+    s->intensity = S.eff_int;
+    s->phrase = S.ph && cur >= S.ph_start ? S.ph_kind : 0;
+    if (S.ph && S.ph_kind == 2) {
+        uint32_t land = S.ph_start + S.ph->matras - 1u;
+        s->tihai_left = (int8_t)(land > cur ? (land - 1u - start) / S.t->matras : 0);
+    } else {
+        s->tihai_left = -1;
+    }
+    for (i = 0; i < 32u; i++)
+        s->strokes[i] = S.counts[i];
+}

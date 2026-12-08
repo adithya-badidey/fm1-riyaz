@@ -40,6 +40,12 @@ jobs:
         working-directory: base
         run: tools/setup_toolchain.sh --only jieli,ac79-sdk
 
+      - name: The taal library is checked and its tables up to date
+        run: python3 tools/gen_taals.py --check
+
+      - name: Unit tests (instruments, taal engine)
+        run: sh tests/run_unit.sh
+
       - name: Host simulator tests
         run: sh tests/run_tests.sh
 

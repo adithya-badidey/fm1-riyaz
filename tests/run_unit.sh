@@ -10,6 +10,7 @@ for t in tests/unit/test_*.c; do
     name=$(basename "$t" .c)
     case "$name" in
         test_dsp) src="app/dsp/tuning.c app/dsp/tanpura.c app/dsp/shruti.c app/dsp/space.c" ;;
+        test_seq) src="app/core/seq.c app/core/library.c app/core/taals_gen.c" ;;
         *) src="$(ls app/core/*.c 2>/dev/null) app/dsp/tuning.c" ;;
     esac
     echo "== $name"

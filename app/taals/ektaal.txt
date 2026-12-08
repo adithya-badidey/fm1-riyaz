@@ -1,0 +1,9 @@
+taal EKTAAL
+vibhags 2 2 2 2 2 2
+marks X 0 2 0 3 4
+laya 50 200
+
+variation THEKA
+madhya   Dhin Dhin | Dha/Ge Ti/Ra/Ki/Ta | Tu Na | Kat Ta | Dha/Ge Ti/Ra/Ki/Ta | Dhi Na
+fill     Dha/Ti Dha/Ge Na/Dha Ti/Dha Ge/Na Dha
+tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha

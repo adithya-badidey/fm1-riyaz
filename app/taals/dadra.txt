@@ -1,0 +1,9 @@
+taal DADRA
+vibhags 3 3
+marks X 0
+laya 70 240
+
+variation THEKA
+madhya   Dha Dhi Na | Dha Ti Na
+fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Dha
+tihai    Dha/Ti Dha - Dha/Ti Dha - Dha/Ti Dha

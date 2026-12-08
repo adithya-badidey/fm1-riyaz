@@ -1,0 +1,9 @@
+taal JHAPTAAL
+vibhags 2 3 2 3
+marks X 2 0 3
+laya 60 200
+
+variation THEKA
+madhya   Dhi Na | Dhi Dhi Na | Ti Na | Dhi Dhi Na
+fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Dhi
+tihai    Dhi/Na Dhi - Dhi/Na Dhi - Dhi/Na Dhi

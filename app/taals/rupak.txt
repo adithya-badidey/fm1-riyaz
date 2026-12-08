@@ -1,0 +1,10 @@
+taal RUPAK
+vibhags 3 2 2
+marks X0 1 2
+laya 60 200
+
+variation THEKA
+madhya   Tin Tin Na | Dhi Na | Dhi Na
+vilambit Tin/-/Ti/Ra Tin/-/Ki/Ta Na/-/Na/Ge | Dhi/-/Dha/Ge Na/-/Ti/Ra | Dhi/-/Dha/Ge Na/-/Ti/Ra
+fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Tin
+tihai    Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin

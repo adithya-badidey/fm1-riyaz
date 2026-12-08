@@ -1,0 +1,16 @@
+taal TEENTAAL
+vibhags 4 4 4 4
+marks X 2 0 3
+laya 60 220
+
+variation THEKA
+madhya   Dha Dhin Dhin Dha | Dha Dhin Dhin Dha | Dha Tin Tin Ta | Ta Dhin Dhin Dha
+vilambit Dha/-/Dha/Ge Dhin/-/Ti/Ra Dhin/-/Ki/Ta Dha/-/Dha/Ge | Dha/-/Dha/Ge Dhin/-/Ti/Ra Dhin/-/Ki/Ta Dha/-/Dha/Ge | Dha/-/Ta/Ke Tin/-/Ti/Ra Tin/-/Ki/Ta Ta/-/Ta/Ke | Ta/-/Ta/Ke Dhin/-/Ti/Ra Dhin/-/Ki/Ta Dha/-/Dha/Ge
+drut     Dha Dhin Dhin Dha | Dha Dhin Dhin Dha | Dha Tin Tin Ta | Ta Dhin Dhin Dha
+fill     Dha/Ti Dha/Ge Na/Dha Ti/Dha Ge/Na Dha
+tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha
+
+variation PRAKAR 1
+madhya   Dha Dhin/Dha Dhin Dha | Dha Dhin/Dha Dhin Dha | Dha Tin/Ta Tin Ta | Ta Dhin/Dha Dhin Dha
+fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Dha
+tihai    Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha

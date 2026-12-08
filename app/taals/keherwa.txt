@@ -1,0 +1,14 @@
+taal KEHERWA
+vibhags 4 4
+marks X 0
+laya 70 240
+
+variation THEKA
+madhya   Dha Ge Na Ti | Na Ka Dhi Na
+fill     Dha/Ge Na/Ge Ti/Ra Ki/Ta Dha
+tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha
+
+variation PRAKAR 1
+madhya   Dha Ge/Na Na Ti | Na Ka/Ta Dhi Na
+fill     Dha/Ti Dha/Ge Na/Dha Ti/Dha Ge/Na Dha
+tihai    Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha
