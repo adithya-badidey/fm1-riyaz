@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 CC="${CC:-cc}"
 out=app/build/unit
 mkdir -p "$out"
-flags="-std=gnu99 -O2 -Wall -Wextra -Wno-unused-function -Iapp/dsp -Iapp/core -Ibase/include -lm"
+flags="-std=gnu99 -O2 -Wall -Wextra -Wno-unused-function -Iapp/dsp -Iapp/core -Ibase/include"
 for t in tests/unit/test_*.c; do
     name=$(basename "$t" .c)
     case "$name" in
@@ -14,7 +14,7 @@ for t in tests/unit/test_*.c; do
         *) src="$(ls app/core/*.c 2>/dev/null) app/dsp/tuning.c" ;;
     esac
     echo "== $name"
-    $CC $flags -o "$out/$name" "$t" $src
+    $CC $flags -o "$out/$name" "$t" $src -lm          # (-lm last: the GNU linker reads in order)
     "$out/$name"
 done
 echo "all unit tests passed"
