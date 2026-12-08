@@ -3,7 +3,7 @@ title: "Riyaz: FM-1 accompaniment firmware, software design"
 status: accepted            # draft | in-review | accepted | superseded
 mode: design             # design | review | as-built
 scope: "whole firmware: tabla taal sequencer, tanpura, shruti drone"
-version: 1.5.0
+version: 1.6.0
 authors: []
 reviewers: []
 created: 2026-12-05
@@ -18,6 +18,7 @@ changelog:
   - { version: 1.3.0, date: 2026-12-07, change: "Section 7: answers to Q-28, Q-30, Q-32 to Q-35; intensity dial and build-up keys proposed (7.4), Q-36 to Q-39" }
   - { version: 1.4.0, date: 2026-12-07, change: "Section 7.4: white keys 1-8 are tihai keys (TIHAI black key removed); Q-36 to Q-39 answered; Q-40" }
   - { version: 1.5.0, date: 2026-12-07, change: "Q-40: the tempo picks a variation's laya version. Intensity, tihai keys and laya versions carried into Sections 2, 3, 5, 6 and 12 (FR-50 to FR-52)" }
+  - { version: 1.6.0, date: 2026-12-08, change: "Q-29: one Home. Q-31: ENV and LFO with a tanpura Link (FR-53). All Section 7 questions answered" }
 sections:                # todo | draft | agreed. Move on only once a section is agreed.
   context: agreed
   goals-and-requirements: agreed
@@ -218,6 +219,7 @@ The tanpura is a full synthesised instrument with the controls a synth player ex
 | ID | Requirement | Priority | Acceptance |
 |---|---|---|---|
 | FR-22 | Two tanpuras, each switched on or off, each with its own settings, level and pan, so they can be placed left and right; a slight detune and timing offset between them gives a real stereo width | Must | Both play together, panned apart; with one panned left and one right the drone is audibly wide |
+| FR-53 | Link, on by default: while on, a change to either tanpura's strings or sound (pluck, jawari, tone, voicing) applies to both; on/off, level, pan, detune and pluck offset always stay per tanpura. Turning Link on copies the tanpura being edited onto the other | Must | With Link on, retuning string 1 on tanpura 1 retunes it on tanpura 2; pan stays different; with Link off, edits apply to one only |
 | FR-23 | Strings: 4 per tanpura (5 or 6 as an option), each with its note relative to Sa (Pa, Ma, Ni, Sa, low Sa or any swara), fine tuning in cents (±50) and level | Must | Each string can be set; a tuner confirms each within ±3 cents |
 | FR-24 | Pluck: cycle length (speed), string order, pause before the cycle repeats, and humanise (timing and strength); the two tanpuras can run in sync or offset | Must | Each parameter audibly changes the cycle |
 | FR-35 | Exciter: pluck strength, pluck position on the string, finger noise | Must | Each audibly changes the attack |
@@ -374,7 +376,7 @@ flowchart TD
 |---|---|---|
 | **Sa** | The tonic every pitch is measured from. Shared by all instruments, including the dayan. **Always:** one Sa per session | C# (MIDI 49) plus 12 cents |
 | **Swara** | A note relative to Sa: one of the 12 (Sa, komal Re … Ni) in a given octave, with a fine offset in cents, either typed or from a named shruti | Komal Re in Todi: 90 cents above Sa (a named shruti) |
-| **Tanpura** | A plucked drone instrument: strings plucked in a repeating cycle. Two exist in a session, each with its own level, pan and voicing. **Always:** 4 to 6 strings | Tanpura 1, panned left: Pa Sa Sa low-Sa |
+| **Tanpura** | A plucked drone instrument: strings plucked in a repeating cycle. Two exist in a session, each with its own level, pan and voicing; while linked, they share strings and voicing and differ only in on/off, level, pan, detune and pluck offset. **Always:** 4 to 6 strings | Tanpura 1, panned left: Pa Sa Sa low-Sa |
 | **String** | One tanpura string: its swara, level, and its place in the pluck order | String 1: Pa below Sa, −2 cents |
 | **Shruti box** | A reed drone: open reeds sound continuously, shaped by the breathing of the bellows | Sa and Pa reeds open, slow breathing |
 | **Reed** | One reed: its swara and whether it is open | Reed Pa, open |
@@ -608,7 +610,7 @@ Interfaces are C (the firmware's language), signatures and types only. Every sou
   ```
 
 - **Owns state:** `float live[P_COUNT]`.
-- **Invariants:** `min <= live[i] <= max` always; only the frame side writes; a 32-bit float write is atomic on the chip, so the render reads without locks. Tanpura 1 and 2 have identical parameter blocks at a fixed offset (`P_TP2_x = P_TP1_x + TP_BLOCK`).
+- **Invariants:** `min <= live[i] <= max` always; only the frame side writes; a 32-bit float write is atomic on the chip, so the render reads without locks. Tanpura 1 and 2 have identical parameter blocks at a fixed offset (`P_TP2_x = P_TP1_x + TP_BLOCK`). While `P_TP_LINK` is on, `params_set` on a shared tanpura parameter also writes the same offset in the other block; the per-tanpura ones (on/off, level, pan, detune, pluck offset) are marked in the registry and never mirrored.
 - **Errors and edge cases:** out-of-range sets are clamped, never rejected; loading a preset with unknown ids skips them.
 
 ### 5.2 `library`
@@ -940,7 +942,7 @@ Colours: tabla saffron, tanpura 1 teal, tanpura 2 blue, shruti box pink, PLAY gr
 |---|---|
 | HOME | Home: the taal chakra and the four levels, playing or stopped. Held: shift (HOME + knob resets it) |
 | SEQ | Taal and variation; again: humanise and auto mode |
-| ENV / LFO | Tanpura 1 / tanpura 2: strings, pluck, jawari and tone, space |
+| ENV / LFO | Tanpura 1 / tanpura 2: strings, pluck, jawari and tone, space. Link (on by default, on the space page) makes strings and sound edits apply to both |
 | EDIT | Shruti box: reeds and bellows; again: reed character and fine tuning |
 | FX | Space: reverb and width |
 | GLO | Global: Sa and laya; again: MIDI; again: setups and settings |
@@ -1014,7 +1016,7 @@ This also changes Section 2 (new requirements), Section 3 (stroke rank and fille
 | ~~Q-28~~ | ~~Chakra: sam fixed at the top, or the ring turning?~~ | | **Answer:** sam fixed at the top; the playhead goes round |
 | ~~Q-29~~ | ~~A separate stopped screen, or one Home?~~ | | **Answer:** one Home; the drums picture shows briefly in the centre when a bol is auditioned |
 | ~~Q-30~~ | ~~Should PRESET on Home also change the taal?~~ | | **Answer:** no; the taal changes only on the Taal page. Revisit later if needed |
-| Q-31 | How do the two tanpuras' pages open? Each tanpura has four pages (strings, pluck, jawari and tone, space), and the FM-1 has no tanpura buttons, so Riyaz borrows panel buttons whose printed names mean something else: ENV and LFO are the stock synth's envelope and LFO buttons. Two tanpuras usually play the same strings and sound, panned apart and slightly detuned for width; changing raga (say Pa to Ma) means retuning both | A: ENV opens tanpura 1, LFO tanpura 2 (one press to either; every change made twice) / B: ENV opens "tanpura"; SEL switches between 1 and 2 (frees LFO; one more press) / C: A, plus a Link setting, on by default: strings and sound edits apply to both, while pan, detune and pluck offset stay per tanpura | C: one press to either, and a raga change is made once |
+| ~~Q-31~~ | ~~How do the two tanpuras' pages open?~~ | | **Answer:** option C: ENV opens tanpura 1, LFO tanpura 2, and Link (on by default) applies strings and sound edits to both, while pan, detune and pluck offset stay per tanpura (FR-53) |
 | ~~Q-32~~ | ~~Jawari picture: harmonics or a vibrating string?~~ | | **Answer:** prototype both in M4 and decide on the device |
 | ~~Q-33~~ | ~~On the shruti page, with the tabla stopped, do keys open and close reeds?~~ | | **Answer:** yes |
 | ~~Q-34~~ | ~~Adjustable A4 reference?~~ | | **Answer:** adjustable, 415-466 Hz |
@@ -1317,7 +1319,7 @@ Most of Riyaz is testable on a Mac: the sound modules have no platform calls, th
 | ~~Q-28~~ | ~~Chakra orientation~~ | Section 7 | resolved |
 | ~~Q-29~~ | ~~Separate stopped screen or one Home~~ | Section 7 | resolved |
 | ~~Q-30~~ | ~~Taal change from Home~~ | Section 7 | resolved |
-| Q-31 | One or two buttons for the tanpuras | Section 7 | owner |
+| ~~Q-31~~ | ~~One or two buttons for the tanpuras~~ | Section 7 | resolved |
 | ~~Q-32~~ | ~~Jawari picture~~ | Section 7 | resolved |
 | ~~Q-33~~ | ~~Keys open reeds on the shruti page~~ | Section 7 | resolved |
 | ~~Q-34~~ | ~~Adjustable A4~~ | Section 7 | resolved |
