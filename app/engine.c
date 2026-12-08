@@ -29,6 +29,8 @@ static tb_params_t tbp;
 /* auditions: the frame side posts, the render takes (single producer, single consumer) */
 static struct { uint8_t bol, vel; uint32_t delay; } aud[16];
 static volatile uint32_t aud_w, aud_r;
+static struct { uint8_t which, vel; int8_t swara, octave; } tp_aud[16];
+static volatile uint32_t tp_aud_w, tp_aud_r;
 
 void engine_audition(uint8_t bol, uint8_t vel, uint32_t delay)
 {
@@ -39,6 +41,18 @@ void engine_audition(uint8_t bol, uint8_t vel, uint32_t delay)
     aud[w & 15u].vel = vel;
     aud[w & 15u].delay = delay;
     aud_w = w + 1u;
+}
+
+void engine_tanpura_key(uint8_t which, int8_t swara, int8_t octave, uint8_t vel)
+{
+    uint32_t w = tp_aud_w;
+    if (w - tp_aud_r >= 16u)
+        return;
+    tp_aud[w & 15u].which = which & 1u;
+    tp_aud[w & 15u].swara = swara;
+    tp_aud[w & 15u].octave = octave;
+    tp_aud[w & 15u].vel = vel;
+    tp_aud_w = w + 1u;
 }
 
 /* the params, once a block, into each instrument's own struct */
@@ -145,6 +159,13 @@ void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     if (n > MAXB)
         n = MAXB;
     read_params();
+    /* drain keyboard tanpura plucks BEFORE handing tanpura_job to the second core (no shared-state race) */
+    while (tp_aud_r != tp_aud_w) {
+        uint32_t idx = tp_aud_r & 15u;
+        tanpura_pluck_note(&tp[tp_aud[idx].which & 1u], tp_aud[idx].swara, tp_aud[idx].octave,
+                           0.45f + (float)tp_aud[idx].vel * (0.65f / 127.0f));
+        tp_aud_r++;
+    }
     job_n = n;
     on2 = cores2 && plat_cpu2_on() && plat_cpu2_run(tanpura_job, n);
     clear(ml, n);

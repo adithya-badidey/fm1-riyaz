@@ -43,10 +43,10 @@ typedef struct {
 #define SEL_REED 2000                     /* the selected reed's cents, open */
 static const page_t PAGES[NPAGES] = {
     [PG_HOME] = {"HOME", INST_NONE, {{P_TABLA_LEVEL, P_TP1_LEVEL, P_TP2_LEVEL, P_SH_LEVEL}, {-1, -1, -1, -1}},
-                 "ALGO intensity, SELECT tempo"},
+                 "ALGO intensity, SELECT bpm"},
     [PG_TP_STRINGS] = {"STRINGS", INST_TP1, {{SEL_STRING + 0, SEL_STRING + 2, SEL_STRING + 3, P_TP1_CYCLE},
                                              {SEL_STRING + 1, P_TP1_NSTR, -1, -1}},
-                       "ALGO string, PLAY on/off"},
+                       "Keys play note, ALGO string"},
     [PG_TP_PLUCK] = {"PLUCK", INST_TP1, {{P_TP1_ORDER, P_TP1_PAUSE, P_TP1_HUMAN, P_TP1_OFFSET}, {-1, -1, -1, -1}},
                      "ENV: next page, PLAY on/off"},
     [PG_TP_JAWARI] = {"JAWARI", INST_TP1, {{P_TP1_JAWARI, P_TP1_SETTLE, P_TP1_BRIGHT, P_TP1_DECAY},
@@ -63,7 +63,7 @@ static const page_t PAGES[NPAGES] = {
                   "FX: reverb for every instrument"},
     [PG_GLOBAL] = {"GLOBAL", INST_NONE, {{P_SA, P_SA_CENTS, P_TEMPO, P_DAYAN}, {P_A4, P_SCHEME, P_MASTER_TRIM, -1}},
                    "GLO: MIDI page"},
-    [PG_GLOBAL_MIDI] = {"MIDI", INST_NONE, {{-1, -1, -1, -1}, {-1, -1, -1, -1}}, "GLO: back to Sa and laya"},
+    [PG_GLOBAL_MIDI] = {"MIDI", INST_NONE, {{-1, -1, -1, -1}, {-1, -1, -1, -1}}, "GLO: back to Sa and BPM"},
     [PG_TAAL] = {"TAAL", INST_TABLA, {{P_HUMAN_T, P_HUMAN_V, P_EMPHASIS, P_AUTO}, {P_TABLA_LEVEL, P_TABLA_SEND, -1, -1}},
                  "PRESET taal, ALGO variation"},
 };
@@ -98,7 +98,8 @@ static float space_mem[ENGINE_SPACE_FLOATS] PLAT_POOL;
 
 /* -------------------------------------------------------------------------------------------- session --- */
 /* the session: (id, value) pairs (DESIGN.md Section 8), so any later Riyaz reads it */
-#define SESSION_MAGIC 0x315A5952u          /* "RYZ1" */
+#define SESSION_MAGIC_V1 0x315A5952u       /* "RYZ1" (171 saved params, before P_EMPHASIS at 17) */
+#define SESSION_MAGIC 0x325A5952u          /* "RYZ2" */
 typedef struct __attribute__((packed)) { uint16_t id; float v; } pv_t;
 typedef struct __attribute__((packed)) { uint32_t magic; uint16_t n; uint8_t armed, rsv; pv_t pv[P_COUNT]; } session_t;
 static session_t ses;
@@ -123,10 +124,16 @@ static void session_load(void)
     int got = plat_store_load(OBJ_SETTINGS, &ses, sizeof ses), i;
     params_defaults();
     ui.armed = 1u << INST_TABLA | 1u << INST_TP1 | 1u << INST_TP2;
-    if (got >= 8 && ses.magic == SESSION_MAGIC && 8 + 6 * (int)ses.n <= got) {
-        for (i = 0; i < ses.n; i++)
-            if (ses.pv[i].id < P_COUNT && ses.pv[i].v == ses.pv[i].v)   /* (unknown ids and NaN skipped) */
-                params_set(ses.pv[i].id, ses.pv[i].v);
+    if (got >= 8 && (ses.magic == SESSION_MAGIC || (ses.magic == SESSION_MAGIC_V1 && ses.n == 171u)) &&
+        8 + 6 * (int)ses.n <= got) {
+        int v1 = ses.magic == SESSION_MAGIC_V1;
+        for (i = 0; i < ses.n; i++) {
+            uint16_t id = ses.pv[i].id;
+            if (v1 && id >= 17u)
+                id++;
+            if (id < P_COUNT && ses.pv[i].v == ses.pv[i].v)   /* (unknown ids and NaN skipped) */
+                params_set(id, ses.pv[i].v);
+        }
         ui.armed = ses.armed;
     }
     /* power-on: everything stopped (FR-1) */
@@ -178,6 +185,20 @@ static void text_cat(char *d, const char *s)
         d++;
     while (*s)
         *d++ = *s++;
+    *d = 0;
+}
+
+static void text_cat_u32(char *d, uint32_t v)
+{
+    char t[12];
+    int n = 0;
+    while (*d)
+        d++;
+    do
+        t[n++] = (char)('0' + v % 10u);
+    while ((v /= 10u) && n < 11);
+    while (n)
+        *d++ = t[--n];
     *d = 0;
 }
 
@@ -261,7 +282,18 @@ static void page_button(int b)
     }
     case B_EDIT: go(ui.page == PG_SHRUTI ? PG_SHRUTI_TONE : PG_SHRUTI); break;
     case B_FX: go(PG_SPACE); break;
-    case B_GLO: go(ui.page == PG_GLOBAL ? PG_GLOBAL_MIDI : PG_GLOBAL); break;
+    case B_GLO:
+        if (ui.page == PG_GLOBAL) {
+            char m[24] = "";
+            go(PG_GLOBAL_MIDI);
+            text_cat_u32(m, plat_cpu_pct());
+            text_cat(m, "% XRUN ");
+            text_cat_u32(m, plat_xruns());
+            app_say("CPU", m);
+        } else {
+            go(PG_GLOBAL);
+        }
+        break;
     case B_SEQ: go(PG_TAAL); break;
     default: break;
     }
@@ -481,14 +513,29 @@ static void tap_tempo(void)
         char t[12];
         params_set(P_TEMPO, 60000.0f / ms);
         params_text(P_TEMPO, t);
-        app_say("TAP TEMPO", t);
+        app_say("TAP BPM", t);
     }
 }
 
 static void key_down(uint32_t k)
 {
-    if (ui.sq.playing) {
-        live_key(k);
+    /* tanpura pages: the 27 keys (F3..G5) play the tanpura at the pressed note */
+    if (ui.page >= PG_TP_STRINGS && ui.page <= PG_TP_SPACE) {
+        static const char *const NOTE[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+        int midi = 53 + (int)k, diff = midi - pgeti(P_SA);
+        int sw = ((diff % 12) + 12) % 12, oc = (diff - sw) / 12;
+        uint8_t vel = touch_vel(k);
+        char nt[8] = "", swt[8] = "";
+        char oct_ch[2] = {(char)('0' + (midi / 12 - 1)), 0};
+        engine_tanpura_key(ui.tp, (int8_t)sw, (int8_t)oc, vel ? vel : 100u);
+        text_cat(nt, NOTE[midi % 12]);
+        text_cat(nt, oct_ch);
+        text_cat(swt, SWARA_NAME[sw]);
+        if (oc < 0)
+            text_cat(swt, ".");
+        else if (oc > 0)
+            text_cat(swt, "'");
+        app_say(nt, swt);
         return;
     }
     /* the shruti box's page: keys open and close reeds (Q-33); the 27 keys from F3, the first 25 are the reeds */
@@ -497,6 +544,10 @@ static void key_down(uint32_t k)
         params_set(id, (float)!pgeti(id));
         ui.reed = (uint8_t)k;
         ui.redraw = 1;
+        return;
+    }
+    if (ui.sq.playing) {
+        live_key(k);
         return;
     }
     audition(k);
@@ -578,7 +629,18 @@ static void input(void)
         int inst = inst_of_page();
         if (inst != INST_NONE && pgeti(inst_on_param(inst)))
             lit |= 1u << B_PLAY;
-        if (ui.sq.playing) {
+        else if ((inst == INST_NONE || inst == INST_TABLA) && ui.sq.playing)
+            lit |= 1u << B_PLAY;
+        if (ui.page >= PG_TP_STRINGS && ui.page <= PG_TP_SPACE) {
+            int sa = pgeti(P_SA);
+            for (k = 0; k < NKEYS; k++)
+                if ((((53 + (int)k - sa) % 12) + 12) % 12 == 0)
+                    lk |= 1u << k;
+        } else if (ui.page == PG_SHRUTI || ui.page == PG_SHRUTI_TONE) {
+            for (k = 0; k < 25u; k++)
+                if (pgeti(P_SH_OPEN0 + (int)k))
+                    lk |= 1u << k;
+        } else if (ui.sq.playing) {
             int left = ui.sq.tihai_left;
             if (left >= 0)                    /* white keys 1..N lit, one going out at each sam */
                 for (k = 0; k <= (uint32_t)(left < 7 ? left : 7); k++)
@@ -588,12 +650,6 @@ static void input(void)
                 lk |= 1u << BK[ui.sq.var];
             if (pgeti(P_AUTO))
                 lk |= 1u << BK[6];
-            if (ui.sq.playing)
-                lit |= 1u << B_PLAY;
-        } else if (ui.page == PG_SHRUTI || ui.page == PG_SHRUTI_TONE) {
-            for (k = 0; k < 25u; k++)
-                if (pgeti(P_SH_OPEN0 + (int)k))
-                    lk |= 1u << k;
         }
         plat_glow(1);
         plat_leds(btn | lit, keys | lk);
@@ -1112,12 +1168,13 @@ static void pic_global(void)
         txt_c(60, 80, &FONT_XS, t, COL_TABLA);
     }
     cv_rect(120, 32, 1, 58, COL_RULE);
-    txt_c(180, 30, &FONT_XS, "LAYA", COL_LABEL);
+    txt_c(180, 30, &FONT_XS, "BPM", COL_LABEL);
     params_text(P_TEMPO, t);
     txt_c(180, 44, &FONT_L, t, COL_TEXT);
     {
-        int tempo = pgeti(P_TEMPO);
-        txt_c(180, 80, &FONT_XS, tempo < 60 ? "VILAMBIT" : tempo > 200 ? "DRUT" : "MADHYA", COL_TABLA);
+        static const char *const LNAME[3] = {"VILAMBIT", "MADHYA", "DRUT"};
+        int ly = seq_laya_for(&TAALS[pgeti(P_TAAL) % NTAALS], pget(P_TEMPO), -1);
+        txt_c(180, 80, &FONT_XS, LNAME[ly % 3], COL_TABLA);
     }
     {
         static const int ROWS[3] = {P_A4, P_SCHEME, P_MASTER_TRIM};
@@ -1136,9 +1193,27 @@ static void pic_global(void)
 
 static void pic_midi(void)
 {
-    txt(10, 40, &FONT_B, "MIDI", COL_TEXT);
-    txt(10, 62, &FONT_XS, "Clock sync comes with the taal engine.", COL_SOFT);
-    txt(10, 78, &FONT_XS, two_cores ? "Second core: running" : "Second core: off (one core)", COL_LABEL);
+    char line[40] = "Audio CPU: ";
+    int bk = engine_bank(), gu = plat_cpu2_gave_up();
+    txt(10, 36, &FONT_B, "MIDI & SYSTEM", COL_TEXT);
+    txt(10, 58, &FONT_XS, "Clock sync comes with the taal engine.", COL_SOFT);
+    text_cat_u32(line, plat_cpu_pct());
+    text_cat(line, "%   XRUN: ");
+    text_cat_u32(line, plat_xruns());
+    txt(10, 82, &FONT_XS, line, plat_xruns() ? COL_TABLA : COL_TEXT);
+    line[0] = 0;
+    text_cat(line, "Second core: ");
+    if (engine_two_cores())
+        text_cat(line, "running");
+    else if (gu) {
+        text_cat(line, "off (gave up ");
+        text_cat_u32(line, (uint32_t)gu);
+        text_cat(line, ")");
+    } else
+        text_cat(line, "off (one core)");
+    txt(10, 98, &FONT_XS, line, COL_LABEL);
+    txt(10, 114, &FONT_XS, bk == 2 ? "Tabla bank: recordings" : bk == 1 ? "Tabla bank: stand-in" : "Tabla bank: none",
+        COL_LABEL);
 }
 
 static void pic_space(void)
@@ -1257,7 +1332,7 @@ void app_frame(void)
         ui.redraw = 1;
     }
     /* the pictures move with the sound: about 30 frames a second while anything plays */
-    if (app_file_busy() && now - ui.last_draw >= 33u)
+    if ((app_file_busy() && now - ui.last_draw >= 33u) || (ui.page == PG_GLOBAL_MIDI && now - ui.last_draw >= 250u))
         ui.redraw = 1;
     if (ui.redraw) {
         ui.redraw = 0;

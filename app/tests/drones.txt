@@ -67,3 +67,9 @@ wait 50
 expect on1 0
 expect on2 0
 expect on3 0
+# tanpura pages: pressing a key plays the tanpura at the pressed note even while stopped
+tap ENV
+wait 50
+tapkey 8
+wait 150
+expect peak >2

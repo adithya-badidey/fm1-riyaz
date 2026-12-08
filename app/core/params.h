@@ -86,6 +86,7 @@ enum {
 #define X(name, ...) P_TP2_##name,
     TP_LIST(X)
 #undef X
+    /* append any new parameters here (never insert in the middle without migrating session_load in app.c) */
     P_COUNT
 };
 #define TP_BLOCK (P_TP2_ON - P_TP1_ON)

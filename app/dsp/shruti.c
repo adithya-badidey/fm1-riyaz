@@ -73,12 +73,19 @@ void shruti_render(shruti_t *s, const sh_params_t *p, const tuning_t *tu, float 
 {
     uint32_t done = 0;
     int i, nopen = 0;
-    float inc[SH_REEDS], gl, gr;
-    float sa = tuning_sa_hz(tu);
-    float width = 0.5f - 0.38f * fm_clampf(p->nasal, 0.0f, 1.0f);   /* soft: square-ish; nasal: a narrow pulse */
-    float ga = time_coef(0.15f);
-    float ek = p->on ? time_coef(fm_maxf(p->attack_s, 0.02f)) : time_coef(fm_maxf(p->release_s, 0.02f));
-    float bstep = 1.0f / (fm_clampf(p->rate_s, 1.0f, 30.0f) * SR);
+    float inc[SH_REEDS], gl, gr, sa, width, ga, ek, bstep;
+    if (!p->on && s->env < 1e-5f) {
+        s->env = 0.0f;
+        s->level = 0.0f;
+        for (i = 0; i < SH_REEDS; i++)
+            s->gain[i] = p->open[i] ? 1.0f : 0.0f;
+        return;
+    }
+    sa = tuning_sa_hz(tu);
+    width = 0.5f - 0.38f * fm_clampf(p->nasal, 0.0f, 1.0f);   /* soft: square-ish; nasal: a narrow pulse */
+    ga = time_coef(0.15f);
+    ek = p->on ? time_coef(fm_maxf(p->attack_s, 0.02f)) : time_coef(fm_maxf(p->release_s, 0.02f));
+    bstep = 1.0f / (fm_clampf(p->rate_s, 1.0f, 30.0f) * SR);
     pan_gains(p->pan, &gl, &gr);
     for (i = 0; i < SH_REEDS; i++) {
         float c = tuning_swara_cents(tu, shruti_reed_swara(i)) + 1200.0f * (float)shruti_reed_octave(i) + p->cents[i]

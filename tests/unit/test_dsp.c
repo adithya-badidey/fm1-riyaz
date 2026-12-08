@@ -180,10 +180,40 @@ static void test_bounded(void)
     free(mem);
 }
 
+static void test_tanpura_key_pitch(void)
+{
+    static tanpura_t tp;
+    static const int sws[] = {SW_SA, SW_GA, SW_PA, SW_SA};
+    static const int ocs[] = {0, 0, -1, 1};
+    int ni, n = (int)(SR * 1.4), i;
+    float *l = malloc(sizeof(float) * (size_t)n), *r = malloc(sizeof(float) * (size_t)n);
+    for (ni = 0; ni < 4; ni++) {
+        tuning_t t = {61, 0.0f, 440.0f, SCHEME_JUST};
+        tp_params_t p;
+        double want, got;
+        tanpura_defaults(&p, 0);
+        p.on = 0;                              /* drone off: keyboard pluck must still sound cleanly */
+        p.drift = 0.0f;
+        tanpura_init(&tp, 1);
+        tanpura_pluck_note(&tp, sws[ni], ocs[ni], 0.95f);
+        memset(l, 0, sizeof(float) * (size_t)n);
+        memset(r, 0, sizeof(float) * (size_t)n);
+        for (i = 0; i < n; i += 256)
+            tanpura_render(&tp, &p, &t, l + i, r + i, 0, (uint32_t)(n - i < 256 ? n - i : 256));
+        want = tuning_hz(&t, sws[ni], ocs[ni], 0);
+        got = pitch(l + (int)(SR * 0.4), (int)(SR * 0.5), want * 0.7, want * 1.4);
+        CHECK(fabs(cents_off(got, want)) < 3.0, "tanpura key sw %d oc %d: %.2f Hz, want %.2f (%.1f c)",
+              sws[ni], ocs[ni], got, want, cents_off(got, want));
+    }
+    free(l);
+    free(r);
+}
+
 int main(void)
 {
     test_tuning();
     test_tanpura_pitch();
+    test_tanpura_key_pitch();
     test_shruti_pitch();
     test_bounded();
     printf(fails ? "dsp: %d failed\n" : "dsp: all passed\n", fails);
