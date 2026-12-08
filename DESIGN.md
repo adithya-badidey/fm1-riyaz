@@ -938,7 +938,7 @@ Colours: tabla saffron, tanpura 1 teal, tanpura 2 blue, shruti box pink, PLAY gr
 
 | Control | Does |
 |---|---|
-| HOME | Home: the taal chakra and the four levels; again: the stopped view. Held: shift (HOME + knob resets it) |
+| HOME | Home: the taal chakra and the four levels, playing or stopped. Held: shift (HOME + knob resets it) |
 | SEQ | Taal and variation; again: humanise and auto mode |
 | ENV / LFO | Tanpura 1 / tanpura 2: strings, pluck, jawari and tone, space |
 | EDIT | Shruti box: reeds and bellows; again: reed character and fine tuning |
@@ -964,7 +964,7 @@ Colours: tabla saffron, tanpura 1 teal, tanpura 2 blue, shruti box pink, PLAY gr
 | Screen | Reached by | Picture | Knobs |
 |---|---|---|---|
 | 1 Home, playing | HOME | Taal chakra: a dot per matra, marks outside, current matra large; big bol in the centre with pulsing rings; bayan and dayan meters | Tabla, tanpura 1, tanpura 2, shruti box levels |
-| 2 Home, stopped | HOME again, or stop | The two drums lit where the auditioned bol strikes them; "DHA = NA + GE" | The same four levels |
+| 2 Home, auditioning a bol | A key pressed while the tabla is stopped | Home's chakra, dimmed at sam; for about a second a card in the centre shows the two drums lit where the bol strikes them, and the bol | The same four levels |
 | 3 Taal and variation | SEQ | Taal list with matra counts; vibhag blocks with marks; theka in Bhatkhande text; variation list (prakars), with the laya versions each has and the one playing marked | Humanise time, humanise strength, auto period, land on sam or vibhag |
 | 4 Tanpura: strings | ENV (LFO for tanpura 2) | Strings between nut and bridge, glowing as plucked | Swara, cents, level of the selected string; cycle length |
 | 5 Tanpura: jawari and tone | ENV, third press | Harmonics of the ringing string, with the jawari band sweeping down | Jawari, settle time, brightness, decay (SEL: body, filter, drift) |
@@ -1012,9 +1012,9 @@ This also changes Section 2 (new requirements), Section 3 (stroke rank and fille
 | ID | Question | Options | Recommendation |
 |---|---|---|---|
 | ~~Q-28~~ | ~~Chakra: sam fixed at the top, or the ring turning?~~ | | **Answer:** sam fixed at the top; the playhead goes round |
-| Q-29 | Is a separate stopped screen worth it, or should Home show the chakra at sam with the auditioned bol in the centre? | Separate screen / one Home | One Home, with the drums picture shown briefly in the centre when a bol is auditioned |
+| ~~Q-29~~ | ~~A separate stopped screen, or one Home?~~ | | **Answer:** one Home; the drums picture shows briefly in the centre when a bol is auditioned |
 | ~~Q-30~~ | ~~Should PRESET on Home also change the taal?~~ | | **Answer:** no; the taal changes only on the Taal page. Revisit later if needed |
-| Q-31 | Two buttons for the two tanpuras (ENV, LFO), or one button that alternates? ENV and LFO are two of the FM-1's panel buttons (named for the stock synth's envelope and LFO pages); Riyaz relabels them on screen only | Two buttons / one | Two buttons: one press to either |
+| Q-31 | How do the two tanpuras' pages open? Each tanpura has four pages (strings, pluck, jawari and tone, space), and the FM-1 has no tanpura buttons, so Riyaz borrows panel buttons whose printed names mean something else: ENV and LFO are the stock synth's envelope and LFO buttons. Two tanpuras usually play the same strings and sound, panned apart and slightly detuned for width; changing raga (say Pa to Ma) means retuning both | A: ENV opens tanpura 1, LFO tanpura 2 (one press to either; every change made twice) / B: ENV opens "tanpura"; SEL switches between 1 and 2 (frees LFO; one more press) / C: A, plus a Link setting, on by default: strings and sound edits apply to both, while pan, detune and pluck offset stay per tanpura | C: one press to either, and a raga change is made once |
 | ~~Q-32~~ | ~~Jawari picture: harmonics or a vibrating string?~~ | | **Answer:** prototype both in M4 and decide on the device |
 | ~~Q-33~~ | ~~On the shruti page, with the tabla stopped, do keys open and close reeds?~~ | | **Answer:** yes |
 | ~~Q-34~~ | ~~Adjustable A4 reference?~~ | | **Answer:** adjustable, 415-466 Hz |
@@ -1315,7 +1315,7 @@ Most of Riyaz is testable on a Mac: the sound modules have no platform calls, th
 | ~~Q-26~~ | ~~Who reviews the thekas, fills and tihais musically~~ | Section 9 | resolved |
 | ~~Q-27~~ | ~~Repository location and visibility~~ | Section 9 | resolved |
 | ~~Q-28~~ | ~~Chakra orientation~~ | Section 7 | resolved |
-| Q-29 | Separate stopped screen or one Home | Section 7 | owner |
+| ~~Q-29~~ | ~~Separate stopped screen or one Home~~ | Section 7 | resolved |
 | ~~Q-30~~ | ~~Taal change from Home~~ | Section 7 | resolved |
 | Q-31 | One or two buttons for the tanpuras | Section 7 | owner |
 | ~~Q-32~~ | ~~Jawari picture~~ | Section 7 | resolved |
