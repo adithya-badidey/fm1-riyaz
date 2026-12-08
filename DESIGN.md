@@ -997,7 +997,7 @@ This also changes Section 2 (new requirements), Section 3 (stroke rank and fille
 | ~~Q-37~~ | ~~Intensity after the tihai?~~ | | **Answer:** back to the dial's value |
 | ~~Q-38~~ | ~~Is intensity 50 the variation as written?~~ | | **Answer:** yes; thinning below, filling above |
 | ~~Q-39~~ | ~~Which control turns intensity on Home?~~ | | **Answer:** ALGO |
-| Q-40 | Should the laya versions of a theka (vilambit, madhya, drut) be points on the intensity scale instead of separate variations? | Separate variations / anchors on the intensity scale | Anchors: each written version sits at its own density (drut about 35, madhya 50, vilambit about 75), and the dial passes through the hand-written strokes where they exist |
+| Q-40 | Where do the laya versions of a theka (vilambit, madhya, drut) live? | Separate variations / points on the intensity dial (vilambit at about 75, since it has the most strokes per matra) / intensity 1 = vilambit (the dial becomes calm-to-intense, not strokes per matra) / chosen by tempo | Chosen by tempo: vilambit is a laya, and its theka is written for slow matras. Below about 60 matras per minute the vilambit theka plays, above about 200 the drut theka, madhya between; the switch happens at sam. Intensity then thins or fills whichever version is playing, 50 being as written |
 
 ---
 
