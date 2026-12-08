@@ -27,7 +27,7 @@ void tanpura_defaults(tp_params_t *p, int which)
     p->bright = 0.55f;
     p->decay_s = 16.0f;                   /* long: each string still rings through the pause (the curtain) */
     p->body = 0.5f;
-    p->cutoff_hz = 7000.0f;
+    p->cutoff_hz = 11000.0f;
     p->reso = 0.1f;
     p->drift = 0.3f;
     p->detune = which ? 3.0f : 0.0f;
@@ -184,7 +184,12 @@ void tanpura_render(tanpura_t *t, const tp_params_t *p, const tuning_t *tu, floa
     float shim_inc = (0.17f + 0.25f * p->drift) * INV_SR;
     svf_coef_t bodyc = svf_coef(150.0f + 110.0f * body, 1.0f + 2.0f * body);
     svf_coef_t tonec = svf_coef(p->cutoff_hz, 0.6f + 4.0f * p->reso);
-    svf_coef_t nosec = svf_coef(2200.0f, 2.5f);
+    /* BRIGHT: the loop's highs, the pluck's, and the jawari's buzz: how loud it is and how high it reaches */
+    float br = fm_clampf(p->bright, 0.0f, 1.0f);
+    float buzz_band = 0.5f + 2.2f * br, buzz_nose = 0.3f + 1.3f * br;
+    float kc = onepole_coef(3000.0f + 6000.0f * br), inv_kc = 1.0f / kc;   /* the impact's own brightness */
+    float band_top = 3500.0f + 3500.0f * br;
+    svf_coef_t nosec = svf_coef(2200.0f + 1000.0f * br, 2.5f);
 
     for (i = 0; i < ns; i++) {
         float sp = p->pan + p->width * ((float)i / (float)(ns - 1) - 0.5f) * 1.2f;
@@ -209,7 +214,7 @@ void tanpura_render(tanpura_t *t, const tp_params_t *p, const tuning_t *tu, floa
         float dt = (float)m * INV_SR;
         for (i = 0; i < ns; i++) {
             tp_string_t *s = &t->s[i];
-            s->bandc = svf_coef(fm_clampf(s->hz * formant_h(s, p, jaw), 500.0f, 4500.0f), 6.0f + 6.0f * jaw);
+            s->bandc = svf_coef(fm_clampf(s->hz * formant_h(s, p, jaw), 500.0f, band_top), 6.0f + 6.0f * jaw);
             s->bloom = 1.0f - fm_expf(-s->since * (1.0f / 0.12f));   /* the buzz blooms just after the pluck */
             if (s->since < 0.04f && s->amp > s->amp0)  /* the attack's peak: what the formant measures from */
                 s->amp0 = s->amp;
@@ -273,7 +278,7 @@ void tanpura_render(tanpura_t *t, const tp_params_t *p, const tuning_t *tu, floa
                 } else if (y > 0.0f) {
                     s->armed = 1;
                 }
-                s->click += 0.48f * (rattle * 2.08f - s->click);   /* (4.5 kHz: the buzz stops short of a fizz) */
+                s->click += kc * (rattle * inv_kc - s->click);     /* (a short pulse: as bright as BRIGHT allows) */
                 rattle = s->click;
                 s->buf[s->w & mask] = fm_flush(y);
                 s->w++;
@@ -285,9 +290,9 @@ void tanpura_render(tanpura_t *t, const tp_params_t *p, const tuning_t *tu, floa
                 ws = (fm_tanhf(drive * nrm + 0.3f) - t03) * s->amp;
                 s->dc += 0.0008f * (ws - s->dc);
                 ws -= s->dc;
-                svf_run(&s->band, &s->bandc, ws * 0.3f + rattle * 1.0f, 0, &bp, 0);
+                svf_run(&s->band, &s->bandc, ws * 0.3f + rattle * buzz_band, 0, &bp, 0);
                 out = y + jaw * s->bloom * (0.45f * ws + 2.2f * bp);
-                shaped += (ws * 0.2f + rattle * 0.6f) * s->bloom;
+                shaped += (ws * 0.2f + rattle * buzz_nose) * s->bloom;
                 s->env += 0.0005f * (fm_fabsf(out) - s->env);
                 mono += out;
                 ol += out * gl[i];

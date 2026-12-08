@@ -62,7 +62,7 @@ typedef struct {
     X(BRIGHT, "BRIGHT", 0, 1, 0.55f, 0.01f, F_PCT, PF_SHARED)                              \
     X(DECAY, "DECAY", 2, 20, 16, 0.5f, F_SEC, PF_SHARED)                                    \
     X(BODY, "BODY", 0, 1, 0.5f, 0.01f, F_PCT, PF_SHARED)                                   \
-    X(CUTOFF, "FILTER", 300, 12000, 7000, 100, F_HZ, PF_SHARED)                            \
+    X(CUTOFF, "FILTER", 300, 16000, 11000, 100, F_HZ, PF_SHARED)                            \
     X(RESO, "RESO", 0, 1, 0.1f, 0.01f, F_PCT, PF_SHARED)                                   \
     X(DRIFT, "DRIFT", 0, 1, 0.3f, 0.01f, F_PCT, PF_SHARED)
 
