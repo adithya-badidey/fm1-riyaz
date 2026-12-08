@@ -171,7 +171,7 @@ static void stroke(uint32_t am, uint32_t k, uint32_t div, uint8_t bol, uint8_t a
     if (beat)
         db += emphasis_db(m < S.t->matras ? m : 0u, k, div, bol);
     else if (k)
-        db -= 1.5f;                       /* (inside a phrase, the matra's later strokes a little lighter) */
+        db -= 2u * k == div ? 0.8f : 1.4f;    /* (inside a phrase: half-beats a touch lighter, quarters under them) */
     db *= in->emphasis;
     if (in->human_ms > 0.0f) {
         float j = in->human_ms * 0.001f * in->tempo / 60.0f * rng_bi(&S.rng);
@@ -201,8 +201,10 @@ static uint32_t keep_count(const version_t *v, int i)
 
 static int intensity_at(uint32_t am, int dial)
 {
-    if (S.bu_on && am >= S.bu_s0 && am < S.bu_ts) {
-        uint32_t span = S.bu_ts - S.bu_s0;
+    if (S.bu_on && am >= S.bu_s0) {
+        uint32_t span = S.bu_ts > S.bu_s0 ? S.bu_ts - S.bu_s0 : 1u;
+        if (am >= S.bu_ts)
+            return 100;
         return dial + ((100 - dial) * (int)(am - S.bu_s0 + 1u) + (int)span / 2) / (int)span;
     }
     return dial;
@@ -273,29 +275,77 @@ static void make_matra(uint32_t am, const seq_in_t *in)
         on_sam(am, in);
     }
     m = am - S.cyc_start;
-    /* a fill or tihai covering this matra plays as written */
+    ver = lib_version(&S.t->vars[S.vi], S.laya);
+    inten = intensity_at(am, in->intensity);
+    /* a fill or tihai covering this matra plays at or above the current intensity (subdivision density & dynamics) */
     if (S.ph && am >= S.ph_start && am < S.ph_start + S.ph->matras) {
         uint32_t j = am - S.ph_start, off = 0;
+        int ph_int = inten < 50 ? 50 : inten, on_last = (j + 1u == S.ph->matras);
+        if (ver->nstrokes >= 2u * S.t->matras && ph_int < 75)
+            ph_int = 75;
+        S.eff_int = (uint8_t)ph_int;
         for (k = 0; k < j; k++)
             off += S.ph->div[k];
         div = S.ph->div[j];
-        for (k = 0; k < div; k++) {
-            const slot_t *sl = &S.ph->slots[off + k];
-            if (sl->bol >= 2)
-                stroke(am, k, div, sl->bol, sl->vel, in, sam_here, 0);
-        }
-        if (j + 1u == S.ph->matras) {      /* its last bol is on sam: done */
+        if (on_last) {                         /* the final bol on sam: one decisive landing stroke */
+            for (k = 0; k < div; k++) {
+                const slot_t *sl = &S.ph->slots[off + k];
+                if (sl->bol >= 2)
+                    stroke(am, k, div, sl->bol, sl->vel, in, sam_here, 0);
+            }
             S.ph = 0;
             S.bu_on = 0;
+        } else if (div == 1u && S.ph->slots[off].bol < 2) {
+            /* a tihai's gap matra ('-'): breath at moderate intensity, driving pickup roll at high intensity */
+            if (ph_int > 75 && FILLERS[bol_dha].in4[0]) {
+                for (k = 0; k < 4u; k++)
+                    stroke(am, k, 4, FILLERS[bol_dha].in4[k], ACCENT_NONE - 3, in, sam_here, 0);
+            } else if (ph_int > 55 && FILLERS[bol_dha].in2[0]) {
+                stroke(am, 0, 2, FILLERS[bol_dha].in2[0], ACCENT_NONE - 3, in, sam_here, 0);
+                stroke(am, 1, 2, FILLERS[bol_dha].in2[1], ACCENT_NONE - 4, in, sam_here, 0);
+            }
+        } else if (div == 1u && S.ph->slots[off].bol >= 2) {
+            uint8_t b0 = S.ph->slots[off].bol, v0 = S.ph->slots[off].vel;
+            uint8_t vsub = v0 > 4u ? (uint8_t)(v0 - 4u) : v0;
+            if (ph_int > 65 && FILLERS[b0].in4[0]) {
+                for (k = 0; k < 4u; k++)
+                    stroke(am, k, 4, FILLERS[b0].in4[k], k ? vsub : v0, in, sam_here, 0);
+            } else if (S.ph_kind == 2 && FILLERS[b0].in2[0]) {
+                stroke(am, 0, 2, FILLERS[b0].in2[0], v0, in, sam_here, 0);
+                stroke(am, 1, 2, FILLERS[b0].in2[1], vsub, in, sam_here, 0);
+            } else {
+                stroke(am, 0, 1, b0, v0, in, sam_here, 0);
+            }
+        } else if (div == 2u && ph_int > 65 && S.ph->slots[off].bol >= 2 && S.ph->slots[off + 1u].bol >= 2) {
+            uint8_t b0 = S.ph->slots[off].bol, b1 = S.ph->slots[off + 1u].bol;
+            uint8_t v0 = S.ph->slots[off].vel, v1 = S.ph->slots[off + 1u].vel;
+            if (FILLERS[b0].in4[0] && b1 == FILLERS[b0].in4[3]) {
+                /* e.g. Ki/Ta -> Ki/Ta/Ki/Ta (keeps the closing Ta into Dha / Sam) */
+                stroke(am, 0, 4, b0, v0, in, sam_here, 0);
+                stroke(am, 1, 4, b1, v1, in, sam_here, 0);
+                stroke(am, 2, 4, b0, v0, in, sam_here, 0);
+                stroke(am, 3, 4, b1, v1, in, sam_here, 0);
+            } else if (FILLERS[b0].in4[0]) {
+                /* e.g. Ti/Ra -> Ti/Ra/Ki/Ta, Dha/Ti -> Dha/Ra/Ki/Ta */
+                for (k = 0; k < 4u; k++)
+                    stroke(am, k, 4, FILLERS[b0].in4[k], k ? v1 : v0, in, sam_here, 0);
+            } else {
+                stroke(am, 0, 2, b0, v0, in, sam_here, 0);
+                stroke(am, 1, 2, b1, v1, in, sam_here, 0);
+            }
+        } else {
+            for (k = 0; k < div; k++) {
+                const slot_t *sl = &S.ph->slots[off + k];
+                if (sl->bol >= 2)
+                    stroke(am, k, div, sl->bol, sl->vel, in, sam_here, 0);
+            }
         }
         S.counts[m & 31u] = (uint8_t)(S.nq - n0);
         return;
     }
-    ver = lib_version(&S.t->vars[S.vi], S.laya);
     for (k = 0; k < m; k++)
         s0 += ver->theka.div[k];
     div = ver->theka.div[m];
-    inten = intensity_at(am, in->intensity);
     S.eff_int = (uint8_t)inten;
     if (inten <= 50) {                     /* thinning: the highest-ranked strokes stay */
         uint32_t keep = inten >= 50 ? 0xFFFFu : keep_count(ver, inten);

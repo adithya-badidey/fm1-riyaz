@@ -190,7 +190,7 @@ void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         strokes += got;
         tbp.sa_hz = tuning_sa_hz(&tun);
         tbp.dayan_cents = pget(P_DAYAN);
-        tbp.level = pget(P_TABLA_LEVEL) * 0.9f;
+        tbp.level = pget(P_TABLA_LEVEL) * 1.08f;
         tbp.send = pget(P_TABLA_SEND);
         tbp.meend_cents = 150.0f;
         tabla_render(&tb, &bank, &tbp, ml, mr, ms, n);

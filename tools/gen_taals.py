@@ -207,8 +207,8 @@ def accent(db):
 
 
 def tihai_shape(matras):
-    """dB per slot of a tihai: its three phrases grow (-1.5, 0, +1.5 dB), each phrase's last bol leans (+2.5), and the
-    landing on sam is the strongest (+4)"""
+    """dB per slot of a tihai: its three phrases start at or above a full beat and grow (+0.5, +1.75, +3.0 dB), each
+    phrase's last bol leans (+1.25), and the landing on sam is the strongest (+5.0)"""
     toks = ["/".join(map(str, m)) for m in matras]
     n = len(toks)
     for p in range(1, n // 3 + 1):
@@ -225,11 +225,11 @@ def tihai_shape(matras):
         in_p = m - rep_i * (p + g)
         row = []
         for k, b in enumerate(slots):
-            db = (-1.5, 0.0, 1.5)[rep_i]
+            db = (0.75, 2.0, 3.25)[rep_i]
             if in_p == p - 1 and k == len(slots) - 1:
-                db += 2.5
+                db += 1.25
             if m == n - 1:
-                db = 4.0
+                db = 5.25
             row.append(db)
         out.append(row)
     return out

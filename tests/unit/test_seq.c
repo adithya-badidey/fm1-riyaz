@@ -353,6 +353,45 @@ static void test_emphasis(void)
     }
 }
 
+/* Tihai stroke density & velocity must always be >= the current playing intensity across 25..100 and vilambit */
+static void test_tihai_intensity(void)
+{
+    static const int INTENS[] = {25, 50, 60, 75, 90, 100};
+    static const float TEMPOS[] = {120, 120, 120, 120, 120, 120, 45};
+    int k;
+    for (k = 0; k < 7; k++) {
+        float bpm = TEMPOS[k];
+        int dial = k < 6 ? INTENS[k] : 50;
+        seq_in_t in = in_default(bpm, dial);
+        int i, th_n = 0, ti_n = 0;
+        double th_v = 0, ti_v = 0;
+        in.emphasis = 1.0f;
+        start(0, 0);
+        run(&in, 16 * spm(bpm));             /* cycle 0: pure theka */
+        run(&in, 3 * spm(bpm));              /* matra 19: trigger tihai for sam at 32 (starts at matra 22, 10 matras) */
+        seq_post(SQ_TIHAI_IN, 1);
+        run(&in, 16 * spm(bpm));
+        for (i = 0; i < nev; i++) {
+            double m = ev[i].s / spm(bpm);
+            if (m >= -0.01 && m < 15.99) {
+                th_n++;
+                th_v += ev[i].vel;
+            } else if (m >= 21.99 && m < 31.99) {
+                ti_n++;
+                ti_v += ev[i].vel;
+            }
+        }
+        {
+            double th_rate = th_n / 16.0, ti_rate = ti_n / 10.0;
+            double th_avg = th_v / (th_n ? th_n : 1), ti_avg = ti_v / (ti_n ? ti_n : 1);
+            CHECK(ti_rate + 1e-6 >= th_rate,
+                  "bpm %.0f intens %d: tihai %.2f str/matra >= theka %.2f str/matra", bpm, dial, ti_rate, th_rate);
+            CHECK(ti_avg + 0.5 >= th_avg,
+                  "bpm %.0f intens %d: tihai mean vel %.1f >= theka mean vel %.1f", bpm, dial, ti_avg, th_avg);
+        }
+    }
+}
+
 int main(void)
 {
     test_library();
@@ -364,6 +403,7 @@ int main(void)
     test_laya();
     test_humanise();
     test_emphasis();
+    test_tihai_intensity();
     printf(fails ? "seq: %d failed\n" : "seq: all passed\n", fails);
     return fails != 0;
 }
