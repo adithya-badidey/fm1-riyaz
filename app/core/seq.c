@@ -5,9 +5,21 @@
 
 #define QMAX 96u
 #define CMDS 16u
-#define LOOKAHEAD 0.35                    /* a matra is made this far ahead of the playhead (humanise reaches back) */
+#define LOOKAHEAD 0.35f                   /* a matra is made this far ahead of the playhead (humanise reaches back) */
 
-typedef struct { double t; uint8_t bol, vel; } qev_t;
+/* musical time: whole matras and a fraction. The FM-1 has no double-precision floats, and one float alone would lose
+ * precision over a long session; this keeps a fraction's precision at any length */
+typedef struct { uint32_t m; float f; } mt_t;
+static mt_t mt(uint32_t m, float f)
+{
+    while (f < 0.0f) { f += 1.0f; m--; }
+    while (f >= 1.0f) { f -= 1.0f; m++; }
+    mt_t t = {m, f};
+    return t;
+}
+static float mt_diff(mt_t a, mt_t b) { return (float)(int32_t)(a.m - b.m) + (a.f - b.f); }   /* a - b, matras */
+
+typedef struct { mt_t t; uint8_t bol, vel; } qev_t;
 
 /* the frame side posts, the render takes: a single-producer, single-consumer ring */
 static struct { uint8_t cmd; int16_t arg; } cmdq[CMDS];
@@ -19,7 +31,8 @@ static struct {
     int8_t pend_var, pend_taal;
     uint8_t playing, stopping, gen_stopped;
     uint32_t stop_at;
-    double pos;                           /* matras since the start */
+    uint32_t pos_m, pos_q;                /* the playhead: whole matras since the start, and the fraction in 2^-32 (an
+                                             integer: adding a block's step never drifts) */
     uint32_t gen_upto;                    /* the next matra to make (absolute) */
     uint32_t cyc_start, prev_cyc_start, next_sam, cycle;
     /* a fill or tihai: its pattern, where it starts (absolute matra), what it is */
@@ -31,7 +44,8 @@ static struct {
     uint32_t bu_s0, bu_ts;
     qev_t q[QMAX];
     uint32_t nq;
-    double last_t;
+    mt_t last_t;
+    uint8_t have_last;
     rng_t rng;
     uint32_t auto_count;
     uint8_t fo[32];                       /* this cycle's fill order */
@@ -84,16 +98,17 @@ int seq_laya_for(const taal_t *t, float tempo, int current)
 }
 
 /* ------------------------------------------------------------------------------------------ the queue --- */
-static void push(double t, uint8_t bol, uint8_t vel)
+static void push(mt_t t, uint8_t bol, uint8_t vel)
 {
     uint32_t i;
     if (S.nq >= QMAX)
         return;
-    if (t <= S.last_t)
-        t = S.last_t + 1e-7;              /* never before the stroke before it */
+    if (S.have_last && mt_diff(t, S.last_t) <= 0.0f)
+        t = mt(S.last_t.m, S.last_t.f + 1e-6f);   /* never before the stroke before it */
     S.last_t = t;
+    S.have_last = 1;
     i = S.nq++;
-    while (i && S.q[i - 1].t > t) {       /* (almost always appended in order) */
+    while (i && mt_diff(S.q[i - 1].t, t) > 0.0f) {   /* (almost always appended in order) */
         S.q[i] = S.q[i - 1];
         i--;
     }
@@ -112,17 +127,17 @@ static uint8_t humanise_vel(uint8_t v, const seq_in_t *in)
  * stroke leaves its own part of the matra */
 static void stroke(uint32_t am, uint32_t k, uint32_t div, uint8_t bol, uint8_t vel, const seq_in_t *in, int on_sam)
 {
-    double t = (double)am + (double)k / (double)div;
+    float f = (float)k / (float)div;
     if (in->human_ms > 0.0f) {
-        double j = (double)(in->human_ms * 0.001f * in->tempo / 60.0f) * (double)rng_bi(&S.rng);
-        double lim = 0.3 / (double)div;
+        float j = in->human_ms * 0.001f * in->tempo / 60.0f * rng_bi(&S.rng);
+        float lim = 0.3f / (float)div;
         if (j > lim) j = lim;
         if (j < -lim) j = -lim;
-        if (on_sam && k == 0 && j < 0)
+        if (on_sam && k == 0 && j < 0.0f)
             j = -j;
-        t += j;
+        f += j;
     }
-    push(t, bol, humanise_vel(vel, in));
+    push(mt(am, f), bol, humanise_vel(vel, in));
 }
 
 /* ---------------------------------------------------------------------------------------- intensity --- */
@@ -205,7 +220,7 @@ static void make_matra(uint32_t am, const seq_in_t *in)
     int sam_here = 0, inten;
     if (am == S.next_sam) {
         if (S.stopping && am == S.stop_at) {     /* the stop: Dha on sam, and nothing after it */
-            push((double)am, bol_dha, 118);
+            push(mt(am, 0.0f), bol_dha, 118);
             S.gen_stopped = 1;
             return;
         }
@@ -296,13 +311,13 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
             break;
         S.playing = 1;
         S.stopping = S.gen_stopped = 0;
-        S.pos = 0.0;
+        S.pos_m = S.pos_q = 0;
         S.gen_upto = 0;
         S.next_sam = 0;
         S.cyc_start = S.prev_cyc_start = 0;
         S.cycle = 0;
         S.nq = 0;
-        S.last_t = -1.0;
+        S.have_last = 0;
         S.ph = 0;
         S.bu_on = 0;
         S.auto_count = 0;
@@ -387,8 +402,9 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
 /* ---------------------------------------------------------------------------------------- the block --- */
 uint32_t seq_block(uint32_t n, const seq_in_t *in, seq_ev_t *out, uint32_t max)
 {
-    uint32_t got = 0, i, drop = 0;
-    double rate, end;
+    uint32_t got = 0, i, drop = 0, step, eq, em;
+    float rate;
+    mt_t end, pos;
     while (cmd_r != cmd_w) {
         command(cmdq[cmd_r % CMDS].cmd, cmdq[cmd_r % CMDS].arg, in);
         cmd_r++;
@@ -396,14 +412,19 @@ uint32_t seq_block(uint32_t n, const seq_in_t *in, seq_ev_t *out, uint32_t max)
     S.tempo = in->tempo;
     if (!S.playing)
         return 0;
-    rate = (double)in->tempo / 60.0 / 44100.0;
-    end = S.pos + (double)n * rate;
-    while (!S.gen_stopped && (double)S.gen_upto < end + LOOKAHEAD)
+    rate = in->tempo * (1.0f / (60.0f * 44100.0f));
+    step = (uint32_t)(int32_t)(rate * 4294967296.0f * (float)n + 0.5f);   /* the block's advance, 2^-32 matras
+                                                                             (< 2^31 up to 720 a minute) */
+    eq = S.pos_q + step;
+    em = S.pos_m + (eq < S.pos_q);
+    pos = mt(S.pos_m, (float)(S.pos_q >> 8) * (1.0f / 16777216.0f));
+    end = mt(em, (float)(eq >> 8) * (1.0f / 16777216.0f));
+    while (!S.gen_stopped && (float)(int32_t)(S.gen_upto - end.m) < end.f + LOOKAHEAD)
         make_matra(S.gen_upto++, in);
-    for (i = 0; i < S.nq && S.q[i].t < end; i++) {
-        double off = (S.q[i].t - S.pos) / rate;
+    for (i = 0; i < S.nq && mt_diff(S.q[i].t, end) < 0.0f; i++) {
+        float off = mt_diff(S.q[i].t, pos) / rate;
         if (got < max) {
-            out[got].offset = off <= 0.0 ? 0u : off >= (double)(n - 1u) ? n - 1u : (uint32_t)(off + 0.5);
+            out[got].offset = off <= 0.0f ? 0u : off >= (float)(n - 1u) ? n - 1u : (uint32_t)(off + 0.5f);
             out[got].bol = S.q[i].bol;
             out[got].vel = S.q[i].vel;
             got++;
@@ -415,15 +436,16 @@ uint32_t seq_block(uint32_t n, const seq_in_t *in, seq_ev_t *out, uint32_t max)
     for (i = drop; i < S.nq; i++)
         S.q[i - drop] = S.q[i];
     S.nq -= drop;
-    S.pos = end;
-    if (S.gen_stopped && S.nq == 0 && S.pos > (double)S.stop_at)
+    S.pos_m = em;
+    S.pos_q = eq;
+    if (S.gen_stopped && S.nq == 0 && mt_diff(end, mt(S.stop_at, 0.0f)) > 0.0f)
         S.playing = 0;
     return got;
 }
 
 void seq_state(seq_state_t *s)
 {
-    uint32_t i, cur = (uint32_t)S.pos, start = cur >= S.cyc_start ? S.cyc_start : S.prev_cyc_start;
+    uint32_t i, cur = S.pos_m, start = cur >= S.cyc_start ? S.cyc_start : S.prev_cyc_start;
     s->playing = S.playing;
     s->stopping = S.stopping;
     s->taal = S.ti;
@@ -431,7 +453,7 @@ void seq_state(seq_state_t *s)
     s->laya = S.laya;
     s->queued_var = S.pend_var;
     s->matra = S.playing ? (uint16_t)((cur - start) % S.t->matras) : 0;
-    s->frac = S.playing ? (float)(S.pos - (double)cur) : 0.0f;
+    s->frac = S.playing ? (float)(S.pos_q >> 8) * (1.0f / 16777216.0f) : 0.0f;
     s->cycle = S.cycle;
     s->last_bol = S.last_bol;
     s->bols = S.bols;
