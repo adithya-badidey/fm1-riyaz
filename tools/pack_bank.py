@@ -24,6 +24,7 @@ Bank layout (little-endian; app/core/bank.h reads it):
   data          ADPCM, two samples a byte, low nibble first
 """
 import math
+import re
 import struct
 import zlib
 import sys
@@ -234,15 +235,28 @@ def parse_manifest():
     return out
 
 
+def find_files():
+    """every recording under app/sounds by the name the manifest uses: Freesound's downloads are named
+    ID__USER__NAME.wav (130430__mmiron__tas_3.wav), and a pack may unzip into a folder of its own"""
+    found = {}
+    for p in sorted(SOUNDS.rglob("*.wav")):
+        rel = p.relative_to(SOUNDS)
+        bare = re.sub(r"^\d+__[^_]+(?:_[^_]+)*?__", "", p.name)
+        found.setdefault(f"{rel.parts[0]}/{bare}" if len(rel.parts) > 1 else bare, p)
+        found.setdefault(str(rel), p)
+    return found
+
+
 def build(force_wav_dir=None):
     man = parse_manifest()
+    files_on_disk = find_files()
     takes, notes, stand_in = {}, [], False
     for st in STROKES:
         opts, files = man[st]
         got = []
         for f in files:
-            p = SOUNDS / f
-            if p.exists() and p not in [g[0] for g in got]:
+            p = files_on_disk.get(f)
+            if p and p not in [g[0] for g in got]:
                 got.append((p, *read_wav(p)))
             if len(got) >= opts["takes"]:
                 break
