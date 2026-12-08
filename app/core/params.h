@@ -60,7 +60,7 @@ typedef struct {
     X(JAWARI, "JAWARI", 0, 1, 0.7f, 0.01f, F_PCT, PF_SHARED)                               \
     X(SETTLE, "SETTLE", 0.3f, 6, 2.2f, 0.1f, F_SEC, PF_SHARED)                             \
     X(BRIGHT, "BRIGHT", 0, 1, 0.55f, 0.01f, F_PCT, PF_SHARED)                              \
-    X(DECAY, "DECAY", 2, 20, 9, 0.5f, F_SEC, PF_SHARED)                                    \
+    X(DECAY, "DECAY", 2, 20, 16, 0.5f, F_SEC, PF_SHARED)                                    \
     X(BODY, "BODY", 0, 1, 0.5f, 0.01f, F_PCT, PF_SHARED)                                   \
     X(CUTOFF, "FILTER", 300, 12000, 7000, 100, F_HZ, PF_SHARED)                            \
     X(RESO, "RESO", 0, 1, 0.1f, 0.01f, F_PCT, PF_SHARED)                                   \
