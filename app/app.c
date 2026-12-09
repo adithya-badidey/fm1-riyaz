@@ -113,13 +113,13 @@ static void home_keys_defaults(void)
     hk[B[0]] = (home_key_t){HK_THEKA, 1, 0, 0};
     for (i = 1; i < 5; i++)
         hk[B[i]] = (home_key_t){HK_PRAKAR, 1, 0, (int8_t)(i + 1)};
-    /* Black keys 6..11: Mukhda fill, Auto, Half/Double tempo, Cancel, 8-beat Silence */
+    /* Black keys 6..11: Mukhda fill, 8-beat Silence, Cancel, Half/Double tempo, Auto */
     hk[B[5]]  = (home_key_t){HK_FILL,     1, 0, 0};
-    hk[B[6]]  = (home_key_t){HK_AUTO,     1, 0, 0};
-    hk[B[7]]  = (home_key_t){HK_TEMPO,    1, 0, 0};    /* 1/2x at Sam */
-    hk[B[8]]  = (home_key_t){HK_TEMPO,    1, 0, 1};    /* 2x at Sam */
-    hk[B[9]]  = (home_key_t){HK_CANCEL,   1, 0, 0};
-    hk[B[10]] = (home_key_t){HK_SILENCE,  8, 0, 0};    /* 8-beat dropout (half-cycle dam) */
+    hk[B[6]]  = (home_key_t){HK_SILENCE,  8, 0, 0};    /* 8-beat dropout (half-cycle dam) */
+    hk[B[7]]  = (home_key_t){HK_CANCEL,   1, 0, 0};
+    hk[B[8]]  = (home_key_t){HK_TEMPO,    1, 0, 0};    /* 1/2x at Sam */
+    hk[B[9]]  = (home_key_t){HK_TEMPO,    1, 0, 1};    /* 2x at Sam */
+    hk[B[10]] = (home_key_t){HK_AUTO,     1, 0, 0};    /* toggle Auto (last black key) */
 }
 static const uint16_t INST_COL[5] = {COL_TABLA, COL_TP1, COL_TP2, COL_SHRUTI, COL_TEXT};
 
@@ -878,7 +878,9 @@ static void input(void)
             if (ui.sq.var < 5u)
                 lk |= 1u << BK[ui.sq.var];
             if (pgeti(P_AUTO))
-                lk |= 1u << BK[6];
+                for (k = 0; k < NKEYS; k++)
+                    if (hk[k].act == HK_AUTO)
+                        lk |= 1u << k;
         }
         plat_glow(1);
         plat_leds(btn | lit, keys | lk);

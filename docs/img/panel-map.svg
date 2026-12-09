@@ -195,28 +195,28 @@
     <text x="500.0" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">TUN</text>
   </g>
   <g>
-    <rect x="534.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#3cc7b4" stroke-width="1.4"/>
-    <text x="556.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3cc7b4">AUTO</text>
+    <rect x="534.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e77ab5" stroke-width="1.4"/>
+    <text x="556.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e77ab5">SIL 8</text>
     <text x="556.5" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">GE</text>
   </g>
   <g>
-    <rect x="591.0" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#7b9cff" stroke-width="1.4"/>
-    <text x="613.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7b9cff">1/2x</text>
+    <rect x="591.0" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e77ab5" stroke-width="1.4"/>
+    <text x="613.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e77ab5">CNCL</text>
     <text x="613.0" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">GHE</text>
   </g>
   <g>
     <rect x="704.0" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#7b9cff" stroke-width="1.4"/>
-    <text x="726.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7b9cff">2x</text>
+    <text x="726.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7b9cff">1/2x</text>
     <text x="726.0" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">KE</text>
   </g>
   <g>
-    <rect x="760.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e77ab5" stroke-width="1.4"/>
-    <text x="782.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e77ab5">CNCL</text>
+    <rect x="760.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#7b9cff" stroke-width="1.4"/>
+    <text x="782.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7b9cff">2x</text>
     <text x="782.5" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">TI</text>
   </g>
   <g>
-    <rect x="873.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#7a7a88" stroke-width="1.4"/>
-    <text x="895.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7a7a88">-</text>
+    <rect x="873.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#3cc7b4" stroke-width="1.4"/>
+    <text x="895.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3cc7b4">AUTO</text>
     <text x="895.5" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">RE</text>
   </g>
   <g>
