@@ -39,8 +39,9 @@ static struct {
     const pattern_t *ph;
     uint32_t ph_start;
     uint8_t ph_kind;
-    /* a build-up: from bu_s0, intensity rises to bu_peak by bu_ts */
-    uint8_t bu_on, bu_peak;
+    /* a build-up/drop: from bu_s0, intensity shifts by bu_delta (-100..+100) by bu_ts */
+    uint8_t bu_on;
+    int8_t bu_delta;
     uint32_t bu_s0, bu_ts;
     /* accompanist modes (laggi, rela, sam-only, bedam tihai) & silence/dam */
     uint8_t mode, post_rest;
@@ -86,7 +87,7 @@ void seq_init(uint32_t seed)
     S.post_rest = 0;
     S.rest_from = S.rest_until = 0;
     S.bu_on = 0;
-    S.bu_peak = 100;
+    S.bu_delta = 50;
     bol_dha = find_bol("DHA");
     bol_dhi = find_bol("DHI");
     bol_ta = find_bol("TA");
@@ -226,16 +227,22 @@ static uint32_t keep_count(const version_t *v, int i)
     return (uint32_t)(k < 1 ? 1 : k > n ? n : k);
 }
 
+static int8_t decode_delta(int enc)
+{
+    return (enc >= 28 && enc <= 228) ? (int8_t)(enc - 128) : 50;
+}
+
 static int intensity_at(uint32_t am, int dial)
 {
     if (S.bu_on && am >= S.bu_s0) {
-        int pk = S.bu_peak ? (int)S.bu_peak : 100;
+        int target = dial + (int)S.bu_delta, diff;
         uint32_t span = S.bu_ts > S.bu_s0 ? S.bu_ts - S.bu_s0 : 1u;
-        if (pk < dial)
-            pk = dial;
+        if (target < 1) target = 1;
+        if (target > 100) target = 100;
         if (am >= S.bu_ts)
-            return pk;
-        return dial + ((pk - dial) * (int)(am - S.bu_s0 + 1u) + (int)span / 2) / (int)span;
+            return target;
+        diff = target - dial;
+        return dial + (diff * (int)(am - S.bu_s0 + 1u) + (diff >= 0 ? (int)span / 2 : -(int)span / 2)) / (int)span;
     }
     return dial;
 }
@@ -544,7 +551,7 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
         S.have_last = 0;
         S.ph = 0;
         S.bu_on = 0;
-        S.bu_peak = 100;
+        S.bu_delta = 50;
         S.mode = SQM_NONE;
         S.post_rest = 0;
         S.rest_from = S.rest_until = 0;
@@ -593,7 +600,8 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
         S.bu_on = 0;
         break;
     case SQ_TIHAI_IN: {
-        int n = a & 0xFF, pk = (a >> 8) & 0xFF;
+        int n = a & 0xFF;
+        int8_t dl = decode_delta((a >> 8) & 0xFF);
         if (!S.playing)
             break;
         if (n <= 0) {
@@ -601,8 +609,6 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
             S.bu_on = 0;
             break;
         }
-        if (pk < 50 || pk > 100)
-            pk = 100;
         S.ph = &v->tihais[rng_u32(&S.rng) % v->ntihai];
         S.ph_kind = 2;
         S.mode = SQM_NONE;
@@ -615,19 +621,18 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
                 e += S.t->matras;
             S.ph_start = e - (S.ph->matras - 1u);
             S.bu_on = 1;
-            S.bu_peak = (uint8_t)pk;
+            S.bu_delta = dl;
             S.bu_s0 = s0;
             S.bu_ts = S.ph_start;
         }
         break;
     }
     case SQ_BEDAM_IN: {
-        int n = a & 0xFF, pk = (a >> 8) & 0xFF;
+        int n = a & 0xFF;
+        int8_t dl = decode_delta((a >> 8) & 0xFF);
         uint32_t len = S.t->matras >= 7u ? 7u : 4u;
         if (!S.playing)
             break;
-        if (pk < 50 || pk > 100)
-            pk = 100;
         S.ph = 0;
         S.mode = SQM_BEDAM;
         if (n <= 1) {
@@ -641,7 +646,7 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
             S.mode_end = e;
             S.mode_start = e - (len - 1u);
             S.bu_on = 1;
-            S.bu_peak = (uint8_t)pk;
+            S.bu_delta = dl;
             S.bu_s0 = s0;
             S.bu_ts = S.mode_start;
         }
@@ -649,15 +654,14 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
     }
     case SQ_BUILDUP: {
         uint32_t cyc = (uint32_t)((a >> 8) & 0xFF);
-        uint8_t pk = (uint8_t)(a & 0xFF);
+        int8_t dl = decode_delta(a & 0xFF);
         if (!S.playing)
             break;
         if (cyc < 1u) cyc = 1u;
-        if (pk < 50u || pk > 100u) pk = 100u;
         S.ph = 0;
         S.mode = SQM_BUILDUP;
         S.bu_on = 1;
-        S.bu_peak = pk;
+        S.bu_delta = dl;
         S.bu_s0 = cyc == 1u ? S.gen_upto : S.next_sam;
         S.bu_ts = (cyc == 1u ? S.next_sam : S.next_sam + cyc * S.t->matras);
         if (S.bu_ts <= S.bu_s0)

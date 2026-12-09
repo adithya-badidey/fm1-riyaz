@@ -82,14 +82,14 @@ The **chakra** displays every matra of the cycle in a ring, with **Sam** (`X`) a
 
 ### Programmable Home keys (27 live accompaniment pads)
 
-Every one of the **27 keys** on `HOME` is an editable performance pad. **Hold any key while the tabla is stopped on `HOME`** to edit it with **`K1`–`K4`** (`K1` **ACTION**, `K2` **CYCLES / BEATS**, `K3` **SILENCE** beats after Sam `0..16`, `K4` **VAR / LEVEL / SHIFT** — where **LEVEL** sets the target buildup intensity `50..100` for `BUILDUP`, `TIHAI`, and `BEDAM`); release the key when done, and press `SAVE` to keep your layout in flash.
+Every one of the **27 keys** on `HOME` is an editable performance pad. **Hold any key while the tabla is stopped on `HOME`** to edit it with **`K1`–`K4`** (`K1` **ACTION**, `K2` **CYCLES / BEATS**, `K3` **SILENCE** beats after Sam `0..16`, `K4` **VAR / INTENS / SHIFT** — where **INTENS** sets a relative intensity ramp `-100..+100` from your current dial for `BUILDUP`, `TIHAI`, and `BEDAM`); release the key when done, and press `SAVE` to keep your layout in flash.
 
 | Action | What it does while the tabla is playing |
 | --- | --- |
 | **THEKA / PRAKAR** | Switch cleanly to the basic *theka* or Variation `1..5` at the next Sam (+ optional post-Sam silence). |
 | **TIHAI** | Classic *Damdar Tihai* (with breath/gap) in `1` cycle or with a `2..8` cycle intensity build-up landing on Sam (+ optional silence after Sam). |
 | **BEDAM** | Breathless *Bedam Tihai* — three contiguous rapid phrases with zero pause cascading straight into Sam. |
-| **BUILDUP** | Smooth intensity ramp over `1..8` cycles up to a target peak (`50..100`) **without a tihai**, returning cleanly to your dial at Sam. |
+| **BUILDUP** | Smooth relative intensity ramp (`-100..+100` from your current dial) over `1..8` cycles **without a tihai**, returning cleanly to your dial at Sam. |
 | **MUKHDA** | Short crisp *mukhda / tukda* fill phrase leading into the next Sam. |
 | **LAGGI** | Energetic, fast cyclical *laggi* acceleration (`1..8` cycles) inspired by Thumri, Dadra and Bhajan accompaniment. |
 | **RELA** | Flowing rapid *Ti-Ra-Ki-Ta / Dhi-Na-Gi-Na* "train" stream (`1..8` cycles) resolving on Sam. |

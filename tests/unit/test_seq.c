@@ -413,10 +413,10 @@ static void test_accompanist_modes(void)
 {
     seq_in_t in = in_default(120, 50);
     int i, silent = 0, c1;
-    /* 1. Buildup (2 cycles, peak 100, NO tihai) + 4 beats silence after Sam at matra 48 */
+    /* 1. Buildup (2 cycles, +50 delta from 50 -> 100, NO tihai) + 4 beats silence after Sam at matra 48 */
     start(0, 0);
     run(&in, 3 * spm(120));
-    seq_post(SQ_BUILDUP, (int16_t)((2 << 8) | 100));
+    seq_post(SQ_BUILDUP, (int16_t)((2 << 8) | (128 + 50)));
     seq_post(SQ_POST_REST, 4);
     run(&in, 60 * spm(120));
     c1 = count_cycle(2, 16, 120);              /* second buildup cycle (matras 32..47) should be denser than 16 */
@@ -463,20 +463,26 @@ static void test_accompanist_modes(void)
         CHECK(pre == 24 && found_sam, "bedam tihai: 24 breathless strokes (%d) landing on Sam Dha (%d)", pre, found_sam);
     }
 
-    /* 5. Tihai buildup target level: peak 70 ramps gentler than peak 100 */
+    /* 5. Relative buildup delta: -30 ramps down (< 16), +20 ramps gentler than +50 */
     {
-        int d70, d100;
+        int d_down, d20, d50;
         start(0, 0);
         run(&in, 2 * spm(120));
-        seq_post(SQ_TIHAI_IN, (int16_t)((70 << 8) | 3));
+        seq_post(SQ_BUILDUP, (int16_t)((2 << 8) | (128 - 30)));
         run(&in, 50 * spm(120));
-        d70 = count_cycle(2, 16, 120);
+        d_down = count_cycle(2, 16, 120);
         start(0, 0);
         run(&in, 2 * spm(120));
-        seq_post(SQ_TIHAI_IN, (int16_t)((100 << 8) | 3));
+        seq_post(SQ_TIHAI_IN, (int16_t)(((128 + 20) << 8) | 3));
         run(&in, 50 * spm(120));
-        d100 = count_cycle(2, 16, 120);
-        CHECK(d70 < d100, "tihai buildup level 70 (%d strokes) gentler than 100 (%d strokes)", d70, d100);
+        d20 = count_cycle(2, 16, 120);
+        start(0, 0);
+        run(&in, 2 * spm(120));
+        seq_post(SQ_TIHAI_IN, (int16_t)(((128 + 50) << 8) | 3));
+        run(&in, 50 * spm(120));
+        d50 = count_cycle(2, 16, 120);
+        CHECK(d_down < 16, "buildup delta -30 ramps down (%d strokes < 16)", d_down);
+        CHECK(d20 < d50, "tihai buildup +20 (%d strokes) gentler than +50 (%d strokes)", d20, d50);
     }
 }
 

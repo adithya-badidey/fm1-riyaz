@@ -85,7 +85,7 @@ typedef struct __attribute__((packed)) {
     uint8_t act;                          /* HK_* */
     uint8_t dur;                          /* cycles (1..8) or beats (1..16 for SILENCE) */
     uint8_t rest;                         /* post-action silence beats after Sam (0..16) */
-    uint8_t param;                        /* PRAKAR var 1..5, BUILDUP peak 50..100, TEMPO 0=half 1=double */
+    int8_t param;                         /* PRAKAR var 1..5, BUILDUP/TIHAI/BEDAM delta -100..+100, TEMPO 0=half 1=double */
 } home_key_t;
 static home_key_t hk[NKEYS];
 
@@ -94,25 +94,25 @@ static void home_keys_defaults(void)
     static const uint8_t W[16] = PLAT_WHITE_KEYS, B[11] = PLAT_BLACK_KEYS;
     int i;
     memset(hk, 0, sizeof hk);
-    /* White keys 1..8: Damdar Tihai in 1..8 cycles (with build-up on 2..8, default peak 100) */
+    /* White keys 1..8: Damdar Tihai in 1..8 cycles (with build-up on 2..8, default +50) */
     for (i = 0; i < 8; i++) {
         hk[W[i]].act = HK_TIHAI;
         hk[W[i]].dur = (uint8_t)(i + 1);
-        hk[W[i]].param = 100;
+        hk[W[i]].param = 50;
     }
     /* White keys 9..16: authentic accompanist devices (buildup without tihai, laggi, rela, bedam, silence, sam-only) */
-    hk[W[8]]  = (home_key_t){HK_BUILDUP,  1, 0, 80};   /* 1-cycle intensity ramp to 80 (no tihai) */
-    hk[W[9]]  = (home_key_t){HK_BUILDUP,  2, 0, 100};  /* 2-cycle intensity ramp to 100 (no tihai) */
+    hk[W[8]]  = (home_key_t){HK_BUILDUP,  1, 0, 30};   /* 1-cycle intensity ramp +30 (no tihai) */
+    hk[W[9]]  = (home_key_t){HK_BUILDUP,  2, 0, 50};   /* 2-cycle intensity ramp +50 (no tihai) */
     hk[W[10]] = (home_key_t){HK_LAGGI,    2, 0, 0};    /* 2-cycle driving laggi */
     hk[W[11]] = (home_key_t){HK_RELA,     1, 0, 0};    /* 1-cycle flowing TiRaKiTa rela */
-    hk[W[12]] = (home_key_t){HK_BEDAM,    1, 0, 100};  /* breathless Bedam Tihai into Sam */
+    hk[W[12]] = (home_key_t){HK_BEDAM,    1, 0, 50};   /* breathless Bedam Tihai into Sam */
     hk[W[13]] = (home_key_t){HK_SILENCE,  4, 0, 0};    /* 4-beat dropout (dam) */
     hk[W[14]] = (home_key_t){HK_SAM_ONLY, 1, 0, 0};    /* 1-cycle Sam + Khali anchor */
-    hk[W[15]] = (home_key_t){HK_TIHAI,    1, 4, 100};  /* Tihai landing on Sam + 4 beats silence after */
+    hk[W[15]] = (home_key_t){HK_TIHAI,    1, 4, 50};   /* Tihai landing on Sam + 4 beats silence after */
     /* Black keys 1..5: Theka & Prakars 2..5 */
     hk[B[0]] = (home_key_t){HK_THEKA, 1, 0, 0};
     for (i = 1; i < 5; i++)
-        hk[B[i]] = (home_key_t){HK_PRAKAR, 1, 0, (uint8_t)(i + 1)};
+        hk[B[i]] = (home_key_t){HK_PRAKAR, 1, 0, (int8_t)(i + 1)};
     /* Black keys 6..11: Mukhda fill, Auto, Half/Double tempo, Cancel, 8-beat Silence */
     hk[B[5]]  = (home_key_t){HK_FILL,     1, 0, 0};
     hk[B[6]]  = (home_key_t){HK_AUTO,     1, 0, 0};
@@ -495,17 +495,25 @@ static int bol_named(const char *n)
     return 2;
 }
 
+static void text_cat_s32(char *d, int32_t v)
+{
+    if (v > 0) text_cat(d, "+");
+    else if (v < 0) { text_cat(d, "-"); v = -v; }
+    text_cat_u32(d, (uint32_t)v);
+}
+
 static void hk_turn(home_key_t *h, int knob, int32_t e)
 {
     if (knob == 0) {
-        int a = clamp((int32_t)h->act + e, 0, NHK_ACT - 1);
+        int old = h->act, a = clamp((int32_t)h->act + e, 0, NHK_ACT - 1);
         h->act = (uint8_t)a;
         if (h->act == HK_SILENCE && h->dur == 0) h->dur = 4;
         else if (h->act != HK_SILENCE && (h->dur < 1 || h->dur > 8)) h->dur = 1;
         if (h->act == HK_PRAKAR && (h->param < 1 || h->param > 5)) h->param = 2;
         if ((h->act == HK_BUILDUP || h->act == HK_TIHAI || h->act == HK_BEDAM) &&
-            (h->param < 50 || h->param > 100)) h->param = 100;
-        if (h->act == HK_TEMPO && h->param > 1) h->param = 0;
+            old != HK_BUILDUP && old != HK_TIHAI && old != HK_BEDAM)
+            h->param = 50;
+        if (h->act == HK_TEMPO && (h->param < 0 || h->param > 1)) h->param = 0;
     } else if (knob == 1) {
         int hi = h->act == HK_SILENCE ? 16 : 8;
         h->dur = (uint8_t)clamp((int32_t)(h->dur ? h->dur : 1) + e, 1, hi);
@@ -513,11 +521,11 @@ static void hk_turn(home_key_t *h, int knob, int32_t e)
         h->rest = (uint8_t)clamp((int32_t)h->rest + e, 0, 16);
     } else if (knob == 3) {
         if (h->act == HK_PRAKAR)
-            h->param = (uint8_t)clamp((int32_t)(h->param ? h->param : 1) + e, 1, 5);
+            h->param = (int8_t)clamp((int32_t)(h->param ? h->param : 1) + e, 1, 5);
         else if (h->act == HK_BUILDUP || h->act == HK_TIHAI || h->act == HK_BEDAM)
-            h->param = (uint8_t)clamp((int32_t)(h->param >= 50 ? h->param : 100) + e * 5, 50, 100);
+            h->param = (int8_t)clamp((int32_t)h->param + e * 5, -100, 100);
         else if (h->act == HK_TEMPO)
-            h->param = (uint8_t)clamp((int32_t)h->param + e, 0, 1);
+            h->param = (int8_t)clamp((int32_t)h->param + e, 0, 1);
     }
 }
 
@@ -549,13 +557,13 @@ static void live_key(uint32_t k)          /* tabla playing: trigger this key's c
     case HK_TIHAI:
     case HK_BEDAM: {
         int n = h->dur < 1 ? 1 : h->dur > 8 ? 8 : h->dur;
-        int pk = h->param >= 50 && h->param <= 100 ? h->param : 100;
+        int enc = (int)clamp((int32_t)h->param, -100, 100) + 128;
         if (ui.tihai_key == k + 1u) {
             seq_post(SQ_CANCEL, 0);
             ui.tihai_key = 0;
             app_say(HK_NAME[h->act], "CANCELLED");
         } else {
-            seq_post(h->act == HK_BEDAM ? SQ_BEDAM_IN : SQ_TIHAI_IN, (int16_t)((pk << 8) | n));
+            seq_post(h->act == HK_BEDAM ? SQ_BEDAM_IN : SQ_TIHAI_IN, (int16_t)((enc << 8) | n));
             seq_post(SQ_POST_REST, (int16_t)h->rest);
             ui.tihai_key = (uint8_t)(k + 1u);
             ui.tihai_at = plat_ms();
@@ -571,13 +579,13 @@ static void live_key(uint32_t k)          /* tabla playing: trigger this key's c
     }
     case HK_BUILDUP: {
         int n = h->dur < 1 ? 1 : h->dur > 8 ? 8 : h->dur;
-        int pk = h->param >= 50 && h->param <= 100 ? h->param : 100;
+        int enc = (int)clamp((int32_t)h->param, -100, 100) + 128;
         if (ui.tihai_key == k + 1u) {
             seq_post(SQ_CANCEL, 0);
             ui.tihai_key = 0;
             app_say("BUILDUP", "CANCELLED");
         } else {
-            seq_post(SQ_BUILDUP, (int16_t)((n << 8) | pk));
+            seq_post(SQ_BUILDUP, (int16_t)((n << 8) | enc));
             seq_post(SQ_POST_REST, (int16_t)h->rest);
             ui.tihai_key = (uint8_t)(k + 1u);
             ui.tihai_at = plat_ms();
@@ -984,10 +992,10 @@ static void strip_and_footer(uint16_t col)
                     text_cat_u32(val, (uint32_t)v);
                     bar = (int32_t)(50 * v / 5);
                 } else if (h->act == HK_BUILDUP || ((h->act == HK_TIHAI || h->act == HK_BEDAM) && h->dur >= 2)) {
-                    int pk = h->param >= 50 && h->param <= 100 ? h->param : 100;
-                    lab = "LEVEL";
-                    text_cat_u32(val, (uint32_t)pk);
-                    bar = (int32_t)(50 * (pk - 50) / 50);
+                    int dl = (int)clamp((int32_t)h->param, -100, 100);
+                    lab = "INTENS";
+                    text_cat_s32(val, dl);
+                    bar = (int32_t)(50 * (dl + 100) / 200);
                 } else if (h->act == HK_TEMPO) {
                     lab = "SHIFT";
                     text_cat(val, h->param ? "2x" : "1/2x");
@@ -1097,8 +1105,8 @@ static void pic_home(void)
             text_cat_u32(sub, h->param ? h->param : 2u);
         } else if (h->act == HK_BUILDUP) {
             text_cat_u32(sub, h->dur ? h->dur : 1u);
-            text_cat(sub, " CYC, LVL ");
-            text_cat_u32(sub, h->param >= 50 ? h->param : 100u);
+            text_cat(sub, " CYC, ");
+            text_cat_s32(sub, clamp((int32_t)h->param, -100, 100));
         } else if (h->act == HK_SILENCE) {
             text_cat(sub, "DROP OUT ");
             text_cat_u32(sub, h->dur ? h->dur : 4u);
@@ -1107,9 +1115,9 @@ static void pic_home(void)
             text_cat(sub, h->param ? "DOUBLE (2x) AT SAM" : "HALF (1/2x) AT SAM");
         } else if (h->act == HK_TIHAI || h->act == HK_BEDAM) {
             text_cat_u32(sub, h->dur ? h->dur : 1u);
-            text_cat(sub, (h->dur <= 1) ? " CYCLE" : " CYC, LVL ");
+            text_cat(sub, (h->dur <= 1) ? " CYCLE" : " CYC, ");
             if (h->dur >= 2)
-                text_cat_u32(sub, h->param >= 50 ? h->param : 100u);
+                text_cat_s32(sub, clamp((int32_t)h->param, -100, 100));
         } else if (h->act == HK_LAGGI || h->act == HK_RELA || h->act == HK_SAM_ONLY) {
             text_cat_u32(sub, h->dur ? h->dur : 1u);
             text_cat(sub, (h->dur <= 1) ? " CYCLE" : " CYCLES");
