@@ -111,8 +111,9 @@ void tabla_render(tabla_t *t, const bank_t *b, const tb_params_t *p, float *l, f
 {
     uint32_t k, i;
     float gd_l, gd_r, gb_l, gb_r;
-    pan_gains(0.18f, &gd_l, &gd_r);       /* the dayan a little right, the bayan a little left */
-    pan_gains(-0.18f, &gb_l, &gb_r);
+    float sp = p->width > 0.0f ? p->width * 0.5f : 0.0f;
+    pan_gains(sp, &gd_l, &gd_r);          /* the dayan right, the bayan left by stereo width */
+    pan_gains(-sp, &gb_l, &gb_r);
     for (k = 0; k < n; k++) {
         float dl = 0.0f, bl = 0.0f;
         while (t->npend && t->pend[0].at <= t->clock) {   /* the strikes due now: a bol is one or two strokes */
@@ -154,7 +155,9 @@ void tabla_render(tabla_t *t, const bank_t *b, const tb_params_t *p, float *l, f
                 dl += x;
         }
         {
-            float lv = p->level;
+            float lv = p->level, bg = 1.0f + p->bayan_bias;
+            if (bg < 0.0f) bg = 0.0f;
+            bl *= bg;
             l[k] += (dl * gd_l + bl * gb_l) * lv;
             r[k] += (dl * gd_r + bl * gb_r) * lv;
             if (send)

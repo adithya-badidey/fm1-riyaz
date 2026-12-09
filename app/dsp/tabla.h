@@ -17,6 +17,8 @@ typedef struct {
     float dayan_cents;                    /* -100..+100 */
     float level, send;
     float meend_cents;                    /* how far Ghe glides, 0..300 */
+    float bayan_bias;                     /* -1..+0.5 relative to unity (0 = 100% Bayan) */
+    float width;                          /* 0..1 stereo spread between Bayan (L) and Dayan (R) */
 } tb_params_t;
 
 typedef struct {

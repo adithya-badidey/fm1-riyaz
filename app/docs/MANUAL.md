@@ -98,11 +98,14 @@ Every one of the **27 keys** on `HOME` is an editable performance pad. **Hold an
 | **TEMPO** | Halve (`1/2x`, Thah) or double (`2x`, Dugun) the tempo cleanly on the next Sam. |
 | **AUTO / CANCEL** | Toggle automatic fills/variations, or cancel any queued phrase, build-up, silence or tempo shift. |
 
-By default: **White keys 1–4** trigger `TIHAI` (`1..4` cycles), **White keys 5–16** trigger `BUILDUP` (`1c +30`), `BUILDUP` (`2c +50`), `DROP` (`2c -30`), `LAGGI` (`1c`), `LAGGI` (`2c`), `RELA` (`1c`), `RELA` (`2c`), `BEDAM` (`1c`), `BEDAM` (`2c`), `SILENCE` (`4b`), `SAM ONLY` (`1c`), and `TIHAI + 4b REST`; **Black keys 1–11** trigger `THEKA`, `PRAKAR 2..5`, `MUKHDA`, `SILENCE` (`8b`), `CANCEL`, `1/2x`, `2x`, and `AUTO` (last black key). While playing, **all 16 white key LEDs** act as a 1–16 beat playhead.
+By default (four symmetrical 4-key banks): **W1–W4** trigger `TIHAI` (`1..4` cycles), **W5–W8** trigger `BUILDUP` (`1c +30`), `BUILDUP` (`2c +50`), `DROP` (`2c -30`), `SAM ONLY` (`1c`), **W9–W12** trigger `LAGGI` (`1c`, `2c`), `RELA` (`1c`, `2c`), and **W13–W16** trigger `BEDAM` (`1c`, `2c`), `SILENCE` (`4b`), `TIHAI + 4b REST`; **Black keys 1–11** trigger `THEKA`, `PRAKAR 2..5`, `MUKHDA`, `SILENCE` (`8b`), `CANCEL`, `1/2x`, `2x`, and `AUTO` (last black key). While playing, **all 16 white key LEDs** act as a 1–16 beat playhead, and holding **`HOME` + any key** lets you edit that key's macro live without stopping.
 
-### The dedicated Tabla pad screen (`ARP`)
+### The dedicated Tabla pages (`ARP` × 2)
 
-Press **`ARP`** from any screen to open **`TABLA`**, where all **27 keys (`F3` – `G5`)** always play tabla bols and multi-stroke phrases — whether the sequencer is playing or stopped — with a live Bayan/Dayan drum display and `TABLA`, `DAYAN`, `SPACE` and `EMPHASIS` knobs:
+Press **`ARP`** from any screen to toggle between two dedicated **Tabla** pages (all **27 keys `F3`–`G5`** always play tabla bols and multi-stroke phrases on both pages):
+
+- **Page 1 — `TABLA` (`• ◦`):** Live Bayan/Dayan drum pads with `K1` **DAYAN** (`-100..+100 c` tuning), `K2` **BAYAN** (`0..150%` bass balance), `K3` **MEEND** (`0..300 c` Ghe glide), `K4` **SPACE** (tabla reverb send).
+- **Page 2 — `TABLA FEEL` (`◦ •`):** Live stereo stage & accent contour with `K1` **HUMAN T** (`0..10 ms`), `K2` **HUMAN V** (`0..30%`), `K3` **EMPHASIS** (`0..100`), `K4` **WIDTH** (`0..100%` Bayan L / Dayan R stereo spread).
 
 - **11 Black keys (`F#3` – `F#5`):** core single strokes — `DHA`, `DHIN`, `DHI`, `TA`, `TIN`, `TUN`, `GE`, `GHE`, `KE`, `TI`, `RE`.
 - **16 White keys (`F3` – `G5`):** remaining bols and multi-stroke phrases timed evenly across one matra at the current tempo — `DHET`, `KAT`, `TIT`, `TA`, `NA`, `TE`, `GE`, `GIN`, `KRAN`, `DHAGE`, `TITA`, `TIRAKITA`, `KITATAKA`, `DHATI`, `GHEN`, `TAS`.
@@ -119,19 +122,19 @@ Press `SEQ` to open the **Taal** screen:
 - **Turn `ALGO`** to select a variation (`THEKA`, `PRAKAR 1`…), queued to the next Sam while playing.
 - **Automatic Laya Versions (`V M D`):** Each taal defines slow (*Vilambit*) and fast (*Drut*) tempo thresholds with 5% hysteresis. As you move **Tempo**, Riyaz automatically selects the matching `VILAMBIT`, `MADHYA` or `DRUT` theka at Sam without glitches.
 
-| Taal Knobs (`K1`–`K4`) | Set 1 (default) | Set 2 (press `SEL`) |
-| --- | --- | --- |
-| `K1` | `HUMAN T` (`0..10 ms`) — subtle micro-timing humanisation (Sam is never early) | `TABLA` (`0..100%`) — tabla mix level |
-| `K2` | `HUMAN V` (`0..30%`) — stroke-to-stroke velocity variation | `SPACE` (`0..100%`) — tabla reverb send |
-| `K3` | `EMPHASIS` (`0..100`, default `60`) — dynamic contour between Sam, Tali, Khali and off-beats (`0` = flat) | — |
-| `K4` | `AUTO` (`0..16` cycles) — automatic sequence length (`0` = off; press `SEQ` again to customize) | — |
+| Taal Knobs (`K1`–`K4`) | Function |
+| --- | --- |
+| `K1` | `TAAL` — browse taals (also on `PRESET`) |
+| `K2` | `VAR` — select variation (also on `ALGO`) |
+| `K3` | `LAYA` — `AUTO` (tempo-tracked) or lock `VILAMBIT` / `MADHYA` / `DRUT` |
 
-### Auto Sequence page (`SEQ` twice)
+### Cycle Sequencer (`SEQ` twice)
 
-Press **`SEQ` a second time** to open **`AUTO SEQ`**, where you configure both the repeating sequence length and what happens on the **last cycle** of every sequence (also toggled on/off live via the last black key `F#5`):
+Press **`SEQ` a second time** to open **`CYCLE`** — a 16-cycle macro sequencer (toggled live on/off via the last black key `F#5`):
 
-- **Set 1:** `K1` **AUTO** (`0..16` cycles — sequence length; `0` = off) · `K2` **ACTION** (`MIX`, `BUILDUP`, `MUKHDA`, `TIHAI`, `BEDAM`, `LAGGI`, `RELA`, `PRAKAR`) · `K3` **LIFT** (`-50..+100`, default `+30` — relative intensity boost on the last cycle) · `K4` **ORDER** (`FIXED` predictable sequence vs `RANDOM` spontaneous selection).
-- **Set 2 (`SEL`):** `K1` **VAR SW** (`0..100%` — variation rotation/chance at the end of a sequence) · `K2` **REST** (`0..16` beats — post-Sam silence after the sequence climax).
+- **Tap any white key (`W1`–`W16`)** (or turn `ALGO`) to select **which cycle** (`1..16`) to inspect or edit.
+- **Hold `SEQ` + tap any white key (`W1`–`W16`)** — or turn **`K2` (`MACRO`)** — to assign that white key's macro (`OFF`, `W1–W16`, or `RND`) to the selected cycle (Cycle 4 defaults to `W5: BUILDUP +30`).
+- **Knobs:** `K1` **LENGTH** (`OFF`, `1..16` cycles) · `K2` **MACRO** (`OFF`, `W1–W16`, `RND`) · `K3` **CHANCE** (`0..100%` probability).
 
 ---
 

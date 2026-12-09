@@ -179,12 +179,8 @@ void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         in.human_ms = pget(P_HUMAN_T);
         in.human_vel = pget(P_HUMAN_V) * 0.01f;
         in.emphasis = pget(P_EMPHASIS) * (1.0f / 60.0f);
-        in.auto_cycles = pgeti(P_AUTO);
-        in.auto_act = pgeti(P_AUTO_ACT);
-        in.auto_lift = pgeti(P_AUTO_LIFT);
-        in.auto_order = pgeti(P_AUTO_ORDER);
-        in.auto_var = pget(P_AUTO_VAR);
-        in.auto_rest = pgeti(P_AUTO_REST);
+        in.auto_cycles = 0;                   /* cycle sequencer is driven by app.c using the Home white-key macros */
+        in.laya_lock = pgeti(P_LAYA_LOCK);
         got = seq_block(n, &in, evs, 48);
         for (k = 0; k < got; k++)
             tabla_strike(&tb, evs[k].bol, evs[k].vel, evs[k].offset);
@@ -197,7 +193,9 @@ void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         tbp.dayan_cents = pget(P_DAYAN);
         tbp.level = pget(P_TABLA_LEVEL) * 1.08f;
         tbp.send = pget(P_TABLA_SEND);
-        tbp.meend_cents = 150.0f;
+        tbp.meend_cents = pget(P_MEEND);
+        tbp.bayan_bias = pget(P_BAYAN_LEVEL) - 1.0f;
+        tbp.width = pget(P_TABLA_WIDTH);
         tabla_render(&tb, &bank, &tbp, ml, mr, ms, n);
     }
     shruti_render(&sh, &shp, &tun, ml, mr, ms, n);

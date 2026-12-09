@@ -52,11 +52,10 @@ const param_def_t PARAMS[P_COUNT] = {
 #define X(name, label, mn, mx, d, st, f, fl) [P_TP2_##name] = {label, mn, mx, d, st, f, fl},
     TP_LIST(X)
 #undef X
-    [P_AUTO_ACT] = G("ACTION", 0, 7, 0, 1, F_AUTO_ACT),
-    [P_AUTO_LIFT] = G("LIFT", -50, 100, 30, 5, F_SIGNED),
-    [P_AUTO_ORDER] = G("ORDER", 0, 1, 0, 1, F_AUTO_ORD),
-    [P_AUTO_VAR] = G("VAR SW", 0, 1, 0, 0.05f, F_PCT),
-    [P_AUTO_REST] = G("REST", 0, 16, 0, 1, F_INT),
+    [P_BAYAN_LEVEL] = G("BAYAN", 0, 1.5f, 1.0f, 0.02f, F_PCT),
+    [P_MEEND] = G("MEEND", 0, 300, 150, 10, F_INT),
+    [P_TABLA_WIDTH] = G("WIDTH", 0, 1, 0.36f, 0.02f, F_PCT),
+    [P_LAYA_LOCK] = G("LAYA", 0, 3, 0, 1, F_LAYA_LOCK),
 };
 
 float live[P_COUNT];
@@ -161,8 +160,7 @@ void params_text(int id, char *out)
     static const char *const NOTE[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     static const char *const ORDER[4] = {"1234", "2341", "1324", "4123"};
     static const char *const LAYA[3] = {"VILAMBIT", "MADHYA", "DRUT"};
-    static const char *const AACT[8] = {"MIX", "BUILDUP", "MUKHDA", "TIHAI", "BEDAM", "LAGGI", "RELA", "PRAKAR"};
-    static const char *const AORD[2] = {"FIXED", "RANDOM"};
+    static const char *const LLOCK[4] = {"AUTO", "VILAMBIT", "MADHYA", "DRUT"};
     float v = live[id];
     int iv = pgeti(id);
     char *d = out;
@@ -187,9 +185,7 @@ void params_text(int id, char *out)
     case F_ORDER: put(d, ORDER[iv & 3]); break;
     case F_SCHEME: put(d, iv ? "JUST" : "EQUAL"); break;
     case F_LAYA: put(d, LAYA[iv % 3]); break;
-    case F_SIGNED: put_int(d, iv, 1); break;
-    case F_AUTO_ACT: put(d, AACT[iv & 7]); break;
-    case F_AUTO_ORD: put(d, AORD[iv & 1]); break;
+    case F_LAYA_LOCK: put(d, LLOCK[iv & 3]); break;
     default: put_int(d, iv, 0); break;
     }
 }

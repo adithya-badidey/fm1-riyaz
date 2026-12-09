@@ -31,6 +31,7 @@ enum {
     PG_TAAL,
     PG_TABLA,
     PG_TAAL_AUTO,
+    PG_TABLA_FEEL,
     NPAGES
 };
 /* each page: its title, instrument, two sets of four knobs (-1 none); string and reed knobs are relative to the
@@ -61,17 +62,20 @@ static const page_t PAGES[NPAGES] = {
                    "ALGO reed, SEL open/close"},
     [PG_SHRUTI_TONE] = {"SHRUTI TONE", INST_SHRUTI, {{P_SH_NASAL, P_SH_ATTACK, P_SH_RELEASE, P_SH_DRIFT}, {-1, -1, -1, -1}},
                         "EDIT: next page, PLAY on/off"},
-    [PG_SPACE] = {"SPACE", INST_NONE, {{P_SP_SIZE, P_SP_DAMP, P_SP_WIDTH, P_SP_LEVEL}, {P_TABLA_SEND, -1, -1, -1}},
-                  "FX: reverb for every instrument"},
-    [PG_GLOBAL] = {"GLOBAL", INST_NONE, {{P_SA, P_SA_CENTS, P_TEMPO, P_DAYAN}, {P_A4, P_SCHEME, P_MASTER_TRIM, -1}},
-                   "REC tap tempo, GLO MIDI page"},
-    [PG_GLOBAL_MIDI] = {"MIDI", INST_NONE, {{-1, -1, -1, -1}, {-1, -1, -1, -1}}, "GLO: back to Sa and tempo"},
-    [PG_TAAL] = {"TAAL", INST_TABLA, {{P_HUMAN_T, P_HUMAN_V, P_EMPHASIS, P_AUTO}, {P_TABLA_LEVEL, P_TABLA_SEND, -1, -1}},
-                 "SEQ: auto seq, ALGO var"},
-    [PG_TABLA] = {"TABLA", INST_TABLA, {{P_TABLA_LEVEL, P_DAYAN, P_TABLA_SEND, P_EMPHASIS}, {-1, -1, -1, -1}},
-                  "Keys play bols, PLAY start/stop"},
-    [PG_TAAL_AUTO] = {"AUTO SEQ", INST_TABLA, {{P_AUTO, P_AUTO_ACT, P_AUTO_LIFT, P_AUTO_ORDER}, {P_AUTO_VAR, P_AUTO_REST, -1, -1}},
-                      "SEQ: taal, SEL: var sw & rest"},
+    [PG_SPACE] = {"SPACE", INST_NONE, {{P_SP_SIZE, P_SP_DAMP, P_SP_WIDTH, P_SP_LEVEL}, {-1, -1, -1, -1}},
+                  "FX: master room reverb"},
+    [PG_GLOBAL] = {"GLOBAL", INST_NONE, {{P_SA, P_SA_CENTS, P_TEMPO, P_MASTER_TRIM}, {-1, -1, -1, -1}},
+                   "GLO: MIDI & tuning, REC tap tempo"},
+    [PG_GLOBAL_MIDI] = {"MIDI", INST_NONE, {{P_A4, P_SCHEME, -1, -1}, {-1, -1, -1, -1}},
+                        "GLO: back to Sa and tempo"},
+    [PG_TAAL] = {"TAAL", INST_TABLA, {{P_TAAL, P_VAR, P_LAYA_LOCK, -1}, {-1, -1, -1, -1}},
+                 "SEQ: cycle seq, PRESET/ALGO"},
+    [PG_TABLA] = {"TABLA", INST_TABLA, {{P_DAYAN, P_BAYAN_LEVEL, P_MEEND, P_TABLA_SEND}, {-1, -1, -1, -1}},
+                  "ARP: feel, Keys play bols"},
+    [PG_TAAL_AUTO] = {"CYCLE", INST_TABLA, {{P_AUTO, -1, -1, -1}, {-1, -1, -1, -1}},
+                      "White: cycle, SEQ+key: macro"},
+    [PG_TABLA_FEEL] = {"TABLA FEEL", INST_TABLA, {{P_HUMAN_T, P_HUMAN_V, P_EMPHASIS, P_TABLA_WIDTH}, {-1, -1, -1, -1}},
+                       "ARP: pads, Keys play bols"},
 };
 
 /* ------------------------------------------------------------------------------- programmable home keys --- */
@@ -93,29 +97,38 @@ typedef struct {
 _Static_assert(sizeof(home_key_t) == 4, "home_key_t must be 4 bytes");
 static home_key_t hk[NKEYS];
 
+typedef struct {
+    uint8_t macro;                        /* 0 = OFF, 1..16 = white key W1..W16, 17 = RANDOM */
+    uint8_t chance;                       /* 0..100% probability */
+} cyc_step_t;
+_Static_assert(sizeof(cyc_step_t) == 2, "cyc_step_t must be 2 bytes");
+static cyc_step_t cyc_seq[16];
+
 static void home_keys_defaults(void)
 {
     static const uint8_t W[16] = PLAT_WHITE_KEYS, B[11] = PLAT_BLACK_KEYS;
     int i;
     memset(hk, 0, sizeof hk);
-    /* White keys 1..4: Damdar Tihai in 1..4 cycles (with +50 build-up on 2..4) */
+    /* Bank 1 (W1..W4): Damdar Tihai in 1..4 cycles (+50 build-up on 2..4) */
     for (i = 0; i < 4; i++) {
         hk[W[i]].act = HK_TIHAI;
         hk[W[i]].dur = (uint8_t)(i + 1);
         hk[W[i]].param = 50;
     }
-    /* White keys 5..16: dynamics (buildup/drop), grooves (laggi/rela), cadences (bedam/silence/sam-only) */
-    hk[W[4]]  = (home_key_t){HK_BUILDUP,  1, 0,  30};  /* 1-cycle intensity lift +30 (no tihai) */
-    hk[W[5]]  = (home_key_t){HK_BUILDUP,  2, 0,  50};  /* 2-cycle intensity lift +50 (no tihai) */
-    hk[W[6]]  = (home_key_t){HK_BUILDUP,  2, 0, -30};  /* 2-cycle intensity drop -30 (cool-down) */
-    hk[W[7]]  = (home_key_t){HK_LAGGI,    1, 0,   0};  /* 1-cycle driving laggi */
-    hk[W[8]]  = (home_key_t){HK_LAGGI,    2, 0,   0};  /* 2-cycle driving laggi */
-    hk[W[9]]  = (home_key_t){HK_RELA,     1, 0,   0};  /* 1-cycle flowing TiRaKiTa rela */
-    hk[W[10]] = (home_key_t){HK_RELA,     2, 0,   0};  /* 2-cycle flowing TiRaKiTa rela */
-    hk[W[11]] = (home_key_t){HK_BEDAM,    1, 0,  50};  /* breathless Bedam Tihai into Sam */
-    hk[W[12]] = (home_key_t){HK_BEDAM,    2, 0,  50};  /* 2-cycle build into Bedam Tihai */
-    hk[W[13]] = (home_key_t){HK_SILENCE,  4, 0,   0};  /* 4-beat dropout (dam) */
-    hk[W[14]] = (home_key_t){HK_SAM_ONLY, 1, 0,   0};  /* 1-cycle Sam + Khali anchor */
+    /* Bank 2 (W5..W8): Dynamics & Space (buildup, drop, sam-only) */
+    hk[W[4]]  = (home_key_t){HK_BUILDUP,  1, 0,  30};  /* 1-cycle intensity lift +30 */
+    hk[W[5]]  = (home_key_t){HK_BUILDUP,  2, 0,  50};  /* 2-cycle intensity lift +50 */
+    hk[W[6]]  = (home_key_t){HK_BUILDUP,  2, 0, -30};  /* 2-cycle intensity drop -30 */
+    hk[W[7]]  = (home_key_t){HK_SAM_ONLY, 1, 0,   0};  /* 1-cycle Sam + Khali anchor */
+    /* Bank 3 (W9..W12): Fast rhythmic streams (laggi & rela) */
+    hk[W[8]]  = (home_key_t){HK_LAGGI,    1, 0,   0};  /* 1-cycle driving laggi */
+    hk[W[9]]  = (home_key_t){HK_LAGGI,    2, 0,   0};  /* 2-cycle driving laggi */
+    hk[W[10]] = (home_key_t){HK_RELA,     1, 0,   0};  /* 1-cycle flowing TiRaKiTa rela */
+    hk[W[11]] = (home_key_t){HK_RELA,     2, 0,   0};  /* 2-cycle flowing TiRaKiTa rela */
+    /* Bank 4 (W13..W16): Cadences & breaks (bedam, silence, tihai+rest) */
+    hk[W[12]] = (home_key_t){HK_BEDAM,    1, 0,  50};  /* breathless Bedam Tihai into Sam */
+    hk[W[13]] = (home_key_t){HK_BEDAM,    2, 0,  50};  /* 2-cycle build into Bedam Tihai */
+    hk[W[14]] = (home_key_t){HK_SILENCE,  4, 0,   0};  /* 4-beat dropout (dam) */
     hk[W[15]] = (home_key_t){HK_TIHAI,    1, 4,  50};  /* Tihai landing on Sam + 4 beats silence after */
     /* Black keys 1..5: Theka & Prakars 2..5 */
     hk[B[0]] = (home_key_t){HK_THEKA, 1, 0, 0};
@@ -127,7 +140,13 @@ static void home_keys_defaults(void)
     hk[B[7]]  = (home_key_t){HK_CANCEL,   1, 0, 0};
     hk[B[8]]  = (home_key_t){HK_TEMPO,    1, 0, 0};    /* 1/2x at Sam */
     hk[B[9]]  = (home_key_t){HK_TEMPO,    1, 0, 1};    /* 2x at Sam */
-    hk[B[10]] = (home_key_t){HK_AUTO,     1, 0, 0};    /* toggle Auto (last black key) */
+    hk[B[10]] = (home_key_t){HK_AUTO,     1, 0, 0};    /* toggle Cycle Seq (last black key) */
+    /* Default 16-cycle sequence: Cycle 4 fires W5 (BUILDUP 1c +30) at 100% chance */
+    for (i = 0; i < 16; i++) {
+        cyc_seq[i].macro = 0;
+        cyc_seq[i].chance = 100;
+    }
+    cyc_seq[3].macro = 5;                              /* Cycle 4 -> W5 (BUILDUP +30) */
 }
 static const uint16_t INST_COL[5] = {COL_TABLA, COL_TP1, COL_TP2, COL_SHRUTI, COL_TEXT};
 
@@ -144,8 +163,12 @@ static struct {
     uint8_t armed;                        /* which instruments a held PLAY starts: bit INST_* */
     uint8_t tihai_key;                    /* active tihai/mode key + 1 (0 = none) */
     uint32_t tihai_at;
-    int8_t edit_key;                      /* Home key editor: 0..26 when editing while stopped, -1 off */
-    uint8_t auto_len;                     /* remembered non-zero auto sequence length (default 4) */
+    int8_t edit_key;                      /* Home key editor: 0..26 when editing, -1 off */
+    uint8_t auto_len;                     /* remembered non-zero cycle sequence length (default 4) */
+    uint8_t cyc_sel;                      /* selected cycle (0..15) on PG_TAAL_AUTO */
+    uint8_t seq_stamped;                  /* SEQ held + white key stamped a macro (suppress page flip) */
+    uint32_t cyc_last;                    /* last cycle index processed by the cycle sequencer */
+    uint32_t auto_rng;                    /* PRNG for cycle chance & RANDOM macro */
     float tempo_mul;                      /* half or double tempo, waiting for the next sam (0 none) */
     uint32_t mul_cycle;
     uint32_t taps[8];                     /* REC: tap tempo */
@@ -164,7 +187,8 @@ static float space_mem[ENGINE_SPACE_FLOATS] PLAT_POOL;
 /* the session: (id, value) pairs (DESIGN.md Section 8), so any later Riyaz reads it */
 #define SESSION_MAGIC_V1 0x315A5952u       /* "RYZ1" (171 saved params, before P_EMPHASIS at 17) */
 #define SESSION_MAGIC_V2 0x325A5952u       /* "RYZ2" (172 saved params, before programmable home keys) */
-#define SESSION_MAGIC 0x345A5952u          /* "RYZ4" (aligned 8-byte pv_t + 27 programmable home keys) */
+#define SESSION_MAGIC_V4 0x345A5952u       /* "RYZ4" (aligned 8-byte pv_t + 27 home keys) */
+#define SESSION_MAGIC 0x355A5952u          /* "RYZ5" (pv_t + 27 home keys + 16 cycle seq steps) */
 typedef struct { uint16_t id, pad; float v; } pv_t;
 _Static_assert(sizeof(pv_t) == 8, "pv_t must be 8 bytes");
 typedef struct {
@@ -173,6 +197,7 @@ typedef struct {
     uint8_t armed, rsv;
     pv_t pv[P_COUNT];
     home_key_t hk[NKEYS];
+    cyc_step_t cyc[16];
 } session_t;
 static session_t ses;
 
@@ -192,7 +217,8 @@ static int session_save(void)
     ses.armed = ui.armed;
     pv_bytes = (uint32_t)(8 + (uint32_t)sizeof(pv_t) * (uint32_t)n);
     memcpy(((uint8_t *)&ses) + pv_bytes, hk, sizeof hk);
-    return plat_store_save(OBJ_SETTINGS, &ses, pv_bytes + (uint32_t)sizeof hk);
+    memcpy(((uint8_t *)&ses) + pv_bytes + sizeof hk, cyc_seq, sizeof cyc_seq);
+    return plat_store_save(OBJ_SETTINGS, &ses, pv_bytes + (uint32_t)sizeof hk + (uint32_t)sizeof cyc_seq);
 }
 
 static void session_load(void)
@@ -202,7 +228,7 @@ static void session_load(void)
     home_keys_defaults();
     ui.armed = 1u << INST_TABLA | 1u << INST_TP1 | 1u << INST_TP2;
     if (got >= 8 &&
-        (ses.magic == SESSION_MAGIC || ses.magic == SESSION_MAGIC_V2 ||
+        (ses.magic == SESSION_MAGIC || ses.magic == SESSION_MAGIC_V4 || ses.magic == SESSION_MAGIC_V2 ||
          (ses.magic == SESSION_MAGIC_V1 && ses.n == 171u)) &&
         8 + (int)sizeof(pv_t) * (int)ses.n <= got) {
         int v1 = ses.magic == SESSION_MAGIC_V1;
@@ -215,11 +241,18 @@ static void session_load(void)
                 params_set(id, ses.pv[i].v);
         }
         ui.armed = ses.armed;
-        if (ses.magic == SESSION_MAGIC && pv_bytes + (int)sizeof hk <= got) {
+        if ((ses.magic == SESSION_MAGIC || ses.magic == SESSION_MAGIC_V4) && pv_bytes + (int)sizeof hk <= got) {
             memcpy(hk, ((const uint8_t *)&ses) + pv_bytes, sizeof hk);
             for (i = 0; i < NKEYS; i++)
                 if (hk[i].act >= NHK_ACT)
                     hk[i].act = HK_NONE;
+        }
+        if (ses.magic == SESSION_MAGIC && pv_bytes + (int)sizeof hk + (int)sizeof cyc_seq <= got) {
+            memcpy(cyc_seq, ((const uint8_t *)&ses) + pv_bytes + sizeof hk, sizeof cyc_seq);
+            for (i = 0; i < 16; i++) {
+                if (cyc_seq[i].macro > 17u) cyc_seq[i].macro = 0;
+                if (cyc_seq[i].chance > 100u) cyc_seq[i].chance = 100;
+            }
         }
     }
     /* power-on: everything stopped (FR-1) */
@@ -232,6 +265,9 @@ void app_init(void)
     memset(&ui, 0, sizeof ui);               /* (a restart starts on Home: the simulator's reboot keeps RAM) */
     ui.edit_key = -1;
     ui.auto_len = 4;
+    ui.cyc_sel = 3;
+    ui.cyc_last = 0xFFFFFFFFu;
+    ui.auto_rng = 0x12345678u;
     session_load();
     if (pgeti(P_AUTO) > 0)
         ui.auto_len = (uint8_t)pgeti(P_AUTO);
@@ -386,7 +422,7 @@ static void page_button(int b)
         }
         break;
     case B_SEQ: go(ui.page == PG_TAAL ? PG_TAAL_AUTO : PG_TAAL); break;
-    case B_ARP: go(PG_TABLA); break;
+    case B_ARP: go(ui.page == PG_TABLA ? PG_TABLA_FEEL : PG_TABLA); break;
     default: break;
     }
 }
@@ -452,9 +488,6 @@ static void sel_press(void)
 {
     if (ui.page == PG_HOME && ui.edit_key >= 0) {
         ui.edit_key = -1;
-    } else if (ui.page == PG_SHRUTI && ui.set == 0) {          /* SEL opens or closes the outlined reed */
-        int id = P_SH_OPEN0 + ui.reed;
-        params_set(id, (float)!pgeti(id));
     } else if (PAGES[ui.page].k[1][0] >= 0) {
         ui.set ^= 1u;
     }
@@ -468,12 +501,15 @@ static void algo_turn(int32_t e)
         ui.string = (uint8_t)clamp((int32_t)ui.string + e, 0, ns - 1);
     } else if (ui.page == PG_SHRUTI) {
         ui.reed = (uint8_t)clamp((int32_t)ui.reed + e, 0, 24);
-    } else if (ui.page == PG_HOME) {
+    } else if (ui.page == PG_HOME || ui.page == PG_TABLA || ui.page == PG_TABLA_FEEL) {
         params_turn(P_INTENSITY, e, 0);
     } else if (ui.page == PG_TAAL) {
         int nv = TAALS[pgeti(P_TAAL) % NTAALS].nvar;
         params_set(P_VAR, (float)clamp(pgeti(P_VAR) + e, 0, nv - 1));
         seq_post(SQ_VAR, (int16_t)pgeti(P_VAR));
+    } else if (ui.page == PG_TAAL_AUTO) {
+        int lim = pgeti(P_AUTO) > 0 ? pgeti(P_AUTO) - 1 : 15;
+        ui.cyc_sel = (uint8_t)clamp((int32_t)ui.cyc_sel + e, 0, lim);
     }
     ui.redraw = 1;
 }
@@ -729,10 +765,10 @@ static void tap_tempo(void)
     }
 }
 
-static void key_down(uint32_t k)
+static void key_down(uint32_t k, uint32_t btn)
 {
-    /* TABLA page (ARP): all 27 keys always play tabla bols & phrases */
-    if (ui.page == PG_TABLA) {
+    /* TABLA pages (ARP): all 27 keys always play tabla bols & phrases */
+    if (ui.page == PG_TABLA || ui.page == PG_TABLA_FEEL) {
         audition(k);
         return;
     }
@@ -763,14 +799,35 @@ static void key_down(uint32_t k)
         ui.redraw = 1;
         return;
     }
-    if (ui.sq.playing) {
-        live_key(k);
-        return;
+    /* CYCLE sequencer page (SEQ twice): white key picks cycle; SEQ + white key stamps that white key's macro */
+    if (ui.page == PG_TAAL_AUTO) {
+        int w = white_index(k);
+        if (w >= 0) {
+            if (btn >> B_SEQ & 1u) {
+                cyc_seq[ui.cyc_sel].macro = (uint8_t)(w + 1);
+                ui.seq_stamped = 1;
+                {
+                    char t[20] = "W";
+                    text_cat_u32(t, (uint32_t)(w + 1));
+                    text_cat(t, " ");
+                    text_cat(t, HK_NAME[hk[WK[w]].act % NHK_ACT]);
+                    app_say("CYCLE MACRO", t);
+                }
+            } else {
+                ui.cyc_sel = (uint8_t)w;
+            }
+            ui.redraw = 1;
+            return;
+        }
     }
-    /* HOME while stopped: pressing any key selects it for editing its live action */
-    if (ui.page == PG_HOME) {
+    /* HOME + key while playing, or any key on HOME while stopped: edit that key's macro */
+    if (ui.page == PG_HOME && (!ui.sq.playing || (btn >> B_HOME & 1u))) {
         ui.edit_key = (int8_t)k;
         ui.redraw = 1;
+        return;
+    }
+    if (ui.sq.playing) {
+        live_key(k);
         return;
     }
     audition(k);
@@ -785,9 +842,9 @@ static void input(void)
     keys = touch_keys();
     for (k = 0; k < NKEYS; k++)
         if ((keys >> k & 1u) && !(ui.keys >> k & 1u))
-            key_down(k);
-    /* Home key editor: active only while holding a key on Home with the tabla stopped */
-    if (ui.page == PG_HOME && !ui.sq.playing) {
+            key_down(k, btn);
+    /* Home key editor: active while holding a key on Home (stopped, or holding HOME while playing) */
+    if (ui.page == PG_HOME && (!ui.sq.playing || (btn >> B_HOME & 1u))) {
         if (ui.edit_key >= 0 && !(keys >> (uint32_t)ui.edit_key & 1u)) {
             ui.edit_key = -1;
             for (k = 0; k < NKEYS; k++)
@@ -807,7 +864,15 @@ static void input(void)
         if (!(btn & bit) || (ui.btn & bit))
             continue;
         switch (k) {
-        case B_HOME: case B_ENV: case B_LFO: case B_EDIT: case B_FX: case B_GLO: case B_SEQ: case B_ARP:
+        case B_SEQ:
+            if (ui.page == PG_TAAL_AUTO) {
+                ui.seq_stamped = 0;            /* act on release so SEQ + white key can stamp a macro */
+            } else {
+                page_button((int)k);
+                ui.seq_stamped = 1;            /* ignore release of the press that just entered CYCLE */
+            }
+            break;
+        case B_HOME: case B_ENV: case B_LFO: case B_EDIT: case B_FX: case B_GLO: case B_ARP:
             page_button((int)k);
             break;
         case B_PLAY:
@@ -823,6 +888,11 @@ static void input(void)
             break;
         default: break;
         }
+    }
+    if (ui.page == PG_TAAL_AUTO && !(btn >> B_SEQ & 1u) && (ui.btn >> B_SEQ & 1u)) {
+        if (!ui.seq_stamped)
+            page_button(B_SEQ);
+        ui.seq_stamped = 0;
     }
     /* PLAY: a press acts on release; held 600 ms, everything */
     if (btn >> B_PLAY & 1u) {
@@ -851,12 +921,22 @@ static void input(void)
         else if (k == EN_PRESET)
             preset_turn(e);
         else if (k >= EN_K1) {
-            if (ui.page == PG_HOME && !ui.sq.playing && ui.edit_key >= 0) {
-                hk_turn(&hk[ui.edit_key], (int)(k - EN_K1), e);
+            int kn = (int)(k - EN_K1);
+            if (ui.page == PG_HOME && ui.edit_key >= 0) {
+                hk_turn(&hk[ui.edit_key], kn, e);
+            } else if (ui.page == PG_TAAL_AUTO && kn == 1) {
+                cyc_seq[ui.cyc_sel].macro = (uint8_t)clamp((int32_t)cyc_seq[ui.cyc_sel].macro + e, 0, 17);
+            } else if (ui.page == PG_TAAL_AUTO && kn == 2) {
+                cyc_seq[ui.cyc_sel].chance = (uint8_t)clamp((int32_t)cyc_seq[ui.cyc_sel].chance + e * 5, 0, 100);
             } else {
-                int id = knob_param((int)(k - EN_K1));
-                if (id >= 0)
+                int id = knob_param(kn);
+                if (id == P_TAAL) {
+                    preset_turn(e);
+                } else if (id == P_VAR) {
+                    algo_turn(e);
+                } else if (id >= 0) {
                     params_turn(id, e, fine);
+                }
                 if (id == P_TP1_NSTR || id == P_TP2_NSTR)
                     ui.string = (uint8_t)clamp(ui.string, 0, pgeti(id) - 1);
                 if (id == P_TP_LINK && pgeti(P_TP_LINK))
@@ -888,9 +968,15 @@ static void input(void)
             for (k = 0; k < 25u; k++)
                 if (pgeti(P_SH_OPEN0 + (int)k))
                     lk |= 1u << k;
-        } else if (ui.page == PG_HOME && !ui.sq.playing && ui.edit_key >= 0) {
+        } else if (ui.page == PG_TAAL_AUTO) {
+            int len = pgeti(P_AUTO);
+            for (k = 0; k < 16u; k++)
+                if ((len <= 0 || (int)k < len) && cyc_seq[k].macro > 0)
+                    lk |= 1u << WK[k];
+            lk |= 1u << WK[ui.cyc_sel & 15u];
+        } else if (ui.page == PG_HOME && ui.edit_key >= 0) {
             lk |= 1u << (uint32_t)ui.edit_key;
-        } else if (ui.page == PG_TABLA) {
+        } else if (ui.page == PG_TABLA || ui.page == PG_TABLA_FEEL) {
             lk = 0;
         } else if (ui.sq.playing) {
             if (ui.tihai_key > 0 && ui.tihai_key <= NKEYS)
@@ -965,6 +1051,17 @@ static void chips(int32_t xr)            /* one per instrument: filled when play
     }
 }
 
+static void page_dots_for(int *idx, int *cnt)
+{
+    *idx = 0;
+    *cnt = 0;
+    if (ui.page >= PG_TP_STRINGS && ui.page <= PG_TP_SPACE) { *idx = ui.page - PG_TP_STRINGS; *cnt = 4; }
+    else if (ui.page == PG_SHRUTI || ui.page == PG_SHRUTI_TONE) { *idx = ui.page - PG_SHRUTI; *cnt = 2; }
+    else if (ui.page == PG_GLOBAL || ui.page == PG_GLOBAL_MIDI) { *idx = ui.page - PG_GLOBAL; *cnt = 2; }
+    else if (ui.page == PG_TAAL || ui.page == PG_TAAL_AUTO) { *idx = ui.page == PG_TAAL_AUTO; *cnt = 2; }
+    else if (ui.page == PG_TABLA || ui.page == PG_TABLA_FEEL) { *idx = ui.page == PG_TABLA_FEEL; *cnt = 2; }
+}
+
 static void header(const char *title, uint16_t col, const char *right)
 {
     uint32_t now = plat_ms();
@@ -972,7 +1069,14 @@ static void header(const char *title, uint16_t col, const char *right)
         int32_t x = cv_text(8, 4, &FONT_B, ui.msg[0], COL_TEXT);
         cv_text(x + 8, 4, &FONT_B, ui.msg[1], col == COL_TEXT ? COL_TABLA : col);
     } else {
-        txt(8, 4, &FONT_B, title, col);
+        int pi, pc, i;
+        int32_t tx = cv_text(8, 4, &FONT_B, title, col);
+        page_dots_for(&pi, &pc);
+        if (pc > 1) {
+            uint16_t dc = col == COL_TEXT ? COL_TABLA : col;
+            for (i = 0; i < pc; i++)
+                cv_rect(tx + 7 + i * 7, 10, 4, 4, i == pi ? dc : RGB(68, 68, 76));
+        }
         if (right)
             txt_r(232, 6, &FONT_XS, right, COL_LABEL);
     }
@@ -984,7 +1088,7 @@ static void strip_and_footer(uint16_t col)
 {
     int k;
     const page_t *p = &PAGES[ui.page];
-    if (ui.page == PG_HOME && !ui.sq.playing && ui.edit_key >= 0) {
+    if (ui.page == PG_HOME && ui.edit_key >= 0) {
         const home_key_t *h = &hk[ui.edit_key];
         for (k = 0; k < 4; k++) {
             int32_t x = k * 60 + 5, bar = 0;
@@ -1036,6 +1140,36 @@ static void strip_and_footer(uint16_t col)
         txt(8, 225 - BAND, &FONT_XS, "Release key when done", COL_LABEL);
         return;
     }
+    if (ui.page == PG_TAAL_AUTO) {
+        int len = pgeti(P_AUTO);
+        const cyc_step_t *cs = &cyc_seq[ui.cyc_sel & 15u];
+        for (k = 0; k < 3; k++) {
+            int32_t x = k * 60 + 5, bar = 0;
+            const char *lab = k == 0 ? "LENGTH" : k == 1 ? "MACRO" : "CHANCE";
+            char val[16] = "";
+            if (k == 0) {
+                if (len <= 0) text_cat(val, "OFF");
+                else text_cat_u32(val, (uint32_t)len);
+                bar = (int32_t)(50 * len / 16);
+            } else if (k == 1) {
+                if (cs->macro == 0) text_cat(val, "OFF");
+                else if (cs->macro == 17) text_cat(val, "RND");
+                else { text_cat(val, "W"); text_cat_u32(val, cs->macro); }
+                bar = (int32_t)(50 * cs->macro / 17);
+            } else {
+                text_cat_u32(val, cs->chance);
+                text_cat(val, "%");
+                bar = (int32_t)(50 * cs->chance / 100);
+            }
+            txt(x, 182 - BAND, &FONT_XS, lab, COL_LABEL);
+            txt(x, 195 - BAND, &FONT_B, val, COL_TEXT);
+            cv_rect(x, 214 - BAND, 50, 3, COL_RULE);
+            cv_rect(x, 214 - BAND, bar, 3, COL_TABLA);
+        }
+        cv_rect(0, 222 - BAND, 240, 18, COL_FOOT);
+        txt(8, 225 - BAND, &FONT_XS, p->hint, COL_LABEL);
+        return;
+    }
     for (k = 0; k < 4; k++) {
         int id = knob_param(k);
         int32_t x = k * 60 + 5;
@@ -1046,11 +1180,28 @@ static void strip_and_footer(uint16_t col)
             static const char *const HOME_LABEL[4] = {"TABLA", "TANP 1", "TANP 2", "SHRUTI"};
             txt(x, 182 - BAND, &FONT_XS, ui.page == PG_HOME ? HOME_LABEL[k] : PARAMS[id].label, COL_LABEL);
         }
-        params_text(id, t);
+        if (id == P_TAAL) {
+            const taal_t *ta = &TAALS[pgeti(P_TAAL) % NTAALS];
+            t[0] = 0;
+            text_cat(t, ta->name);
+            t[6] = 0;
+        } else if (id == P_VAR) {
+            const taal_t *ta = &TAALS[pgeti(P_TAAL) % NTAALS];
+            t[0] = 0;
+            text_cat(t, ta->vars[pgeti(P_VAR) % ta->nvar].name);
+            t[6] = 0;
+        } else {
+            params_text(id, t);
+        }
         txt(x, 195 - BAND, &FONT_B, t, COL_TEXT);
         cv_rect(x, 214 - BAND, 50, 3, COL_RULE);
-        cv_rect(x, 214 - BAND, (int32_t)(50.0f * (live[id] - PARAMS[id].min) / (PARAMS[id].max - PARAMS[id].min)), 3,
-                col);
+        {
+            float hi = id == P_TAAL ? (float)(NTAALS - 1)
+                     : id == P_VAR ? (float)(TAALS[pgeti(P_TAAL) % NTAALS].nvar > 1 ? TAALS[pgeti(P_TAAL) % NTAALS].nvar - 1 : 1)
+                     : PARAMS[id].max;
+            float frac = (hi > PARAMS[id].min) ? (live[id] - PARAMS[id].min) / (hi - PARAMS[id].min) : 0.0f;
+            cv_rect(x, 214 - BAND, (int32_t)(50.0f * fm_clampf(frac, 0.0f, 1.0f)), 3, col);
+        }
     }
     cv_rect(0, 222 - BAND, 240, 18, COL_FOOT);
     txt(8, 225 - BAND, &FONT_XS, p->hint, COL_LABEL);
@@ -1101,8 +1252,8 @@ static void pic_home(void)
     const int32_t cx = 120, cy = 103, r = 54, rl = 69;
     char s[24];
     float pulse = engine_drum(0) > engine_drum(1) ? engine_drum(0) : engine_drum(1);
-    /* Home key editor while stopped: clean full panel with no chakra peeking behind it */
-    if (!q->playing && ui.edit_key >= 0) {
+    /* Home key editor: clean full panel with no chakra peeking behind it (stopped, or holding HOME while playing) */
+    if (ui.edit_key >= 0) {
         static const char *const NOTE[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
         const home_key_t *h = &hk[ui.edit_key];
         int w = white_index((uint32_t)ui.edit_key), b = black_index((uint32_t)ui.edit_key);
@@ -1251,13 +1402,64 @@ static void pic_home(void)
     }
     if (engine_bank() != 2)               /* no recordings yet: say so, quietly */
         txt_c(cx, cy + 28, &FONT_XS, engine_bank() ? "STAND-IN TABLA" : "NO TABLA SOUNDS", RGB(107, 107, 115));
-    /* the drums' meters */
-    txt(8, 148, &FONT_XS, "BAYAN", COL_LABEL);
-    cv_rect(8, 164, 40, 5, COL_RULE);
-    cv_rect(8, 164, (int32_t)(40.0f * engine_drum(1)), 5, COL_TABLA);
-    txt_r(232, 148, &FONT_XS, "DAYAN", COL_LABEL);
-    cv_rect(192, 164, 40, 5, COL_RULE);
-    cv_rect(192, 164, (int32_t)(40.0f * engine_drum(0)), 5, COL_TABLA);
+    /* bottom-left: TEMPO (symmetrical with INTENSITY top-left); bottom-right: CYCLE SEQ status */
+    {
+        static const char *const LNAME[3] = {"VILAMBIT", "MADHYA", "DRUT"};
+        int ly = pgeti(P_LAYA_LOCK) ? (pgeti(P_LAYA_LOCK) - 1) : seq_laya_for(t, pget(P_TEMPO), -1);
+        int clen = pgeti(P_AUTO);
+        txt(8, 127, &FONT_XS, "TEMPO", COL_LABEL);
+        params_text(P_TEMPO, s);
+        txt(8, 140, &FONT_M, s, COL_TEXT);
+        txt(8, 165, &FONT_XS, LNAME[ly % 3], COL_SOFT);
+        txt_r(232, 127, &FONT_XS, "CYCLE", COL_LABEL);
+        if (clen > 0) {
+            int cur_c = q->playing ? (int)(q->cycle % (uint32_t)clen) + 1 : 1;
+            s[0] = 0;
+            text_cat_u32(s, (uint32_t)cur_c);
+            text_cat(s, "/");
+            text_cat_u32(s, (uint32_t)clen);
+            txt_r(232, 140, &FONT_M, s, COL_TABLA);
+            txt_r(232, 165, &FONT_XS, "AUTO ON", COL_SOFT);
+        } else {
+            txt_r(232, 140, &FONT_M, "OFF", COL_LABEL);
+        }
+    }
+}
+
+/* TABLA FEEL page (ARP twice): groove humanisation, emphasis contour, and Bayan/Dayan stereo width */
+static void pic_tabla_feel(void)
+{
+    int w = (int)(pget(P_TABLA_WIDTH) * 70.0f);
+    int emp = pgeti(P_EMPHASIS);
+    char t[20] = "";
+    /* stereo stage: Bayan left, Dayan right */
+    txt(10, 32, &FONT_XS, "STEREO STAGE", COL_LABEL);
+    cv_rect(10, 50, 220, 44, COL_CELL);
+    box(10, 50, 220, 44, COL_RULE);
+    cv_rect(120, 54, 1, 36, COL_RULE);
+    disc(120 - w, 72, 12, COL_TABLA);
+    txt_c(120 - w, 66, &FONT_XS, "B", COL_BG);
+    disc(120 + w, 72, 9, RGB(245, 196, 106));
+    txt_c(120 + w, 66, &FONT_XS, "D", COL_BG);
+    txt(14, 80, &FONT_XS, "L", COL_LABEL);
+    txt_r(226, 80, &FONT_XS, "R", COL_LABEL);
+    /* accent contour bars: Sam, Tali, Beat, Khali */
+    txt(10, 102, &FONT_XS, "ACCENT CONTOUR", COL_LABEL);
+    {
+        static const char *const BN[4] = {"SAM", "TALI", "BEAT", "KHALI"};
+        static const int BASE[4] = {40, 32, 24, 18};
+        int i;
+        for (i = 0; i < 4; i++) {
+            int32_t bx = 10 + i * 56;
+            int h = 24 + ((BASE[i] - 24) * emp) / 60;
+            if (h < 8) h = 8;
+            if (h > 42) h = 42;
+            cv_rect(bx, 160 - h, 48, h, i == 0 ? COL_TABLA : i == 3 ? COL_CELL : RGB(105, 80, 38));
+            box(bx, 160 - h, 48, h, i == 0 ? COL_TABLA : COL_RULE);
+            txt_c(bx + 24, 162, &FONT_XS, BN[i], COL_LABEL);
+        }
+    }
+    (void)t;
 }
 
 /* the dedicated TABLA pad screen (ARP): all 27 keys play tabla bols & phrases */
@@ -1603,72 +1805,109 @@ static void pic_space(void)
     txt(10, 155, &FONT_XS, "DECAY OF THE ROOM", COL_LABEL);
 }
 
-/* Auto Sequence page (SEQ twice): configure sequence length and last-cycle intensity lift / modification */
+/* short 3-char badge for a Home white-key macro (shown inside the 16-cycle grid) */
+static void hk_short(const home_key_t *h, char *out)
+{
+    out[0] = 0;
+    switch (h->act) {
+    case HK_TIHAI:   text_cat(out, "T"); text_cat_u32(out, h->dur ? h->dur : 1u); break;
+    case HK_BEDAM:   text_cat(out, "B"); text_cat_u32(out, h->dur ? h->dur : 1u); break;
+    case HK_BUILDUP: text_cat_s32(out, clamp((int32_t)h->param, -100, 100)); break;
+    case HK_LAGGI:   text_cat(out, "LG"); break;
+    case HK_RELA:    text_cat(out, "RL"); break;
+    case HK_SILENCE: text_cat(out, "SIL"); break;
+    case HK_SAM_ONLY:text_cat(out, "SAM"); break;
+    case HK_FILL:    text_cat(out, "FIL"); break;
+    case HK_THEKA:   text_cat(out, "THK"); break;
+    case HK_PRAKAR:  text_cat(out, "P"); text_cat_u32(out, h->param ? (uint32_t)h->param : 2u); break;
+    default:         text_cat(out, "-"); break;
+    }
+}
+
+/* Cycle Sequencer page (SEQ twice): 16-cycle grid, white keys pick cycle, K2 or SEQ+white key assigns macro */
 static void pic_taal_auto(void)
 {
-    int n = pgeti(P_AUTO), i;
-    char t[32] = "", a[16], l[16], o[16], vs[16], rs[16];
-    params_text(P_AUTO_ACT, a);
-    params_text(P_AUTO_LIFT, l);
-    params_text(P_AUTO_ORDER, o);
-    params_text(P_AUTO_VAR, vs);
-    params_text(P_AUTO_REST, rs);
-    if (n <= 0) {
-        txt(10, 34, &FONT_B, "SEQUENCE: OFF", COL_LABEL);
-        txt(10, 56, &FONT_XS, "Turn K1 (AUTO) to set length (1-16)", COL_SOFT);
+    int len = pgeti(P_AUTO), i;
+    int sel = ui.cyc_sel & 15;
+    int cur = (ui.sq.playing && len > 0) ? (int)(ui.sq.cycle % (uint32_t)len) : -1;
+    const cyc_step_t *cs = &cyc_seq[sel];
+    char t[32] = "";
+    if (len <= 0) {
+        txt(10, 30, &FONT_B, "CYCLE SEQ: OFF", COL_LABEL);
     } else {
-        int cols = n <= 8 ? n : 8;
-        int cw = (220 - (cols - 1) * 4) / cols;
-        int cur = ui.sq.playing ? (int)(ui.sq.auto_pos % (uint32_t)n) : -1;
         text_cat(t, "EVERY ");
-        text_cat_u32(t, (uint32_t)n);
-        text_cat(t, n == 1 ? " CYCLE" : " CYCLES");
-        txt(10, 32, &FONT_B, t, COL_TEXT);
-        if (ui.sq.playing) {
-            char p[12] = "";
+        text_cat_u32(t, (uint32_t)len);
+        text_cat(t, len == 1 ? " CYCLE" : " CYCLES");
+        txt(10, 30, &FONT_B, t, COL_TEXT);
+        if (cur >= 0) {
+            char p[12] = "CYC ";
             text_cat_u32(p, (uint32_t)(cur + 1));
             text_cat(p, "/");
-            text_cat_u32(p, (uint32_t)n);
-            txt_r(230, 34, &FONT_XS, p, COL_TABLA);
-        }
-        for (i = 0; i < n; i++) {
-            int row = i / 8, col = i % 8;
-            int32_t bx = 10 + col * (cw + 4);
-            int32_t by = 54 + row * 24;
-            int last = (i == n - 1), active = (i == cur);
-            uint16_t fill = active ? COL_TABLA : last ? RGB(64, 44, 16) : COL_CELL;
-            uint16_t bord = last ? COL_TABLA : active ? COL_TEXT : COL_RULE;
-            char num[6] = "";
-            cv_rect(bx, by, cw, 20, fill);
-            box(bx, by, cw, 20, bord);
-            text_cat_u32(num, (uint32_t)(i + 1));
-            txt_c(bx + cw / 2, by + 3, &FONT_XS, num, active ? COL_BG : last ? COL_TABLA : COL_SOFT);
+            text_cat_u32(p, (uint32_t)len);
+            txt_r(230, 32, &FONT_XS, p, COL_TABLA);
         }
     }
-    /* rule summary rows */
+    /* 16 cycle boxes (2 rows of 8) */
+    for (i = 0; i < 16; i++) {
+        int r = i / 8, c = i % 8;
+        int32_t bx = 10 + c * 28, by = 52 + r * 36;
+        int in_len = (len <= 0 || i < len);
+        int has_m = cyc_seq[i].macro > 0;
+        int is_sel = (i == sel), is_cur = (i == cur);
+        uint16_t fill = !in_len ? COL_BG : has_m ? COL_TABLA : COL_CELL;
+        uint16_t bord = is_sel ? COL_TEXT : !in_len ? RGB(30, 30, 34) : has_m ? COL_TABLA : COL_RULE;
+        char num[4] = "", tag[8] = "";
+        cv_rect(bx, by, 25, 32, fill);
+        box(bx, by, 25, 32, bord);
+        if (is_sel) box(bx - 1, by - 1, 27, 34, COL_TEXT);
+        text_cat_u32(num, (uint32_t)(i + 1));
+        txt_c(bx + 12, by + 2, &FONT_T, num, has_m && in_len ? COL_BG : in_len ? COL_LABEL : RGB(52, 52, 58));
+        if (has_m && in_len) {
+            if (cyc_seq[i].macro == 17) text_cat(tag, "RND");
+            else hk_short(&hk[WK[(cyc_seq[i].macro - 1) & 15]], tag);
+            txt_c(bx + 12, by + 16, &FONT_T, tag, COL_BG);
+        }
+        if (is_cur)
+            cv_rect(bx + 2, by + 28, 21, 3, has_m ? COL_BG : COL_TABLA);
+    }
+    /* detail bar for selected cycle */
+    cv_rect(10, 129, 220, 41, COL_FOOT);
+    box(10, 129, 220, 41, COL_RULE);
+    t[0] = 0;
+    text_cat(t, "CYCLE ");
+    text_cat_u32(t, (uint32_t)(sel + 1));
+    if (len > 0) {
+        text_cat(t, " OF ");
+        text_cat_u32(t, (uint32_t)len);
+    }
+    txt(16, 133, &FONT_XS, t, COL_LABEL);
     {
-        int32_t y0 = (n > 8) ? 108 : 96;
-        cv_rect(10, y0, 220, 18, COL_FOOT);
-        txt(16, y0 + 2, &FONT_XS, "LAST CYCLE", COL_SOFT);
-        t[0] = 0;
-        text_cat(t, a);
-        text_cat(t, "  ");
-        text_cat(t, l);
-        txt_r(224, y0 + 2, &FONT_XS, t, COL_TABLA);
-
-        cv_rect(10, y0 + 21, 220, 18, COL_FOOT);
-        txt(16, y0 + 23, &FONT_XS, "ORDER", COL_SOFT);
-        txt_r(224, y0 + 23, &FONT_XS, o, COL_TEXT);
-
-        cv_rect(10, y0 + 42, 220, 18, COL_FOOT);
-        txt(16, y0 + 44, &FONT_XS, "VAR SW / REST", COL_SOFT);
-        t[0] = 0;
-        text_cat(t, vs);
-        text_cat(t, "%  /  ");
-        text_cat(t, rs);
-        text_cat(t, "b");
-        txt_r(224, y0 + 44, &FONT_XS, t, COL_TEXT);
+        char ch[16] = "CHANCE ";
+        text_cat_u32(ch, cs->chance);
+        text_cat(ch, "%");
+        txt_r(224, 133, &FONT_XS, ch, cs->macro ? COL_TABLA : COL_LABEL);
     }
+    t[0] = 0;
+    if (cs->macro == 0) {
+        text_cat(t, "NORMAL THEKA");
+    } else if (cs->macro == 17) {
+        text_cat(t, "RANDOM WHITE-KEY MACRO");
+    } else {
+        const home_key_t *h = &hk[WK[(cs->macro - 1) & 15]];
+        text_cat(t, "W");
+        text_cat_u32(t, cs->macro);
+        text_cat(t, ": ");
+        text_cat(t, HK_NAME[h->act % NHK_ACT]);
+        if (h->act == HK_BUILDUP) {
+            text_cat(t, " ");
+            text_cat_s32(t, clamp((int32_t)h->param, -100, 100));
+        } else if (h->act == HK_TIHAI || h->act == HK_BEDAM || h->act == HK_LAGGI || h->act == HK_RELA) {
+            text_cat(t, " ");
+            text_cat_u32(t, h->dur ? h->dur : 1u);
+            text_cat(t, "c");
+        }
+    }
+    txt(16, 149, &FONT_B, t, cs->macro ? COL_TEXT : COL_SOFT);
 }
 
 static void draw_page(void)
@@ -1686,6 +1925,7 @@ static void draw_page(void)
     case PG_TAAL: pic_taal(); break;
     case PG_TABLA: pic_tabla(); break;
     case PG_TAAL_AUTO: pic_taal_auto(); break;
+    case PG_TABLA_FEEL: pic_tabla_feel(); break;
     default: break;
     }
 }
@@ -1705,15 +1945,12 @@ static void draw(void)
     /* the top band: header and the upper page */
     cv_begin(240, BAND, COL_BG);
     if (ui.page == PG_HOME) {
-        char r[24], n[8];
+        char n[8];
         const taal_t *t = &TAALS[(ui.sq.playing ? ui.sq.taal : pgeti(P_TAAL)) % NTAALS];
-        params_text(P_TEMPO, r);
         params_text(P_SA, n);
-        text_cat(r, "  ");
-        text_cat(r, n);
         header(t->name, COL_TABLA, 0);
         if (plat_ms() >= ui.msg_until) {
-            txt_r(232 - 50, 6, &FONT_XS, r, COL_TEXT);
+            txt_r(232 - 50, 6, &FONT_XS, n, COL_TEXT);
             chips(232);
         }
     } else if (ui.page == PG_TAAL || ui.page == PG_TAAL_AUTO) {
@@ -1725,7 +1962,7 @@ static void draw(void)
             params_text(P_SA, n);
             text_cat(r, n);
         }
-        header(ui.page == PG_TAAL_AUTO ? "AUTO SEQ" : "TAAL", COL_TABLA, r);
+        header(ui.page == PG_TAAL_AUTO ? "CYCLE" : "TAAL", COL_TABLA, r);
     } else {
         header(title, col, right[0] ? right : 0);
     }
@@ -1755,12 +1992,28 @@ static void follow_seq(uint32_t now)
     seq_state(&ui.sq);
     if (pgeti(P_TABLA_ON) != ui.sq.playing)
         live[P_TABLA_ON] = (float)ui.sq.playing;
-    if (ui.sq.playing)
+    if (ui.sq.playing && !(ui.btn >> B_HOME & 1u))
         ui.edit_key = -1;
     if (ui.tihai_key && now - ui.tihai_at > 300u && ui.sq.tihai_left < 0 && ui.sq.phrase != 2 && ui.sq.mode == SQM_NONE)
         ui.tihai_key = 0;
-    if (!ui.sq.playing)
+    if (!ui.sq.playing) {
         ui.tihai_key = 0;
+        ui.cyc_last = 0xFFFFFFFFu;
+    }
+    /* 16-cycle macro sequencer: on each new cycle, trigger the assigned white-key macro if enabled */
+    if (ui.sq.playing && pgeti(P_AUTO) > 0 && ui.sq.cycle != ui.cyc_last) {
+        int len = pgeti(P_AUTO);
+        int pos = (int)(ui.sq.cycle % (uint32_t)len);
+        const cyc_step_t *cs = &cyc_seq[pos & 15];
+        ui.cyc_last = ui.sq.cycle;
+        if (cs->macro > 0 && !ui.tihai_key && ui.sq.phrase == 0 && ui.sq.mode == SQM_NONE) {
+            ui.auto_rng = ui.auto_rng * 1664525u + 1013904223u;
+            if (cs->chance >= 100u || ((ui.auto_rng >> 16) % 100u) < cs->chance) {
+                int w = cs->macro == 17 ? (int)((ui.auto_rng >> 24) & 15u) : (int)(cs->macro - 1);
+                live_key(WK[w & 15]);
+            }
+        }
+    }
     if (ui.tempo_mul > 0.0f && ui.sq.cycle != ui.mul_cycle) {
         params_set(P_TEMPO, pget(P_TEMPO) * ui.tempo_mul);
         ui.tempo_mul = 0.0f;

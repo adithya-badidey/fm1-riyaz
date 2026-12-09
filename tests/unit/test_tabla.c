@@ -98,7 +98,7 @@ static void test_bank(void)
 static void test_tuning(void)
 {
     static float out[44100];
-    tb_params_t p = {138.591f, 0.0f, 1.0f, 0.0f, 150.0f};
+    tb_params_t p = {138.591f, 0.0f, 1.0f, 0.0f, 150.0f, 0.0f, 0.36f};
     int na = bol("NA");
     uint32_t at = 0;
     take_t t;
@@ -120,7 +120,7 @@ static void test_tuning(void)
 static void test_choke(void)
 {
     static float a[22050], b[22050];
-    tb_params_t p = {138.591f, 0.0f, 1.0f, 0.0f, 150.0f};
+    tb_params_t p = {138.591f, 0.0f, 1.0f, 0.0f, 150.0f, 0.0f, 0.36f};
     int na = bol("NA"), two[2] = {bol("NA"), bol("TE")};
     uint32_t at1 = 0, at2[2] = {0, 4410};
     double ra, rb;
@@ -135,7 +135,7 @@ static void test_choke(void)
 static void test_meend(void)
 {
     static float ge[44100], ghe[44100];
-    tb_params_t p = {138.591f, 0.0f, 1.0f, 0.0f, 150.0f};
+    tb_params_t p = {138.591f, 0.0f, 1.0f, 0.0f, 150.0f, 0.0f, 0.36f};
     int b1 = bol("GE"), b2 = bol("GHE");
     uint32_t at = 0;
     double f1, f2;
@@ -150,7 +150,7 @@ static void test_meend(void)
 static void test_takes(void)
 {
     static tabla_t t;
-    tb_params_t p = {138.591f, 0.0f, 1.0f, 0.0f, 150.0f};
+    tb_params_t p = {138.591f, 0.0f, 1.0f, 0.0f, 150.0f, 0.0f, 0.36f};
     float l[256], r[256];
     const uint8_t *d1 = 0, *d2 = 0;
     int i;
@@ -174,7 +174,7 @@ static void test_flood(void)
     static float out[44100];
     static int b[200];
     static uint32_t at[200];
-    tb_params_t p = {138.591f, 0.0f, 1.0f, 0.1f, 150.0f};
+    tb_params_t p = {138.591f, 0.0f, 1.0f, 0.1f, 150.0f, 0.0f, 0.36f};
     int i, nan = 0;
     float pk = 0;
     for (i = 0; i < 200; i++) {

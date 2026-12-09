@@ -288,7 +288,8 @@ static void on_sam(uint32_t am, const seq_in_t *in)
         S.mode = SQM_NONE;
         arm_post_rest(am);
     }
-    S.laya = (uint8_t)seq_laya_for(S.t, in->tempo, am == 0 ? -1 : S.laya);
+    S.laya = in->laya_lock >= 1 && in->laya_lock <= 3 ? (uint8_t)(in->laya_lock - 1)
+                                                      : (uint8_t)seq_laya_for(S.t, in->tempo, am == 0 ? -1 : S.laya);
     M = S.t->matras;
     S.prev_cyc_start = S.cyc_start;
     S.cyc_start = am;
@@ -305,81 +306,18 @@ static void on_sam(uint32_t am, const seq_in_t *in)
                 S.fo[i] = S.fo[i + 1u];
                 S.fo[i + 1u] = x;
             }
-    /* customizable auto sequence: every N cycles, apply intensity lift + modification on the last cycle */
-    if (in->auto_cycles > 0) {
-        uint32_t n = (uint32_t)in->auto_cycles;
-        S.auto_count = am ? (S.auto_count + 1u) % n : 0u;
-        if (S.auto_count == n - 1u && !S.ph && !S.bu_on && S.mode == SQM_NONE) {
-            static const uint8_t MIX_SEQ[4] = {1, 2, 5, 3};   /* BUILDUP, MUKHDA, LAGGI, TIHAI */
-            const variation_t *v = &S.t->vars[S.vi];
-            int act = in->auto_act & 7, lift = in->auto_lift;
-            if (act == 0) {
-                if (in->auto_order == 0)
-                    act = MIX_SEQ[S.auto_step % 4u];
-                else
-                    act = 1 + (int)(rng_u32(&S.rng) % 6u);
-            } else if (in->auto_order == 1 && rng_uni(&S.rng) < 0.4f) {
-                act = 1 + (int)(rng_u32(&S.rng) % 6u);
-            }
-            if (lift != 0) {
-                S.bu_on = 1;
-                S.bu_delta = (int8_t)(lift < -100 ? -100 : lift > 100 ? 100 : lift);
-                S.bu_s0 = am;
-                S.bu_ts = S.next_sam;
-            }
-            if (act == 1) {                           /* BUILDUP */
-                S.mode = SQM_BUILDUP;
-                S.mode_start = am;
-                S.mode_end = S.next_sam;
-                S.bu_on = 1;
-                S.bu_delta = (int8_t)(lift ? (lift < -100 ? -100 : lift > 100 ? 100 : lift) : 30);
-                S.bu_s0 = am;
-                S.bu_ts = S.next_sam;
-            } else if (act == 2 && v->nfill && v->fills[0].matras - 1u <= M) {   /* MUKHDA */
-                uint32_t fi = in->auto_order ? (rng_u32(&S.rng) % v->nfill) : (S.auto_step % v->nfill);
-                S.ph = &v->fills[fi];
-                S.ph_start = S.next_sam - (S.ph->matras - 1u);
-                S.ph_kind = 1;
-                if (S.bu_on) S.bu_ts = S.ph_start > am ? S.ph_start : S.next_sam;
-            } else if (act == 3 && v->ntihai) {       /* TIHAI */
-                uint32_t ti = in->auto_order ? (rng_u32(&S.rng) % v->ntihai) : (S.auto_step % v->ntihai);
-                if (v->tihais[ti].matras - 1u <= M) {
-                    S.ph = &v->tihais[ti];
-                    S.ph_start = S.next_sam - (S.ph->matras - 1u);
-                    S.ph_kind = 2;
-                    if (S.bu_on) S.bu_ts = S.ph_start > am ? S.ph_start : S.next_sam;
-                }
-            } else if (act == 4) {                    /* BEDAM */
-                uint32_t len = M >= 7u ? 7u : 4u;
-                S.mode = SQM_BEDAM;
-                S.mode_end = S.next_sam;
-                S.mode_start = S.next_sam - (len - 1u);
-                if (S.bu_on) S.bu_ts = S.mode_start > am ? S.mode_start : S.next_sam;
-            } else if (act == 5) {                    /* LAGGI */
-                S.mode = SQM_LAGGI;
-                S.mode_start = am;
-                S.mode_end = S.next_sam;
-            } else if (act == 6) {                    /* RELA */
-                S.mode = SQM_RELA;
-                S.mode_start = am;
-                S.mode_end = S.next_sam;
-            } else if (act == 7 && S.t->nvar > 1) {   /* PRAKAR */
-                uint32_t nv = in->auto_order ? ((S.vi + 1u + rng_u32(&S.rng) % (S.t->nvar - 1u)) % S.t->nvar)
-                                             : ((S.vi + 1u) % S.t->nvar);
-                S.pend_var = (int8_t)nv;
-            }
-            if (act != 7 && in->auto_var > 0.0f && S.t->nvar > 1 &&
-                (in->auto_var >= 0.99f || rng_uni(&S.rng) < in->auto_var)) {
-                uint32_t nv = in->auto_order ? ((S.vi + 1u + rng_u32(&S.rng) % (S.t->nvar - 1u)) % S.t->nvar)
-                                             : ((S.vi + 1u) % S.t->nvar);
-                S.pend_var = (int8_t)nv;
-            }
-            if (in->auto_rest > 0)
-                S.post_rest = (uint8_t)(in->auto_rest > 16 ? 16 : in->auto_rest);
-            S.auto_step++;
-        }
-    } else {
+    /* legacy unit-test auto mode (the live app drives the 16-cycle macro sequencer from app.c) */
+    if (in->auto_cycles > 0 && am && !S.ph && !S.bu_on && S.mode == SQM_NONE && ++S.auto_count >= (uint32_t)in->auto_cycles) {
+        const variation_t *v = &S.t->vars[S.vi];
         S.auto_count = 0;
+        if (S.t->nvar > 1 && rng_uni(&S.rng) < 0.4f) {
+            uint32_t nv = (S.vi + 1u + rng_u32(&S.rng) % (S.t->nvar - 1u)) % S.t->nvar;
+            S.pend_var = (int8_t)nv;
+        } else if (v->nfill && v->fills[0].matras - 1u <= M) {
+            S.ph = &v->fills[rng_u32(&S.rng) % v->nfill];
+            S.ph_start = S.next_sam - (S.ph->matras - 1u);
+            S.ph_kind = 1;
+        }
     }
 }
 
@@ -854,7 +792,6 @@ void seq_state(seq_state_t *s)
         s->mode = SQM_NONE;
         s->mode_left = -1;
     }
-    s->auto_pos = (uint8_t)S.auto_count;
     for (i = 0; i < 32u; i++)
         s->strokes[i] = S.counts[i];
 }
