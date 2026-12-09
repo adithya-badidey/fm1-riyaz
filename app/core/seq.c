@@ -288,22 +288,28 @@ static void make_matra(uint32_t am, const seq_in_t *in)
             off += S.ph->div[k];
         div = S.ph->div[j];
         if (on_last) {                         /* the final bol on sam: one decisive landing stroke */
+            int lift = 8 + (ph_int > 50 ? (ph_int - 50) * 12 / 50 : 0);   /* +2 dB, up to +5 at 100 */
             for (k = 0; k < div; k++) {
                 const slot_t *sl = &S.ph->slots[off + k];
+                int v = sl->vel + lift;
                 if (sl->bol >= 2)
-                    stroke(am, k, div, sl->bol, sl->vel, in, sam_here, 0);
+                    stroke(am, k, div, sl->bol, (uint8_t)(v > 250 ? 250 : v), in, sam_here, 0);
             }
             S.ph = 0;
             S.bu_on = 0;
         } else if (div == 1u && S.ph->slots[off].bol < 2) {
-            /* a tihai's gap matra ('-'): breath at moderate intensity, driving pickup roll at high intensity */
+            /* a gap ('-'): the breath that makes a tihai a tihai. Silent, or at high intensity a ghost roll well
+             * under the phrase (-7 dB) so the groove's density holds while the landings still stand out */
             if (ph_int > 75 && FILLERS[bol_dha].in4[0]) {
-                for (k = 0; k < 4u; k++)
-                    stroke(am, k, 4, FILLERS[bol_dha].in4[k], ACCENT_NONE - 3, in, sam_here, 0);
-            } else if (ph_int > 55 && FILLERS[bol_dha].in2[0]) {
-                stroke(am, 0, 2, FILLERS[bol_dha].in2[0], ACCENT_NONE - 3, in, sam_here, 0);
-                stroke(am, 1, 2, FILLERS[bol_dha].in2[1], ACCENT_NONE - 4, in, sam_here, 0);
+                stroke(am, 1, 4, FILLERS[bol_dha].in4[1], ACCENT_NONE - 28, in, sam_here, 0);
+                stroke(am, 2, 4, FILLERS[bol_dha].in4[2], ACCENT_NONE - 28, in, sam_here, 0);
+                stroke(am, 3, 4, FILLERS[bol_dha].in4[3], ACCENT_NONE - 24, in, sam_here, 0);
             }
+        } else if (div == 1u && S.ph->slots[off].bol >= 2 && S.ph_kind == 2) {
+            /* a tihai phrase's landing bol (Dha, Dhi, Tin): one stroke, +1 dB over its written shape so even the first
+             * repeat stands over the theka's loudest beat, held under 4.5 dB so the three still grow into sam */
+            int v = S.ph->slots[off].vel + 4;
+            stroke(am, 0, 1, S.ph->slots[off].bol, (uint8_t)(v > ACCENT_NONE + 18 ? ACCENT_NONE + 18 : v), in, sam_here, 0);
         } else if (div == 1u && S.ph->slots[off].bol >= 2) {
             uint8_t b0 = S.ph->slots[off].bol, v0 = S.ph->slots[off].vel;
             uint8_t vsub = v0 > 4u ? (uint8_t)(v0 - 4u) : v0;

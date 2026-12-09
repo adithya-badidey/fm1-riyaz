@@ -353,7 +353,9 @@ static void test_emphasis(void)
     }
 }
 
-/* Tihai stroke density & velocity must always be >= the current playing intensity across 25..100 and vilambit */
+/* A tihai is never weaker than the theka it interrupts, at any intensity (25..100) or laya: its phrases are at least as
+ * busy as the theka, its three landings stand clearly above the theka's loudness, and its strokes overall are no
+ * softer. Its gaps (the rests that make it a tihai) may be silent or a ghost roll, so the raw count may dip a little */
 static void test_tihai_intensity(void)
 {
     static const int INTENS[] = {25, 50, 60, 75, 90, 100};
@@ -363,31 +365,45 @@ static void test_tihai_intensity(void)
         float bpm = TEMPOS[k];
         int dial = k < 6 ? INTENS[k] : 50;
         seq_in_t in = in_default(bpm, dial);
-        int i, th_n = 0, ti_n = 0;
-        double th_v = 0, ti_v = 0;
+        int i, th_n = 0, ti_n = 0, th_max = 0, land[3] = {0, 0, 0}, nl = 0, ti_loud = 0;
+        double th_v = 0;
         in.emphasis = 1.0f;
         start(0, 0);
         run(&in, 16 * spm(bpm));             /* cycle 0: pure theka */
-        run(&in, 3 * spm(bpm));              /* matra 19: trigger tihai for sam at 32 (starts at matra 22, 10 matras) */
+        run(&in, 3 * spm(bpm));              /* matra 19: the tihai for the sam at 32 (it starts at matra 22) */
         seq_post(SQ_TIHAI_IN, 1);
         run(&in, 16 * spm(bpm));
         for (i = 0; i < nev; i++) {
             double m = ev[i].s / spm(bpm);
-            if (m >= -0.01 && m < 15.99) {
+            if (m >= 0.99 && m < 15.99) {        /* the theka, sam left out */
                 th_n++;
                 th_v += ev[i].vel;
-            } else if (m >= 21.99 && m < 31.99) {
+                if (ev[i].vel > th_max) th_max = ev[i].vel;
+            } else if (m >= 21.99 && m < 32.01) {
+                double f = m - floor(m + 0.5);
                 ti_n++;
-                ti_v += ev[i].vel;
+                /* Teentaal's tihai: Ti/Ra Ki/Ta Dha - x3; the phrase landings are the Dhas at matras 24, 28 and sam */
+                if (fabs(f) < 0.02 && ev[i].bol == bol_id("DHA") && nl < 3 && (fabs(m - 24) < 0.1 || fabs(m - 28) < 0.1
+                                                                                  || fabs(m - 32) < 0.1))
+                    land[nl++] = ev[i].vel;
+                if (ev[i].vel >= th_v / (th_n ? th_n : 1))
+                    ti_loud++;
             }
         }
         {
-            double th_rate = th_n / 16.0, ti_rate = ti_n / 10.0;
-            double th_avg = th_v / (th_n ? th_n : 1), ti_avg = ti_v / (ti_n ? ti_n : 1);
-            CHECK(ti_rate + 1e-6 >= th_rate,
-                  "bpm %.0f intens %d: tihai %.2f str/matra >= theka %.2f str/matra", bpm, dial, ti_rate, th_rate);
-            CHECK(ti_avg + 0.5 >= th_avg,
-                  "bpm %.0f intens %d: tihai mean vel %.1f >= theka mean vel %.1f", bpm, dial, ti_avg, th_avg);
+            double th_rate = th_n / 15.0, ti_rate = (ti_n - nl) / 10.0;
+            double th_avg = th_v / (th_n ? th_n : 1);
+            CHECK(nl == 3, "bpm %.0f intens %d: three landings heard (%d)", bpm, dial, nl);
+            CHECK(ti_rate + 1e-6 >= 0.75 * th_rate, "bpm %.0f intens %d: tihai %.2f str/matra vs theka %.2f",
+                  bpm, dial, ti_rate, th_rate);
+            for (i = 0; i < nl; i++)
+                CHECK(land[i] >= th_max, "bpm %.0f intens %d: landing %d at vel %d, the theka's loudest %d", bpm, dial,
+                      i + 1, land[i], th_max);
+            CHECK(ti_loud * 2 >= ti_n, "bpm %.0f intens %d: %d of %d tihai strokes at or over the theka's mean %.1f",
+                  bpm, dial, ti_loud, ti_n, th_avg);
+            if (dial == 100 || dial == 50)
+                printf("  tihai at %d (%.0f): theka %.2f str/matra mean %.0f max %d | tihai %.2f str/matra, landings %d %d %d\n",
+                       dial, bpm, th_rate, th_avg, th_max, ti_rate, land[0], land[1], land[2]);
         }
     }
 }
