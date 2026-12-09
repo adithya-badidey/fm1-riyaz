@@ -100,25 +100,25 @@ static void home_keys_defaults(void)
         hk[W[i]].dur = (uint8_t)(i + 1);
     }
     /* White keys 9..16: authentic accompanist devices (buildup without tihai, laggi, rela, bedam, silence, sam-only) */
-    hk[W[8]]  = (home_key_t){HK_BUILDUP,  2, 0, 100};
-    hk[W[9]]  = (home_key_t){HK_LAGGI,    2, 0, 0};
-    hk[W[10]] = (home_key_t){HK_RELA,     1, 0, 0};
-    hk[W[11]] = (home_key_t){HK_BEDAM,    1, 0, 0};
-    hk[W[12]] = (home_key_t){HK_SILENCE,  4, 0, 0};
-    hk[W[13]] = (home_key_t){HK_SILENCE,  8, 0, 0};
-    hk[W[14]] = (home_key_t){HK_SAM_ONLY, 1, 0, 0};
+    hk[W[8]]  = (home_key_t){HK_BUILDUP,  1, 0, 100};  /* 1-cycle intensity ramp (no tihai) */
+    hk[W[9]]  = (home_key_t){HK_BUILDUP,  2, 0, 100};  /* 2-cycle intensity ramp (no tihai) */
+    hk[W[10]] = (home_key_t){HK_LAGGI,    2, 0, 0};    /* 2-cycle driving laggi */
+    hk[W[11]] = (home_key_t){HK_RELA,     1, 0, 0};    /* 1-cycle flowing TiRaKiTa rela */
+    hk[W[12]] = (home_key_t){HK_BEDAM,    1, 0, 0};    /* breathless Bedam Tihai into Sam */
+    hk[W[13]] = (home_key_t){HK_SILENCE,  4, 0, 0};    /* 4-beat dropout (dam) */
+    hk[W[14]] = (home_key_t){HK_SAM_ONLY, 1, 0, 0};    /* 1-cycle Sam + Khali anchor */
     hk[W[15]] = (home_key_t){HK_TIHAI,    1, 4, 0};    /* Tihai landing on Sam + 4 beats silence after */
     /* Black keys 1..5: Theka & Prakars 2..5 */
     hk[B[0]] = (home_key_t){HK_THEKA, 1, 0, 0};
     for (i = 1; i < 5; i++)
         hk[B[i]] = (home_key_t){HK_PRAKAR, 1, 0, (uint8_t)(i + 1)};
-    /* Black keys 6..11: Mukhda fill, Auto, Half/Double tempo, Cancel, 4-cycle Buildup */
-    hk[B[5]]  = (home_key_t){HK_FILL,    1, 0, 0};
-    hk[B[6]]  = (home_key_t){HK_AUTO,    1, 0, 0};
-    hk[B[7]]  = (home_key_t){HK_TEMPO,   1, 0, 0};     /* 1/2x at Sam */
-    hk[B[8]]  = (home_key_t){HK_TEMPO,   1, 0, 1};     /* 2x at Sam */
-    hk[B[9]]  = (home_key_t){HK_CANCEL,  1, 0, 0};
-    hk[B[10]] = (home_key_t){HK_BUILDUP, 4, 0, 100};
+    /* Black keys 6..11: Mukhda fill, Auto, Half/Double tempo, Cancel, 8-beat Silence */
+    hk[B[5]]  = (home_key_t){HK_FILL,     1, 0, 0};
+    hk[B[6]]  = (home_key_t){HK_AUTO,     1, 0, 0};
+    hk[B[7]]  = (home_key_t){HK_TEMPO,    1, 0, 0};    /* 1/2x at Sam */
+    hk[B[8]]  = (home_key_t){HK_TEMPO,    1, 0, 1};    /* 2x at Sam */
+    hk[B[9]]  = (home_key_t){HK_CANCEL,   1, 0, 0};
+    hk[B[10]] = (home_key_t){HK_SILENCE,  8, 0, 0};    /* 8-beat dropout (half-cycle dam) */
 }
 static const uint16_t INST_COL[5] = {COL_TABLA, COL_TP1, COL_TP2, COL_SHRUTI, COL_TEXT};
 

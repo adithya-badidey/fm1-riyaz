@@ -98,7 +98,7 @@ Every one of the **27 keys** on `HOME` is an editable performance pad. **Hold an
 | **TEMPO** | Halve (`1/2x`, Thah) or double (`2x`, Dugun) the tempo cleanly on the next Sam. |
 | **AUTO / CANCEL** | Toggle automatic fills/variations, or cancel any queued phrase, build-up, silence or tempo shift. |
 
-By default: **White keys 1–8** trigger `TIHAI` (`1..8` cycles), **White keys 9–16** trigger `BUILDUP` (2 cyc), `LAGGI` (2 cyc), `RELA` (1 cyc), `BEDAM` (1 cyc), `SILENCE` (4 beats), `SILENCE` (8 beats), `SAM ONLY` (1 cyc), and `TIHAI + 4b REST`; **Black keys 1–11** trigger `THEKA`, `PRAKAR 2..5`, `MUKHDA`, `AUTO`, `1/2x`, `2x`, `CANCEL`, and `BUILDUP` (4 cyc).
+By default: **White keys 1–8** trigger `TIHAI` (`1..8` cycles), **White keys 9–16** trigger `BUILDUP` (1 cyc), `BUILDUP` (2 cyc), `LAGGI` (2 cyc), `RELA` (1 cyc), `BEDAM` (1 cyc), `SILENCE` (4 beats), `SAM ONLY` (1 cyc), and `TIHAI + 4b REST`; **Black keys 1–11** trigger `THEKA`, `PRAKAR 2..5`, `MUKHDA`, `AUTO`, `1/2x`, `2x`, `CANCEL`, and `SILENCE` (8 beats).
 
 ### The dedicated Tabla pad screen (`ARP`)
 
