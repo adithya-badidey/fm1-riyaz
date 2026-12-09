@@ -701,7 +701,7 @@ static void disc(int32_t cx, int32_t cy, int32_t r, uint16_t c)
         cv_rect(cx - w, cy + y, 2 * w + 1, 1, c);
     }
 }
-static void ring(int32_t cx, int32_t cy, int32_t r, uint16_t c)
+static void draw_ring(int32_t cx, int32_t cy, int32_t r, uint16_t c)
 {
     int32_t i;
     for (i = 0; i < 8 * r; i++) {
@@ -835,9 +835,9 @@ static void pic_home(void)
     }
     /* the chakra: a dot per matra, sam at the top; the strokes in each matra as small dots inside */
     if (pulse > 0.05f && q->playing)
-        ring(cx, cy, 40, dim(COL_TABLA, 0.25f + 0.6f * pulse));
+        draw_ring(cx, cy, 40, dim(COL_TABLA, 0.25f + 0.6f * pulse));
     else
-        ring(cx, cy, 40, q->playing ? dim(COL_TABLA, 0.3f) : RGB(42, 42, 48));
+        draw_ring(cx, cy, 40, q->playing ? dim(COL_TABLA, 0.3f) : RGB(42, 42, 48));
     for (i = 0; i < N; i++) {
         float a = (-90.0f + (float)i * 360.0f / (float)N) * 0.0174533f;
         int32_t x = cx + (int32_t)(fm_cosf(a) * (float)r), y = cy + (int32_t)(fm_sinf(a) * (float)r);
@@ -858,7 +858,7 @@ static void pic_home(void)
         else if (i < cur && q->playing)
             disc(x, y, rad, c);
         else
-            ring(x, y, rad, c);
+            draw_ring(x, y, rad, c);
         for (k = 0; k < ns && k < 4; k++) {   /* this matra's strokes, inside the ring */
             float off = (ns == 1 ? 0.0f : ((float)k - (float)(ns - 1) * 0.5f) * 5.0f) * 0.0174533f;
             int32_t sx = cx + (int32_t)(fm_cosf(a + off) * 45.0f), sy = cy + (int32_t)(fm_sinf(a + off) * 45.0f);
@@ -912,12 +912,12 @@ static void pic_home(void)
         cv_rect(28, 30, 184, 142, COL_CELL);
         box(28, 30, 184, 142, COL_TABLA);
         disc(78, 72, 31, RGB(20, 20, 22));
-        ring(78, 72, 31, b->bayan >= 0 ? COL_TABLA : COL_LABEL);
+        draw_ring(78, 72, 31, b->bayan >= 0 ? COL_TABLA : COL_LABEL);
         disc(78, 72, 14, RGB(44, 44, 50));
         disc(162, 72, 25, RGB(20, 20, 22));
-        ring(162, 72, 25, b->dayan >= 0 ? COL_TABLA : COL_LABEL);
+        draw_ring(162, 72, 25, b->dayan >= 0 ? COL_TABLA : COL_LABEL);
         if (b->dayan >= 0)
-            ring(162, 72, 23, RGB(245, 196, 106));
+            draw_ring(162, 72, 23, RGB(245, 196, 106));
         disc(162, 72, 10, RGB(44, 44, 50));
         txt_c(78, 110, &FONT_XS, b->bayan >= 0 ? STROKE_NAME[b->bayan] : "-", COL_TABLA);
         txt_c(162, 110, &FONT_XS, b->dayan >= 0 ? STROKE_NAME[b->dayan] : "-", COL_TABLA);
