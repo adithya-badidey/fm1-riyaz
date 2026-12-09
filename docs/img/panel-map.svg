@@ -1,48 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" font-family="'Barlow Semi Condensed', 'Helvetica Neue', Arial, sans-serif">
-  <!-- M-VAVE FM-1 Chassis (exact coordinates from base/web/fm1panel.js) -->
-  <rect x="4" y="4" width="992" height="648" rx="44" fill="#3a3d42" stroke="#222428" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" font-family="'Barlow Semi Condensed', 'Helvetica Neue', Arial, sans-serif">
+  <!-- Outer frame + M-VAVE FM-1 rounded chassis with crisp outline -->
+  <rect width="1000" height="680" rx="18" fill="#16161a"/>
+  <rect x="10" y="10" width="980" height="660" rx="36" fill="#1e1e24" stroke="#3e3e4a" stroke-width="1.8"/>
   <g>
-    <circle cx="105" cy="92" r="29" fill="#26282c"/>
-    <circle cx="105" cy="92" r="24" fill="#1f2124" stroke="#52565c" stroke-width="2.2"/>
-    <line x1="105" y1="73" x2="105" y2="83" stroke="#f0f0f2" stroke-width="3" stroke-linecap="round"/>
-    <text x="105" y="57" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f0f2" letter-spacing="0.04em">MASTER</text>
-    <text x="105" y="135" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b4b6be">Volume</text>
+    <circle cx="105" cy="94" r="29" fill="#141418" stroke="#2f2f38" stroke-width="1"/>
+    <circle cx="105" cy="94" r="24" fill="#2a2a32" stroke="#8a8a96" stroke-width="2"/>
+    <line x1="105" y1="75" x2="105" y2="85" stroke="#ececec" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="105" y="59" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ececec" letter-spacing="0.04em">MASTER</text>
+    <text x="105" y="137" text-anchor="middle" font-size="11" font-weight="600" fill="#a6a6ad">Volume</text>
   </g>
   <g>
-    <circle cx="215" cy="92" r="29" fill="#26282c"/>
-    <circle cx="215" cy="92" r="24" fill="#1f2124" stroke="#e8a030" stroke-width="2.2"/>
-    <line x1="215" y1="73" x2="215" y2="83" stroke="#f0f0f2" stroke-width="3" stroke-linecap="round"/>
-    <text x="215" y="57" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f0f2" letter-spacing="0.04em">SELECT</text>
-    <text x="215" y="135" text-anchor="middle" font-size="11.5" font-weight="600" fill="#e8a030">Tempo (10-360)</text>
+    <circle cx="215" cy="94" r="29" fill="#141418" stroke="#2f2f38" stroke-width="1"/>
+    <circle cx="215" cy="94" r="24" fill="#2a2a32" stroke="#e8a030" stroke-width="2"/>
+    <line x1="215" y1="75" x2="215" y2="85" stroke="#ececec" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="215" y="59" text-anchor="middle" font-size="13.5" font-weight="700" fill="#e8a030" letter-spacing="0.04em">SELECT</text>
+    <text x="215" y="137" text-anchor="middle" font-size="11" font-weight="600" fill="#d6d6dc">Tempo (10-360)</text>
   </g>
   <g>
-    <circle cx="105" cy="198" r="29" fill="#26282c"/>
-    <circle cx="105" cy="198" r="24" fill="#1f2124" stroke="#e8a030" stroke-width="2.2"/>
-    <line x1="105" y1="179" x2="105" y2="189" stroke="#f0f0f2" stroke-width="3" stroke-linecap="round"/>
-    <text x="105" y="163" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f0f2" letter-spacing="0.04em">PRESETS</text>
-    <text x="105" y="241" text-anchor="middle" font-size="11.5" font-weight="600" fill="#e8a030">Taal (on SEQ)</text>
+    <circle cx="105" cy="200" r="29" fill="#141418" stroke="#2f2f38" stroke-width="1"/>
+    <circle cx="105" cy="200" r="24" fill="#2a2a32" stroke="#e8a030" stroke-width="2"/>
+    <line x1="105" y1="181" x2="105" y2="191" stroke="#ececec" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="105" y="165" text-anchor="middle" font-size="13.5" font-weight="700" fill="#e8a030" letter-spacing="0.04em">PRESETS</text>
+    <text x="105" y="243" text-anchor="middle" font-size="11" font-weight="600" fill="#d6d6dc">Taal (on SEQ)</text>
   </g>
   <g>
-    <circle cx="215" cy="198" r="29" fill="#26282c"/>
-    <circle cx="215" cy="198" r="24" fill="#1f2124" stroke="#3cc7b4" stroke-width="2.2"/>
-    <line x1="215" y1="179" x2="215" y2="189" stroke="#f0f0f2" stroke-width="3" stroke-linecap="round"/>
-    <text x="215" y="163" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f0f2" letter-spacing="0.04em">ALGORITHM</text>
-    <text x="215" y="241" text-anchor="middle" font-size="11.5" font-weight="600" fill="#3cc7b4">Intens / Var / Str</text>
+    <circle cx="215" cy="200" r="29" fill="#141418" stroke="#2f2f38" stroke-width="1"/>
+    <circle cx="215" cy="200" r="24" fill="#2a2a32" stroke="#3cc7b4" stroke-width="2"/>
+    <line x1="215" y1="181" x2="215" y2="191" stroke="#ececec" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="215" y="165" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3cc7b4" letter-spacing="0.04em">ALGORITHM</text>
+    <text x="215" y="243" text-anchor="middle" font-size="11" font-weight="600" fill="#d6d6dc">Intens / Var / Str</text>
   </g>
-  <rect x="58" y="256" width="210" height="62" rx="14" fill="#26282c"/>
+  <rect x="58" y="258" width="210" height="60" rx="12" fill="#141418" stroke="#34343f" stroke-width="1.2"/>
   <g>
-    <rect x="72" y="264" width="82" height="46" rx="9" fill="#2e3135" stroke="#4a4d52" stroke-width="1.5"/>
-    <text x="113" y="284" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f0f2">OCT-</text>
+    <rect x="72" y="266" width="82" height="44" rx="8" fill="#26262e" stroke="#7a7a88" stroke-width="1.4"/>
+    <text x="113" y="285" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ececec">OCT-</text>
     <text x="113" y="301" text-anchor="middle" font-size="10.5" font-weight="600" fill="#e8a030">Sa -1</text>
   </g>
   <g>
-    <rect x="170" y="264" width="82" height="46" rx="9" fill="#2e3135" stroke="#4a4d52" stroke-width="1.5"/>
-    <text x="211" y="284" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f0f2">OCT+</text>
+    <rect x="170" y="266" width="82" height="44" rx="8" fill="#26262e" stroke="#7a7a88" stroke-width="1.4"/>
+    <text x="211" y="285" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ececec">OCT+</text>
     <text x="211" y="301" text-anchor="middle" font-size="10.5" font-weight="600" fill="#e8a030">Sa +1</text>
   </g>
-  <g transform="translate(300, 44)">
-    <rect x="0" y="0" width="236" height="236" rx="26" fill="#111214" stroke="#222428" stroke-width="2"/>
-    <rect x="14" y="14" width="208" height="208" rx="8" fill="#0b0b0d" stroke="#2a2a30" stroke-width="1"/>
+  <g transform="translate(300, 46)">
+    <rect x="0" y="0" width="236" height="236" rx="22" fill="#0e0e12" stroke="#4a4a58" stroke-width="2"/>
+    <rect x="14" y="14" width="208" height="208" rx="6" fill="#0b0b0d" stroke="#2c2c34" stroke-width="1"/>
     <text x="24" y="34" fill="#e8a030" font-size="13" font-weight="700">TEENTAAL</text>
     <text x="160" y="34" fill="#ececec" font-size="11" font-weight="600" text-anchor="end">160 C#</text>
     <rect x="167" y="25" width="8" height="8" fill="#e8a030"/>
@@ -54,7 +55,7 @@
     <text x="24" y="75" fill="#ececec" font-size="17" font-weight="700">50</text>
     <rect x="24" y="81" width="36" height="4" fill="#2a2a30"/>
     <rect x="24" y="81" width="18" height="4" fill="#e8a030"/>
-    <circle cx="118" cy="111" r="44" fill="none" stroke="#e8a030" stroke-opacity="0.45" stroke-width="1.5"/>
+    <circle cx="118" cy="111" r="44" fill="none" stroke="#e8a030" stroke-opacity="0.5" stroke-width="1.6"/>
     <circle cx="118" cy="67" r="4.5" fill="#e8a030"/>
     <text x="118" y="57" fill="#e8a030" font-size="10" font-weight="700" text-anchor="middle">X</text>
     <text x="172" y="115" fill="#ececec" font-size="10" text-anchor="middle">2</text>
@@ -74,245 +75,248 @@
     <text x="22" y="216" fill="#8a8a92" font-size="8.8">ALGO intensity, SELECT/REC tempo</text>
   </g>
   <g>
-    <circle cx="610" cy="92" r="27" fill="#26282c"/>
-    <circle cx="610" cy="92" r="22" fill="#1f2124" stroke="#52565c" stroke-width="2.2"/>
-    <line x1="610" y1="75" x2="610" y2="85" stroke="#f0f0f2" stroke-width="3" stroke-linecap="round"/>
-    <text x="610" y="59" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f0f2" letter-spacing="0.04em">KNOB1</text>
-    <text x="610" y="133" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b4b6be">Tabla / P1</text>
+    <circle cx="610" cy="94" r="27" fill="#141418" stroke="#2f2f38" stroke-width="1"/>
+    <circle cx="610" cy="94" r="22" fill="#2a2a32" stroke="#9a9aa6" stroke-width="2"/>
+    <line x1="610" y1="77" x2="610" y2="87" stroke="#ececec" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="610" y="61" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ececec" letter-spacing="0.04em">KNOB1</text>
+    <text x="610" y="135" text-anchor="middle" font-size="11" font-weight="600" fill="#a6a6ad">Tabla / P1</text>
   </g>
   <g>
-    <circle cx="714" cy="92" r="27" fill="#26282c"/>
-    <circle cx="714" cy="92" r="22" fill="#1f2124" stroke="#52565c" stroke-width="2.2"/>
-    <line x1="714" y1="75" x2="714" y2="85" stroke="#f0f0f2" stroke-width="3" stroke-linecap="round"/>
-    <text x="714" y="59" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f0f2" letter-spacing="0.04em">KNOB2</text>
-    <text x="714" y="133" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b4b6be">Tanp 1 / P2</text>
+    <circle cx="714" cy="94" r="27" fill="#141418" stroke="#2f2f38" stroke-width="1"/>
+    <circle cx="714" cy="94" r="22" fill="#2a2a32" stroke="#9a9aa6" stroke-width="2"/>
+    <line x1="714" y1="77" x2="714" y2="87" stroke="#ececec" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="714" y="61" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ececec" letter-spacing="0.04em">KNOB2</text>
+    <text x="714" y="135" text-anchor="middle" font-size="11" font-weight="600" fill="#a6a6ad">Tanp 1 / P2</text>
   </g>
   <g>
-    <circle cx="818" cy="92" r="27" fill="#26282c"/>
-    <circle cx="818" cy="92" r="22" fill="#1f2124" stroke="#52565c" stroke-width="2.2"/>
-    <line x1="818" y1="75" x2="818" y2="85" stroke="#f0f0f2" stroke-width="3" stroke-linecap="round"/>
-    <text x="818" y="59" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f0f2" letter-spacing="0.04em">KNOB3</text>
-    <text x="818" y="133" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b4b6be">Tanp 2 / P3</text>
+    <circle cx="818" cy="94" r="27" fill="#141418" stroke="#2f2f38" stroke-width="1"/>
+    <circle cx="818" cy="94" r="22" fill="#2a2a32" stroke="#9a9aa6" stroke-width="2"/>
+    <line x1="818" y1="77" x2="818" y2="87" stroke="#ececec" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="818" y="61" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ececec" letter-spacing="0.04em">KNOB3</text>
+    <text x="818" y="135" text-anchor="middle" font-size="11" font-weight="600" fill="#a6a6ad">Tanp 2 / P3</text>
   </g>
   <g>
-    <circle cx="922" cy="92" r="27" fill="#26282c"/>
-    <circle cx="922" cy="92" r="22" fill="#1f2124" stroke="#52565c" stroke-width="2.2"/>
-    <line x1="922" y1="75" x2="922" y2="85" stroke="#f0f0f2" stroke-width="3" stroke-linecap="round"/>
-    <text x="922" y="59" text-anchor="middle" font-size="14" font-weight="700" fill="#f0f0f2" letter-spacing="0.04em">KNOB4</text>
-    <text x="922" y="133" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b4b6be">Shruti / P4</text>
+    <circle cx="922" cy="94" r="27" fill="#141418" stroke="#2f2f38" stroke-width="1"/>
+    <circle cx="922" cy="94" r="22" fill="#2a2a32" stroke="#9a9aa6" stroke-width="2"/>
+    <line x1="922" y1="77" x2="922" y2="87" stroke="#ececec" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="922" y="61" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ececec" letter-spacing="0.04em">KNOB4</text>
+    <text x="922" y="135" text-anchor="middle" font-size="11" font-weight="600" fill="#a6a6ad">Shruti / P4</text>
   </g>
-  <rect x="568" y="154" width="400" height="156" rx="18" fill="#26282c"/>
+  <rect x="568" y="156" width="400" height="156" rx="16" fill="#141418" stroke="#34343f" stroke-width="1.2"/>
   <g>
-    <rect x="582" y="166" width="54" height="58" rx="9" fill="#2e3135" stroke="#4a4d52" stroke-width="1.6"/>
-    <text x="609" y="191" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f0f2">FX</text>
-    <text x="609" y="212" text-anchor="middle" font-size="9.5" font-weight="600" fill="#b4b6be">Space</text>
-  </g>
-  <g>
-    <rect x="645" y="166" width="54" height="58" rx="9" fill="#2e3135" stroke="#4a4d52" stroke-width="1.6"/>
-    <text x="672" y="191" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f0f2">SEL</text>
-    <text x="672" y="212" text-anchor="middle" font-size="9.5" font-weight="600" fill="#b4b6be">2nd/Fine</text>
+    <rect x="582" y="168" width="54" height="58" rx="8" fill="#26262e" stroke="#7a7a88" stroke-width="1.5"/>
+    <text x="609" y="193" text-anchor="middle" font-size="13" font-weight="700" fill="#ececec">FX</text>
+    <text x="609" y="214" text-anchor="middle" font-size="9.5" font-weight="600" fill="#a6a6ad">Space</text>
   </g>
   <g>
-    <rect x="708" y="166" width="54" height="58" rx="9" fill="#2e3135" stroke="#3cc7b4" stroke-width="1.6"/>
-    <text x="735" y="191" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f0f2">ENV</text>
-    <text x="735" y="212" text-anchor="middle" font-size="9.5" font-weight="600" fill="#3cc7b4">Tanp 1</text>
+    <rect x="645" y="168" width="54" height="58" rx="8" fill="#26262e" stroke="#7a7a88" stroke-width="1.5"/>
+    <text x="672" y="193" text-anchor="middle" font-size="13" font-weight="700" fill="#ececec">SEL</text>
+    <text x="672" y="214" text-anchor="middle" font-size="9.5" font-weight="600" fill="#a6a6ad">2nd/Fine</text>
   </g>
   <g>
-    <rect x="771" y="166" width="54" height="58" rx="9" fill="#2e3135" stroke="#7b9cff" stroke-width="1.6"/>
-    <text x="798" y="191" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f0f2">LFO</text>
-    <text x="798" y="212" text-anchor="middle" font-size="9.5" font-weight="600" fill="#7b9cff">Tanp 2</text>
+    <rect x="708" y="168" width="54" height="58" rx="8" fill="#26262e" stroke="#3cc7b4" stroke-width="1.5"/>
+    <text x="735" y="193" text-anchor="middle" font-size="13" font-weight="700" fill="#3cc7b4">ENV</text>
+    <text x="735" y="214" text-anchor="middle" font-size="9.5" font-weight="600" fill="#3cc7b4">Tanp 1</text>
   </g>
   <g>
-    <rect x="834" y="166" width="54" height="58" rx="9" fill="#2e3135" stroke="#e77ab5" stroke-width="1.6"/>
-    <text x="861" y="191" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f0f2">EDIT</text>
-    <text x="861" y="212" text-anchor="middle" font-size="9.5" font-weight="600" fill="#e77ab5">Shruti</text>
+    <rect x="771" y="168" width="54" height="58" rx="8" fill="#26262e" stroke="#7b9cff" stroke-width="1.5"/>
+    <text x="798" y="193" text-anchor="middle" font-size="13" font-weight="700" fill="#7b9cff">LFO</text>
+    <text x="798" y="214" text-anchor="middle" font-size="9.5" font-weight="600" fill="#7b9cff">Tanp 2</text>
   </g>
   <g>
-    <rect x="897" y="166" width="54" height="58" rx="9" fill="#2e3135" stroke="#4a4d52" stroke-width="1.6"/>
-    <text x="924" y="191" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f0f2">GLO</text>
-    <text x="924" y="212" text-anchor="middle" font-size="9.5" font-weight="600" fill="#b4b6be">Sa/Tempo</text>
+    <rect x="834" y="168" width="54" height="58" rx="8" fill="#26262e" stroke="#e77ab5" stroke-width="1.5"/>
+    <text x="861" y="193" text-anchor="middle" font-size="13" font-weight="700" fill="#e77ab5">EDIT</text>
+    <text x="861" y="214" text-anchor="middle" font-size="9.5" font-weight="600" fill="#e77ab5">Shruti</text>
   </g>
   <g>
-    <rect x="582" y="238" width="54" height="58" rx="9" fill="#2e3135" stroke="#4a4d52" stroke-width="1.6"/>
-    <text x="609" y="263" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f0f2">HOME</text>
-    <text x="609" y="284" text-anchor="middle" font-size="9.5" font-weight="600" fill="#b4b6be">Chakra</text>
+    <rect x="897" y="168" width="54" height="58" rx="8" fill="#26262e" stroke="#7a7a88" stroke-width="1.5"/>
+    <text x="924" y="193" text-anchor="middle" font-size="13" font-weight="700" fill="#ececec">GLO</text>
+    <text x="924" y="214" text-anchor="middle" font-size="9.5" font-weight="600" fill="#a6a6ad">Sa/Tempo</text>
   </g>
   <g>
-    <rect x="645" y="238" width="54" height="58" rx="9" fill="#2e3135" stroke="#4a4d52" stroke-width="1.6"/>
-    <text x="672" y="263" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f0f2">SAVE</text>
-    <text x="672" y="284" text-anchor="middle" font-size="9.5" font-weight="600" fill="#b4b6be">Session</text>
+    <rect x="582" y="240" width="54" height="58" rx="8" fill="#26262e" stroke="#7a7a88" stroke-width="1.6"/>
+    <text x="609" y="265" text-anchor="middle" font-size="13" font-weight="700" fill="#ececec">HOME</text>
+    <text x="609" y="286" text-anchor="middle" font-size="9.5" font-weight="600" fill="#a6a6ad">Chakra</text>
   </g>
   <g>
-    <rect x="708" y="238" width="54" height="58" rx="9" fill="#2e3135" stroke="#4a4d52" stroke-width="1.6"/>
-    <text x="735" y="263" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f0f2">ARP</text>
-    <text x="735" y="284" text-anchor="middle" font-size="9.5" font-weight="600" fill="#b4b6be">Auto</text>
+    <rect x="645" y="240" width="54" height="58" rx="8" fill="#26262e" stroke="#7a7a88" stroke-width="1.6"/>
+    <text x="672" y="265" text-anchor="middle" font-size="13" font-weight="700" fill="#ececec">SAVE</text>
+    <text x="672" y="286" text-anchor="middle" font-size="9.5" font-weight="600" fill="#a6a6ad">Session</text>
   </g>
   <g>
-    <rect x="771" y="238" width="54" height="58" rx="9" fill="#2e3135" stroke="#e8a030" stroke-width="1.6"/>
-    <text x="798" y="263" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f0f2">SEQ</text>
-    <text x="798" y="284" text-anchor="middle" font-size="9.5" font-weight="600" fill="#e8a030">Taal</text>
+    <rect x="708" y="240" width="54" height="58" rx="8" fill="#26262e" stroke="#7a7a88" stroke-width="1.6"/>
+    <text x="735" y="265" text-anchor="middle" font-size="13" font-weight="700" fill="#ececec">ARP</text>
+    <text x="735" y="286" text-anchor="middle" font-size="9.5" font-weight="600" fill="#a6a6ad">Auto</text>
   </g>
   <g>
-    <rect x="834" y="238" width="54" height="58" rx="9" fill="#1f3724" stroke="#5bd16a" stroke-width="1.6"/>
-    <text x="861" y="263" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f0f2">PLAY</text>
-    <text x="861" y="284" text-anchor="middle" font-size="9.5" font-weight="600" fill="#5bd16a">Tap/Hold</text>
+    <rect x="771" y="240" width="54" height="58" rx="8" fill="#26262e" stroke="#e8a030" stroke-width="1.6"/>
+    <text x="798" y="265" text-anchor="middle" font-size="13" font-weight="700" fill="#e8a030">SEQ</text>
+    <text x="798" y="286" text-anchor="middle" font-size="9.5" font-weight="600" fill="#e8a030">Taal</text>
   </g>
   <g>
-    <rect x="897" y="238" width="54" height="58" rx="9" fill="#2e3135" stroke="#e8a030" stroke-width="1.6"/>
-    <text x="924" y="263" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f0f0f2">REC</text>
-    <text x="924" y="284" text-anchor="middle" font-size="9.5" font-weight="600" fill="#e8a030">Tap Tempo</text>
-  </g>
-  <rect x="36" y="338" width="928" height="272" rx="18" fill="#26282c"/>
-  <g>
-    <rect x="82.5" y="354.3" width="44.1" height="92.5" rx="22.0" fill="#c2c4c9" stroke="#4a4d52" stroke-width="1"/>
-    <text x="104.5" y="392.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2438">VAR 1</text>
-    <text x="104.5" y="410.3" text-anchor="middle" font-size="9" font-weight="600" fill="#4c4f58">DHA</text>
+    <rect x="834" y="240" width="54" height="58" rx="8" fill="#1c3622" stroke="#5bd16a" stroke-width="1.6"/>
+    <text x="861" y="265" text-anchor="middle" font-size="13" font-weight="700" fill="#5bd16a">PLAY</text>
+    <text x="861" y="286" text-anchor="middle" font-size="9.5" font-weight="600" fill="#5bd16a">Tap/Hold</text>
   </g>
   <g>
-    <rect x="139.0" y="354.3" width="44.1" height="92.5" rx="22.0" fill="#c2c4c9" stroke="#4a4d52" stroke-width="1"/>
-    <text x="161.0" y="392.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2438">VAR 2</text>
-    <text x="161.0" y="410.3" text-anchor="middle" font-size="9" font-weight="600" fill="#4c4f58">DHIN</text>
+    <rect x="897" y="240" width="54" height="58" rx="8" fill="#26262e" stroke="#e8a030" stroke-width="1.6"/>
+    <text x="924" y="265" text-anchor="middle" font-size="13" font-weight="700" fill="#e8a030">REC</text>
+    <text x="924" y="286" text-anchor="middle" font-size="9.5" font-weight="600" fill="#e8a030">Tap Tempo</text>
+  </g>
+  <rect x="36" y="340" width="928" height="272" rx="16" fill="#141418" stroke="#34343f" stroke-width="1.2"/>
+  <g>
+    <rect x="82.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e8a030" stroke-width="1.4"/>
+    <text x="104.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8a030">VAR 1</text>
+    <text x="104.5" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">DHA</text>
   </g>
   <g>
-    <rect x="195.5" y="354.3" width="44.1" height="92.5" rx="22.0" fill="#c2c4c9" stroke="#4a4d52" stroke-width="1"/>
-    <text x="217.5" y="392.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2438">VAR 3</text>
-    <text x="217.5" y="410.3" text-anchor="middle" font-size="9" font-weight="600" fill="#4c4f58">DHI</text>
+    <rect x="139.0" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e8a030" stroke-width="1.4"/>
+    <text x="161.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8a030">VAR 2</text>
+    <text x="161.0" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">DHIN</text>
   </g>
   <g>
-    <rect x="308.5" y="354.3" width="44.1" height="92.5" rx="22.0" fill="#c2c4c9" stroke="#4a4d52" stroke-width="1"/>
-    <text x="330.5" y="392.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2438">VAR 4</text>
-    <text x="330.5" y="410.3" text-anchor="middle" font-size="9" font-weight="600" fill="#4c4f58">TA</text>
+    <rect x="195.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e8a030" stroke-width="1.4"/>
+    <text x="217.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8a030">VAR 3</text>
+    <text x="217.5" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">DHI</text>
   </g>
   <g>
-    <rect x="365.0" y="354.3" width="44.1" height="92.5" rx="22.0" fill="#c2c4c9" stroke="#4a4d52" stroke-width="1"/>
-    <text x="387.0" y="392.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2438">VAR 5</text>
-    <text x="387.0" y="410.3" text-anchor="middle" font-size="9" font-weight="600" fill="#4c4f58">TIN</text>
+    <rect x="308.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e8a030" stroke-width="1.4"/>
+    <text x="330.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8a030">VAR 4</text>
+    <text x="330.5" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">TA</text>
   </g>
   <g>
-    <rect x="478.0" y="354.3" width="44.1" height="92.5" rx="22.0" fill="#c2c4c9" stroke="#4a4d52" stroke-width="1"/>
-    <text x="500.0" y="392.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0d5b50">FILL</text>
-    <text x="500.0" y="410.3" text-anchor="middle" font-size="9" font-weight="600" fill="#4c4f58">TUN</text>
+    <rect x="365.0" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e8a030" stroke-width="1.4"/>
+    <text x="387.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8a030">VAR 5</text>
+    <text x="387.0" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">TIN</text>
   </g>
   <g>
-    <rect x="534.5" y="354.3" width="44.1" height="92.5" rx="22.0" fill="#c2c4c9" stroke="#4a4d52" stroke-width="1"/>
-    <text x="556.5" y="392.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0d5b50">AUTO</text>
-    <text x="556.5" y="410.3" text-anchor="middle" font-size="9" font-weight="600" fill="#4c4f58">GE</text>
+    <rect x="478.0" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#3cc7b4" stroke-width="1.4"/>
+    <text x="500.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3cc7b4">FILL</text>
+    <text x="500.0" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">TUN</text>
   </g>
   <g>
-    <rect x="591.0" y="354.3" width="44.1" height="92.5" rx="22.0" fill="#c2c4c9" stroke="#4a4d52" stroke-width="1"/>
-    <text x="613.0" y="392.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#294085">1/2x</text>
-    <text x="613.0" y="410.3" text-anchor="middle" font-size="9" font-weight="600" fill="#4c4f58">GHE</text>
+    <rect x="534.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#3cc7b4" stroke-width="1.4"/>
+    <text x="556.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3cc7b4">AUTO</text>
+    <text x="556.5" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">GE</text>
   </g>
   <g>
-    <rect x="704.0" y="354.3" width="44.1" height="92.5" rx="22.0" fill="#c2c4c9" stroke="#4a4d52" stroke-width="1"/>
-    <text x="726.0" y="392.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#294085">2x</text>
-    <text x="726.0" y="410.3" text-anchor="middle" font-size="9" font-weight="600" fill="#4c4f58">KE</text>
+    <rect x="591.0" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#7b9cff" stroke-width="1.4"/>
+    <text x="613.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7b9cff">1/2x</text>
+    <text x="613.0" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">GHE</text>
   </g>
   <g>
-    <rect x="760.5" y="354.3" width="44.1" height="92.5" rx="22.0" fill="#c2c4c9" stroke="#4a4d52" stroke-width="1"/>
-    <text x="782.5" y="392.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8b2458">CNCL</text>
-    <text x="782.5" y="410.3" text-anchor="middle" font-size="9" font-weight="600" fill="#4c4f58">TI</text>
+    <rect x="704.0" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#7b9cff" stroke-width="1.4"/>
+    <text x="726.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7b9cff">2x</text>
+    <text x="726.0" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">KE</text>
   </g>
   <g>
-    <rect x="873.5" y="354.3" width="44.1" height="92.5" rx="22.0" fill="#c2c4c9" stroke="#4a4d52" stroke-width="1"/>
-    <text x="895.5" y="392.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#555864">-</text>
-    <text x="895.5" y="410.3" text-anchor="middle" font-size="9" font-weight="600" fill="#4c4f58">RE</text>
+    <rect x="760.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e77ab5" stroke-width="1.4"/>
+    <text x="782.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e77ab5">CNCL</text>
+    <text x="782.5" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">TI</text>
   </g>
   <g>
-    <rect x="54.2" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#e6e7ea" stroke="#4a4d52" stroke-width="1"/>
-    <text x="76.2" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
-    <text x="76.2" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#b8321a">NOW</text>
-    <text x="76.2" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">F3</text>
+    <rect x="873.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#7a7a88" stroke-width="1.4"/>
+    <text x="895.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7a7a88">-</text>
+    <text x="895.5" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">RE</text>
   </g>
   <g>
-    <rect x="110.7" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#e6e7ea" stroke="#4a4d52" stroke-width="1"/>
-    <text x="132.8" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
-    <text x="132.8" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#b8321a">IN 2</text>
-    <text x="132.8" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">G3</text>
+    <rect x="54.2" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#ececec" stroke="#1e1e24" stroke-width="1.6"/>
+    <text x="76.2" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
+    <text x="76.2" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#c23a22">NOW</text>
+    <text x="76.2" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">F3</text>
   </g>
   <g>
-    <rect x="167.2" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#e6e7ea" stroke="#4a4d52" stroke-width="1"/>
-    <text x="189.2" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
-    <text x="189.2" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#b8321a">IN 3</text>
-    <text x="189.2" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">A3</text>
+    <rect x="110.7" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#ececec" stroke="#1e1e24" stroke-width="1.6"/>
+    <text x="132.8" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
+    <text x="132.8" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#c23a22">IN 2</text>
+    <text x="132.8" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">G3</text>
   </g>
   <g>
-    <rect x="223.7" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#e6e7ea" stroke="#4a4d52" stroke-width="1"/>
-    <text x="245.8" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
-    <text x="245.8" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#b8321a">IN 4</text>
-    <text x="245.8" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">B3</text>
+    <rect x="167.2" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#ececec" stroke="#1e1e24" stroke-width="1.6"/>
+    <text x="189.2" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
+    <text x="189.2" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#c23a22">IN 3</text>
+    <text x="189.2" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">A3</text>
   </g>
   <g>
-    <rect x="280.2" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#e6e7ea" stroke="#4a4d52" stroke-width="1"/>
-    <text x="302.2" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
-    <text x="302.2" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#b8321a">IN 5</text>
-    <text x="302.2" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">C4</text>
+    <rect x="223.7" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#ececec" stroke="#1e1e24" stroke-width="1.6"/>
+    <text x="245.8" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
+    <text x="245.8" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#c23a22">IN 4</text>
+    <text x="245.8" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">B3</text>
   </g>
   <g>
-    <rect x="336.7" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#e6e7ea" stroke="#4a4d52" stroke-width="1"/>
-    <text x="358.8" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
-    <text x="358.8" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#b8321a">IN 6</text>
-    <text x="358.8" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">D4</text>
+    <rect x="280.2" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#ececec" stroke="#1e1e24" stroke-width="1.6"/>
+    <text x="302.2" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
+    <text x="302.2" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#c23a22">IN 5</text>
+    <text x="302.2" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">C4</text>
   </g>
   <g>
-    <rect x="393.2" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#e6e7ea" stroke="#4a4d52" stroke-width="1"/>
-    <text x="415.2" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
-    <text x="415.2" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#b8321a">IN 7</text>
-    <text x="415.2" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">E4</text>
+    <rect x="336.7" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#ececec" stroke="#1e1e24" stroke-width="1.6"/>
+    <text x="358.8" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
+    <text x="358.8" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#c23a22">IN 6</text>
+    <text x="358.8" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">D4</text>
   </g>
   <g>
-    <rect x="449.7" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#e6e7ea" stroke="#4a4d52" stroke-width="1"/>
-    <text x="471.8" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
-    <text x="471.8" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#b8321a">IN 8</text>
-    <text x="471.8" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">F4</text>
+    <rect x="393.2" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#ececec" stroke="#1e1e24" stroke-width="1.6"/>
+    <text x="415.2" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
+    <text x="415.2" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#c23a22">IN 7</text>
+    <text x="415.2" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">E4</text>
   </g>
   <g>
-    <rect x="506.2" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#d4d6db" stroke="#4a4d52" stroke-width="1"/>
-    <text x="528.2" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
-    <text x="528.2" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#565a66">1</text>
-    <text x="528.2" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">G4</text>
+    <rect x="449.7" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#ececec" stroke="#1e1e24" stroke-width="1.6"/>
+    <text x="471.8" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">TIHAI</text>
+    <text x="471.8" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#c23a22">IN 8</text>
+    <text x="471.8" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">F4</text>
   </g>
   <g>
-    <rect x="562.7" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#d4d6db" stroke="#4a4d52" stroke-width="1"/>
-    <text x="584.8" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
-    <text x="584.8" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#565a66">2</text>
-    <text x="584.8" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">A4</text>
+    <rect x="506.2" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#d8d8e0" stroke="#2a2a34" stroke-width="1.6"/>
+    <text x="528.2" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
+    <text x="528.2" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#4a4a58">1</text>
+    <text x="528.2" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">G4</text>
   </g>
   <g>
-    <rect x="619.2" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#d4d6db" stroke="#4a4d52" stroke-width="1"/>
-    <text x="641.2" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
-    <text x="641.2" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#565a66">3</text>
-    <text x="641.2" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">B4</text>
+    <rect x="562.7" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#d8d8e0" stroke="#2a2a34" stroke-width="1.6"/>
+    <text x="584.8" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
+    <text x="584.8" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#4a4a58">2</text>
+    <text x="584.8" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">A4</text>
   </g>
   <g>
-    <rect x="675.7" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#d4d6db" stroke="#4a4d52" stroke-width="1"/>
-    <text x="697.8" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
-    <text x="697.8" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#565a66">4</text>
-    <text x="697.8" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">C5</text>
+    <rect x="619.2" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#d8d8e0" stroke="#2a2a34" stroke-width="1.6"/>
+    <text x="641.2" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
+    <text x="641.2" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#4a4a58">3</text>
+    <text x="641.2" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">B4</text>
   </g>
   <g>
-    <rect x="732.2" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#d4d6db" stroke="#4a4d52" stroke-width="1"/>
-    <text x="754.2" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
-    <text x="754.2" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#565a66">5</text>
-    <text x="754.2" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">D5</text>
+    <rect x="675.7" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#d8d8e0" stroke="#2a2a34" stroke-width="1.6"/>
+    <text x="697.8" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
+    <text x="697.8" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#4a4a58">4</text>
+    <text x="697.8" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">C5</text>
   </g>
   <g>
-    <rect x="788.7" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#d4d6db" stroke="#4a4d52" stroke-width="1"/>
-    <text x="810.8" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
-    <text x="810.8" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#565a66">6</text>
-    <text x="810.8" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">E5</text>
+    <rect x="732.2" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#d8d8e0" stroke="#2a2a34" stroke-width="1.6"/>
+    <text x="754.2" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
+    <text x="754.2" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#4a4a58">5</text>
+    <text x="754.2" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">D5</text>
   </g>
   <g>
-    <rect x="845.2" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#d4d6db" stroke="#4a4d52" stroke-width="1"/>
-    <text x="867.2" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
-    <text x="867.2" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#565a66">7</text>
-    <text x="867.2" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">F5</text>
+    <rect x="788.7" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#d8d8e0" stroke="#2a2a34" stroke-width="1.6"/>
+    <text x="810.8" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
+    <text x="810.8" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#4a4a58">6</text>
+    <text x="810.8" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">E5</text>
   </g>
   <g>
-    <rect x="901.7" y="457.7" width="44.1" height="136.0" rx="22.0" fill="#d4d6db" stroke="#4a4d52" stroke-width="1"/>
-    <text x="923.8" y="507.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
-    <text x="923.8" y="525.7" text-anchor="middle" font-size="11" font-weight="700" fill="#565a66">8</text>
-    <text x="923.8" y="575.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">G5</text>
+    <rect x="845.2" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#d8d8e0" stroke="#2a2a34" stroke-width="1.6"/>
+    <text x="867.2" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
+    <text x="867.2" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#4a4a58">7</text>
+    <text x="867.2" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">F5</text>
   </g>
-  <text x="500" y="636" text-anchor="middle" font-size="11.5" font-weight="600" fill="#d0d2d8">Keys shown in Live Tabla mode (sub-labels on black keys: stopped bol audition) · Tanpura pages: all 27 keys play notes · Shruti: 25 reeds</text>
+  <g>
+    <rect x="901.7" y="459.7" width="44.1" height="136.0" rx="22.0" fill="#d8d8e0" stroke="#2a2a34" stroke-width="1.6"/>
+    <text x="923.8" y="509.7" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e2b5a">BEAT</text>
+    <text x="923.8" y="527.7" text-anchor="middle" font-size="11" font-weight="700" fill="#4a4a58">8</text>
+    <text x="923.8" y="577.7" text-anchor="middle" font-size="9" font-weight="600" fill="#6b6e78">G5</text>
+  </g>
+  <line x1="48" y1="628" x2="494" y2="628" stroke="#e8a030" stroke-width="2.2" stroke-linecap="round"/>
+  <text x="271" y="646" text-anchor="middle" font-size="11.5" font-weight="700" fill="#e8a030">Tihai Now (Key 1) or Build Up Intensity over 2-8 Cycles &amp; Land on Sam</text>
+  <line x1="506" y1="628" x2="952" y2="628" stroke="#8a8a96" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="729" y="646" text-anchor="middle" font-size="11.5" font-weight="600" fill="#a6a6ad">Matra Playhead LEDs · Tanpura: All 27 Keys Play Notes · Shruti: 25 Reeds</text>
 </svg>
