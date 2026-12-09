@@ -462,6 +462,22 @@ static void test_accompanist_modes(void)
         }
         CHECK(pre == 24 && found_sam, "bedam tihai: 24 breathless strokes (%d) landing on Sam Dha (%d)", pre, found_sam);
     }
+
+    /* 5. Tihai buildup target level: peak 70 ramps gentler than peak 100 */
+    {
+        int d70, d100;
+        start(0, 0);
+        run(&in, 2 * spm(120));
+        seq_post(SQ_TIHAI_IN, (int16_t)((70 << 8) | 3));
+        run(&in, 50 * spm(120));
+        d70 = count_cycle(2, 16, 120);
+        start(0, 0);
+        run(&in, 2 * spm(120));
+        seq_post(SQ_TIHAI_IN, (int16_t)((100 << 8) | 3));
+        run(&in, 50 * spm(120));
+        d100 = count_cycle(2, 16, 120);
+        CHECK(d70 < d100, "tihai buildup level 70 (%d strokes) gentler than 100 (%d strokes)", d70, d100);
+    }
 }
 
 int main(void)

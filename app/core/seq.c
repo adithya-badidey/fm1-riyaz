@@ -231,6 +231,8 @@ static int intensity_at(uint32_t am, int dial)
     if (S.bu_on && am >= S.bu_s0) {
         int pk = S.bu_peak ? (int)S.bu_peak : 100;
         uint32_t span = S.bu_ts > S.bu_s0 ? S.bu_ts - S.bu_s0 : 1u;
+        if (pk < dial)
+            pk = dial;
         if (am >= S.bu_ts)
             return pk;
         return dial + ((pk - dial) * (int)(am - S.bu_s0 + 1u) + (int)span / 2) / (int)span;
@@ -590,49 +592,56 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
         S.ph_kind = 1;
         S.bu_on = 0;
         break;
-    case SQ_TIHAI_IN:
+    case SQ_TIHAI_IN: {
+        int n = a & 0xFF, pk = (a >> 8) & 0xFF;
         if (!S.playing)
             break;
-        if (a <= 0) {
+        if (n <= 0) {
             S.ph = 0;
             S.bu_on = 0;
             break;
         }
+        if (pk < 50 || pk > 100)
+            pk = 100;
         S.ph = &v->tihais[rng_u32(&S.rng) % v->ntihai];
         S.ph_kind = 2;
         S.mode = SQM_NONE;
-        if (a == 1) {
+        if (n == 1) {
             S.ph_start = sam_that_fits(S.ph->matras, S.gen_upto) - (S.ph->matras - 1u);
             S.bu_on = 0;
         } else {
-            uint32_t s0 = S.next_sam, e = s0 + (uint32_t)a * S.t->matras;
+            uint32_t s0 = S.next_sam, e = s0 + (uint32_t)n * S.t->matras;
             while (e - (S.ph->matras - 1u) < s0)
                 e += S.t->matras;
             S.ph_start = e - (S.ph->matras - 1u);
             S.bu_on = 1;
-            S.bu_peak = 100;
+            S.bu_peak = (uint8_t)pk;
             S.bu_s0 = s0;
             S.bu_ts = S.ph_start;
         }
         break;
+    }
     case SQ_BEDAM_IN: {
+        int n = a & 0xFF, pk = (a >> 8) & 0xFF;
         uint32_t len = S.t->matras >= 7u ? 7u : 4u;
         if (!S.playing)
             break;
+        if (pk < 50 || pk > 100)
+            pk = 100;
         S.ph = 0;
         S.mode = SQM_BEDAM;
-        if (a <= 1) {
+        if (n <= 1) {
             S.mode_end = sam_that_fits(len, S.gen_upto);
             S.mode_start = S.mode_end - (len - 1u);
             S.bu_on = 0;
         } else {
-            uint32_t s0 = S.next_sam, e = s0 + (uint32_t)a * S.t->matras;
+            uint32_t s0 = S.next_sam, e = s0 + (uint32_t)n * S.t->matras;
             while (e - (len - 1u) < s0)
                 e += S.t->matras;
             S.mode_end = e;
             S.mode_start = e - (len - 1u);
             S.bu_on = 1;
-            S.bu_peak = 100;
+            S.bu_peak = (uint8_t)pk;
             S.bu_s0 = s0;
             S.bu_ts = S.mode_start;
         }

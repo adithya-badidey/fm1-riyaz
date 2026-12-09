@@ -82,7 +82,7 @@ The **chakra** displays every matra of the cycle in a ring, with **Sam** (`X`) a
 
 ### Programmable Home keys (27 live accompaniment pads)
 
-Every one of the **27 keys** on `HOME` is an editable performance pad. **Hold any key while the tabla is stopped on `HOME`** to edit it with **`K1`–`K4`** (`K1` **ACTION**, `K2` **CYCLES / BEATS**, `K3` **SILENCE** beats after Sam `0..16`, `K4` **VAR / PEAK / SHIFT**); release the key when done, and press `SAVE` to keep your layout in flash.
+Every one of the **27 keys** on `HOME` is an editable performance pad. **Hold any key while the tabla is stopped on `HOME`** to edit it with **`K1`–`K4`** (`K1` **ACTION**, `K2` **CYCLES / BEATS**, `K3` **SILENCE** beats after Sam `0..16`, `K4` **VAR / LEVEL / SHIFT** — where **LEVEL** sets the target buildup intensity `50..100` for `BUILDUP`, `TIHAI`, and `BEDAM`); release the key when done, and press `SAVE` to keep your layout in flash.
 
 | Action | What it does while the tabla is playing |
 | --- | --- |
