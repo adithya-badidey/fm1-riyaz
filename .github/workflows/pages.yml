@@ -4,12 +4,13 @@
 name: pages
 
 on:
-  push:
-    branches: [main, initial-implementation]
-    paths:
-      - 'app/**'
-      - 'tools/build_docs.py'
-      - '.github/workflows/pages.yml'
+  # Uncomment when the repository is public (or GitHub Pages is enabled on a paid plan):
+  # push:
+  #   branches: [main, initial-implementation]
+  #   paths:
+  #     - 'app/**'
+  #     - 'tools/build_docs.py'
+  #     - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
