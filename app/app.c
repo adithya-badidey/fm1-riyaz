@@ -98,7 +98,7 @@ _Static_assert(sizeof(home_key_t) == 4, "home_key_t must be 4 bytes");
 static home_key_t hk[NKEYS];
 
 typedef struct {
-    uint8_t macro;                        /* 0 = OFF, 1..16 = white key W1..W16, 17 = RANDOM */
+    uint8_t macro;                        /* 0 = OFF, 1..16 = W1..W16, 17..27 = B1..B11, 28 = RANDOM */
     uint8_t chance;                       /* 0..100% probability */
 } cyc_step_t;
 _Static_assert(sizeof(cyc_step_t) == 2, "cyc_step_t must be 2 bytes");
@@ -250,7 +250,7 @@ static void session_load(void)
         if (ses.magic == SESSION_MAGIC && pv_bytes + (int)sizeof hk + (int)sizeof cyc_seq <= got) {
             memcpy(cyc_seq, ((const uint8_t *)&ses) + pv_bytes + sizeof hk, sizeof cyc_seq);
             for (i = 0; i < 16; i++) {
-                if (cyc_seq[i].macro > 17u) cyc_seq[i].macro = 0;
+                if (cyc_seq[i].macro > 28u) cyc_seq[i].macro = 0;
                 if (cyc_seq[i].chance > 100u) cyc_seq[i].chance = 100;
             }
         }
@@ -820,23 +820,25 @@ static void key_down(uint32_t k, uint32_t btn)
         ui.redraw = 1;
         return;
     }
-    /* CYCLE sequencer page (SEQ twice): white key picks cycle; SEQ + white key stamps that white key's macro */
+    /* CYCLE sequencer page (SEQ twice): white key picks cycle; SEQ + any key (or black key) stamps its macro */
     if (ui.page == PG_TAAL_AUTO) {
-        int w = white_index(k);
-        if (w >= 0) {
-            if (btn >> B_SEQ & 1u) {
-                cyc_seq[ui.cyc_sel].macro = (uint8_t)(w + 1);
+        int w = white_index(k), b = black_index(k);
+        if (w >= 0 && !(btn >> B_SEQ & 1u)) {
+            ui.cyc_sel = (uint8_t)w;
+            ui.redraw = 1;
+            return;
+        }
+        if ((w >= 0 && (btn >> B_SEQ & 1u)) || b >= 0) {
+            uint8_t m = w >= 0 ? (uint8_t)(w + 1) : (uint8_t)(17 + b);
+            char t[20] = "";
+            cyc_seq[ui.cyc_sel].macro = m;
+            if (btn >> B_SEQ & 1u)
                 ui.seq_stamped = 1;
-                {
-                    char t[20] = "W";
-                    text_cat_u32(t, (uint32_t)(w + 1));
-                    text_cat(t, " ");
-                    text_cat(t, HK_NAME[hk[WK[w]].act % NHK_ACT]);
-                    app_say("CYCLE MACRO", t);
-                }
-            } else {
-                ui.cyc_sel = (uint8_t)w;
-            }
+            text_cat(t, w >= 0 ? "W" : "B");
+            text_cat_u32(t, (uint32_t)(w >= 0 ? w + 1 : b + 1));
+            text_cat(t, " ");
+            text_cat(t, HK_NAME[hk[k].act % NHK_ACT]);
+            app_say("CYCLE MACRO", t);
             ui.redraw = 1;
             return;
         }
@@ -942,7 +944,7 @@ static void input(void)
             if (ui.page == PG_HOME && ui.edit_key >= 0) {
                 hk_turn(&hk[ui.edit_key], kn, e);
             } else if (ui.page == PG_TAAL_AUTO && kn == 1) {
-                cyc_seq[ui.cyc_sel].macro = (uint8_t)clamp((int32_t)cyc_seq[ui.cyc_sel].macro + e, 0, 17);
+                cyc_seq[ui.cyc_sel].macro = (uint8_t)clamp((int32_t)cyc_seq[ui.cyc_sel].macro + e, 0, 28);
             } else if (ui.page == PG_TAAL_AUTO && kn == 2) {
                 cyc_seq[ui.cyc_sel].chance = (uint8_t)clamp((int32_t)cyc_seq[ui.cyc_sel].chance + e * 5, 0, 100);
             } else {
@@ -1173,9 +1175,10 @@ static void strip_and_footer(uint16_t col)
                 bar = (int32_t)(50 * len / 16);
             } else if (k == 1) {
                 if (cs->macro == 0) text_cat(val, "OFF");
-                else if (cs->macro == 17) text_cat(val, "RND");
-                else { text_cat(val, "W"); text_cat_u32(val, cs->macro); }
-                bar = (int32_t)(50 * cs->macro / 17);
+                else if (cs->macro == 28) text_cat(val, "RND");
+                else if (cs->macro <= 16) { text_cat(val, "W"); text_cat_u32(val, cs->macro); }
+                else { text_cat(val, "B"); text_cat_u32(val, (uint32_t)(cs->macro - 16)); }
+                bar = (int32_t)(50 * cs->macro / 28);
             } else {
                 text_cat_u32(val, cs->chance);
                 text_cat(val, "%");
@@ -1949,6 +1952,9 @@ static void hk_short(const home_key_t *h, char *out)
     case HK_FILL:    text_cat(out, "FIL"); break;
     case HK_THEKA:   text_cat(out, "THK"); break;
     case HK_PRAKAR:  text_cat(out, "P"); text_cat_u32(out, h->param ? (uint32_t)h->param : 2u); break;
+    case HK_TEMPO:   text_cat(out, h->param ? "2x" : "1/2"); break;
+    case HK_AUTO:    text_cat(out, "AUT"); break;
+    case HK_CANCEL:  text_cat(out, "CNC"); break;
     default:         text_cat(out, "-"); break;
     }
 }
@@ -1992,8 +1998,9 @@ static void pic_taal_auto(void)
         text_cat_u32(num, (uint32_t)(i + 1));
         txt_c(bx + 12, by + 2, &FONT_T, num, has_m && in_len ? COL_BG : in_len ? COL_LABEL : RGB(52, 52, 58));
         if (has_m && in_len) {
-            if (cyc_seq[i].macro == 17) text_cat(tag, "RND");
-            else hk_short(&hk[WK[(cyc_seq[i].macro - 1) & 15]], tag);
+            if (cyc_seq[i].macro == 28) text_cat(tag, "RND");
+            else if (cyc_seq[i].macro <= 16) hk_short(&hk[WK[(cyc_seq[i].macro - 1) & 15]], tag);
+            else hk_short(&hk[BK[(cyc_seq[i].macro - 17) % 11]], tag);
             txt_c(bx + 12, by + 16, &FONT_T, tag, COL_BG);
         }
         if (is_cur)
@@ -2019,17 +2026,23 @@ static void pic_taal_auto(void)
     t[0] = 0;
     if (cs->macro == 0) {
         text_cat(t, "NORMAL THEKA");
-    } else if (cs->macro == 17) {
+    } else if (cs->macro == 28) {
         text_cat(t, "RANDOM WHITE-KEY MACRO");
     } else {
-        const home_key_t *h = &hk[WK[(cs->macro - 1) & 15]];
-        text_cat(t, "W");
-        text_cat_u32(t, cs->macro);
+        int is_w = cs->macro <= 16;
+        const home_key_t *h = &hk[is_w ? WK[(cs->macro - 1) & 15] : BK[(cs->macro - 17) % 11]];
+        text_cat(t, is_w ? "W" : "B");
+        text_cat_u32(t, (uint32_t)(is_w ? cs->macro : cs->macro - 16));
         text_cat(t, ": ");
         text_cat(t, HK_NAME[h->act % NHK_ACT]);
         if (h->act == HK_BUILDUP) {
             text_cat(t, " ");
             text_cat_s32(t, clamp((int32_t)h->param, -100, 100));
+        } else if (h->act == HK_PRAKAR) {
+            text_cat(t, " ");
+            text_cat_u32(t, h->param ? (uint32_t)h->param : 2u);
+        } else if (h->act == HK_TEMPO) {
+            text_cat(t, h->param ? " 2x" : " 1/2x");
         } else if (h->act == HK_TIHAI || h->act == HK_BEDAM || h->act == HK_LAGGI || h->act == HK_RELA) {
             text_cat(t, " ");
             text_cat_u32(t, h->dur ? h->dur : 1u);
@@ -2138,8 +2151,10 @@ static void follow_seq(uint32_t now)
         if (cs->macro > 0 && !ui.tihai_key && ui.sq.phrase == 0 && ui.sq.mode == SQM_NONE) {
             ui.auto_rng = ui.auto_rng * 1664525u + 1013904223u;
             if (cs->chance >= 100u || ((ui.auto_rng >> 16) % 100u) < cs->chance) {
-                int w = cs->macro == 17 ? (int)((ui.auto_rng >> 24) & 15u) : (int)(cs->macro - 1);
-                live_key(WK[w & 15]);
+                uint32_t key = cs->macro == 28 ? WK[(ui.auto_rng >> 24) & 15u]
+                             : cs->macro <= 16 ? WK[(cs->macro - 1) & 15]
+                                               : BK[(cs->macro - 17) % 11];
+                live_key(key);
             }
         }
     }
