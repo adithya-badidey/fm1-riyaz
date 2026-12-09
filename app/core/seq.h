@@ -36,7 +36,12 @@ typedef struct {                          /* what the render reads from the para
     int intensity;                        /* the dial, 1..100 */
     float human_ms;                       /* timing wander, 0..10 ms */
     float human_vel;                      /* velocity wander, 0..0.3 */
-    int auto_cycles;                      /* 0 off, else a change every so many cycles */
+    int auto_cycles;                      /* 0 off, else sequence length in cycles */
+    int auto_act;                         /* 0 MIX, 1 BUILDUP, 2 MUKHDA, 3 TIHAI, 4 BEDAM, 5 LAGGI, 6 RELA, 7 PRAKAR */
+    int auto_lift;                        /* -50..+100 relative intensity lift on the last cycle of each sequence */
+    int auto_order;                       /* 0 FIXED, 1 RANDOM */
+    float auto_var;                       /* 0..1 chance/rotation to switch variation at end of sequence */
+    int auto_rest;                        /* 0..16 silence beats after sequence climax lands on Sam */
     float emphasis;                       /* how strongly beats are shaped: 0 flat, 1 as designed, up to 1.67 */
 } seq_in_t;
 
@@ -54,6 +59,7 @@ typedef struct {                          /* a snapshot for the screen */
     uint8_t phrase;                       /* 0 none, 1 a fill, 2 a tihai playing now */
     uint8_t mode;                         /* SQM_* active accompanist mode */
     int8_t mode_left;                     /* cycles (or beats for silence) remaining in mode; -1 none */
+    uint8_t auto_pos;                     /* current cycle index (0..N-1) within the auto sequence */
     uint8_t strokes[32];                  /* strokes in each matra of this cycle, as last made */
 } seq_state_t;
 

@@ -180,6 +180,11 @@ void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         in.human_vel = pget(P_HUMAN_V) * 0.01f;
         in.emphasis = pget(P_EMPHASIS) * (1.0f / 60.0f);
         in.auto_cycles = pgeti(P_AUTO);
+        in.auto_act = pgeti(P_AUTO_ACT);
+        in.auto_lift = pgeti(P_AUTO_LIFT);
+        in.auto_order = pgeti(P_AUTO_ORDER);
+        in.auto_var = pget(P_AUTO_VAR);
+        in.auto_rest = pgeti(P_AUTO_REST);
         got = seq_block(n, &in, evs, 48);
         for (k = 0; k < got; k++)
             tabla_strike(&tb, evs[k].bol, evs[k].vel, evs[k].offset);

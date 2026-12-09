@@ -30,6 +30,7 @@ enum {
     PG_GLOBAL, PG_GLOBAL_MIDI,
     PG_TAAL,
     PG_TABLA,
+    PG_TAAL_AUTO,
     NPAGES
 };
 /* each page: its title, instrument, two sets of four knobs (-1 none); string and reed knobs are relative to the
@@ -66,9 +67,11 @@ static const page_t PAGES[NPAGES] = {
                    "REC tap tempo, GLO MIDI page"},
     [PG_GLOBAL_MIDI] = {"MIDI", INST_NONE, {{-1, -1, -1, -1}, {-1, -1, -1, -1}}, "GLO: back to Sa and tempo"},
     [PG_TAAL] = {"TAAL", INST_TABLA, {{P_HUMAN_T, P_HUMAN_V, P_EMPHASIS, P_AUTO}, {P_TABLA_LEVEL, P_TABLA_SEND, -1, -1}},
-                 "PRESET taal, ALGO variation"},
+                 "SEQ: auto seq, ALGO var"},
     [PG_TABLA] = {"TABLA", INST_TABLA, {{P_TABLA_LEVEL, P_DAYAN, P_TABLA_SEND, P_EMPHASIS}, {-1, -1, -1, -1}},
                   "Keys play bols, PLAY start/stop"},
+    [PG_TAAL_AUTO] = {"AUTO SEQ", INST_TABLA, {{P_AUTO, P_AUTO_ACT, P_AUTO_LIFT, P_AUTO_ORDER}, {P_AUTO_VAR, P_AUTO_REST, -1, -1}},
+                      "SEQ: taal, SEL: var sw & rest"},
 };
 
 /* ------------------------------------------------------------------------------- programmable home keys --- */
@@ -81,12 +84,13 @@ static const char *const HK_NAME[NHK_ACT] = {
     "NONE", "THEKA", "PRAKAR", "TIHAI", "BEDAM", "BUILDUP", "MUKHDA",
     "LAGGI", "RELA", "SILENCE", "SAM ONLY", "TEMPO", "AUTO", "CANCEL"
 };
-typedef struct __attribute__((packed)) {
+typedef struct {
     uint8_t act;                          /* HK_* */
     uint8_t dur;                          /* cycles (1..8) or beats (1..16 for SILENCE) */
     uint8_t rest;                         /* post-action silence beats after Sam (0..16) */
     int8_t param;                         /* PRAKAR var 1..5, BUILDUP/TIHAI/BEDAM delta -100..+100, TEMPO 0=half 1=double */
 } home_key_t;
+_Static_assert(sizeof(home_key_t) == 4, "home_key_t must be 4 bytes");
 static home_key_t hk[NKEYS];
 
 static void home_keys_defaults(void)
@@ -94,21 +98,25 @@ static void home_keys_defaults(void)
     static const uint8_t W[16] = PLAT_WHITE_KEYS, B[11] = PLAT_BLACK_KEYS;
     int i;
     memset(hk, 0, sizeof hk);
-    /* White keys 1..8: Damdar Tihai in 1..8 cycles (with build-up on 2..8, default +50) */
-    for (i = 0; i < 8; i++) {
+    /* White keys 1..4: Damdar Tihai in 1..4 cycles (with +50 build-up on 2..4) */
+    for (i = 0; i < 4; i++) {
         hk[W[i]].act = HK_TIHAI;
         hk[W[i]].dur = (uint8_t)(i + 1);
         hk[W[i]].param = 50;
     }
-    /* White keys 9..16: authentic accompanist devices (buildup without tihai, laggi, rela, bedam, silence, sam-only) */
-    hk[W[8]]  = (home_key_t){HK_BUILDUP,  1, 0, 30};   /* 1-cycle intensity ramp +30 (no tihai) */
-    hk[W[9]]  = (home_key_t){HK_BUILDUP,  2, 0, 50};   /* 2-cycle intensity ramp +50 (no tihai) */
-    hk[W[10]] = (home_key_t){HK_LAGGI,    2, 0, 0};    /* 2-cycle driving laggi */
-    hk[W[11]] = (home_key_t){HK_RELA,     1, 0, 0};    /* 1-cycle flowing TiRaKiTa rela */
-    hk[W[12]] = (home_key_t){HK_BEDAM,    1, 0, 50};   /* breathless Bedam Tihai into Sam */
-    hk[W[13]] = (home_key_t){HK_SILENCE,  4, 0, 0};    /* 4-beat dropout (dam) */
-    hk[W[14]] = (home_key_t){HK_SAM_ONLY, 1, 0, 0};    /* 1-cycle Sam + Khali anchor */
-    hk[W[15]] = (home_key_t){HK_TIHAI,    1, 4, 50};   /* Tihai landing on Sam + 4 beats silence after */
+    /* White keys 5..16: dynamics (buildup/drop), grooves (laggi/rela), cadences (bedam/silence/sam-only) */
+    hk[W[4]]  = (home_key_t){HK_BUILDUP,  1, 0,  30};  /* 1-cycle intensity lift +30 (no tihai) */
+    hk[W[5]]  = (home_key_t){HK_BUILDUP,  2, 0,  50};  /* 2-cycle intensity lift +50 (no tihai) */
+    hk[W[6]]  = (home_key_t){HK_BUILDUP,  2, 0, -30};  /* 2-cycle intensity drop -30 (cool-down) */
+    hk[W[7]]  = (home_key_t){HK_LAGGI,    1, 0,   0};  /* 1-cycle driving laggi */
+    hk[W[8]]  = (home_key_t){HK_LAGGI,    2, 0,   0};  /* 2-cycle driving laggi */
+    hk[W[9]]  = (home_key_t){HK_RELA,     1, 0,   0};  /* 1-cycle flowing TiRaKiTa rela */
+    hk[W[10]] = (home_key_t){HK_RELA,     2, 0,   0};  /* 2-cycle flowing TiRaKiTa rela */
+    hk[W[11]] = (home_key_t){HK_BEDAM,    1, 0,  50};  /* breathless Bedam Tihai into Sam */
+    hk[W[12]] = (home_key_t){HK_BEDAM,    2, 0,  50};  /* 2-cycle build into Bedam Tihai */
+    hk[W[13]] = (home_key_t){HK_SILENCE,  4, 0,   0};  /* 4-beat dropout (dam) */
+    hk[W[14]] = (home_key_t){HK_SAM_ONLY, 1, 0,   0};  /* 1-cycle Sam + Khali anchor */
+    hk[W[15]] = (home_key_t){HK_TIHAI,    1, 4,  50};  /* Tihai landing on Sam + 4 beats silence after */
     /* Black keys 1..5: Theka & Prakars 2..5 */
     hk[B[0]] = (home_key_t){HK_THEKA, 1, 0, 0};
     for (i = 1; i < 5; i++)
@@ -137,6 +145,7 @@ static struct {
     uint8_t tihai_key;                    /* active tihai/mode key + 1 (0 = none) */
     uint32_t tihai_at;
     int8_t edit_key;                      /* Home key editor: 0..26 when editing while stopped, -1 off */
+    uint8_t auto_len;                     /* remembered non-zero auto sequence length (default 4) */
     float tempo_mul;                      /* half or double tempo, waiting for the next sam (0 none) */
     uint32_t mul_cycle;
     uint32_t taps[8];                     /* REC: tap tempo */
@@ -155,9 +164,10 @@ static float space_mem[ENGINE_SPACE_FLOATS] PLAT_POOL;
 /* the session: (id, value) pairs (DESIGN.md Section 8), so any later Riyaz reads it */
 #define SESSION_MAGIC_V1 0x315A5952u       /* "RYZ1" (171 saved params, before P_EMPHASIS at 17) */
 #define SESSION_MAGIC_V2 0x325A5952u       /* "RYZ2" (172 saved params, before programmable home keys) */
-#define SESSION_MAGIC 0x335A5952u          /* "RYZ3" (params + 27 programmable home keys) */
-typedef struct __attribute__((packed)) { uint16_t id; float v; } pv_t;
-typedef struct __attribute__((packed)) {
+#define SESSION_MAGIC 0x345A5952u          /* "RYZ4" (aligned 8-byte pv_t + 27 programmable home keys) */
+typedef struct { uint16_t id, pad; float v; } pv_t;
+_Static_assert(sizeof(pv_t) == 8, "pv_t must be 8 bytes");
+typedef struct {
     uint32_t magic;
     uint16_t n;
     uint8_t armed, rsv;
@@ -174,12 +184,13 @@ static int session_save(void)
     for (i = 0; i < P_COUNT; i++)
         if (!(PARAMS[i].flags & PF_NOSAVE)) {
             ses.pv[n].id = (uint16_t)i;
+            ses.pv[n].pad = 0;
             ses.pv[n].v = live[i];
             n++;
         }
     ses.n = (uint16_t)n;
     ses.armed = ui.armed;
-    pv_bytes = (uint32_t)(8 + 6 * n);
+    pv_bytes = (uint32_t)(8 + (uint32_t)sizeof(pv_t) * (uint32_t)n);
     memcpy(((uint8_t *)&ses) + pv_bytes, hk, sizeof hk);
     return plat_store_save(OBJ_SETTINGS, &ses, pv_bytes + (uint32_t)sizeof hk);
 }
@@ -193,9 +204,9 @@ static void session_load(void)
     if (got >= 8 &&
         (ses.magic == SESSION_MAGIC || ses.magic == SESSION_MAGIC_V2 ||
          (ses.magic == SESSION_MAGIC_V1 && ses.n == 171u)) &&
-        8 + 6 * (int)ses.n <= got) {
+        8 + (int)sizeof(pv_t) * (int)ses.n <= got) {
         int v1 = ses.magic == SESSION_MAGIC_V1;
-        int pv_bytes = 8 + 6 * (int)ses.n;
+        int pv_bytes = 8 + (int)sizeof(pv_t) * (int)ses.n;
         for (i = 0; i < ses.n; i++) {
             uint16_t id = ses.pv[i].id;
             if (v1 && id >= 17u)
@@ -220,7 +231,10 @@ void app_init(void)
 {
     memset(&ui, 0, sizeof ui);               /* (a restart starts on Home: the simulator's reboot keeps RAM) */
     ui.edit_key = -1;
+    ui.auto_len = 4;
     session_load();
+    if (pgeti(P_AUTO) > 0)
+        ui.auto_len = (uint8_t)pgeti(P_AUTO);
     two_cores = plat_cpu2_set(1) == 0;
     {
         uint32_t len = 0;
@@ -371,7 +385,7 @@ static void page_button(int b)
             go(PG_GLOBAL);
         }
         break;
-    case B_SEQ: go(PG_TAAL); break;
+    case B_SEQ: go(ui.page == PG_TAAL ? PG_TAAL_AUTO : PG_TAAL); break;
     case B_ARP: go(PG_TABLA); break;
     default: break;
     }
@@ -634,8 +648,17 @@ static void live_key(uint32_t k)          /* tabla playing: trigger this key's c
         app_say(h->param ? "DOUBLE TEMPO" : "HALF TEMPO", "AT SAM");
         break;
     case HK_AUTO:
-        params_set(P_AUTO, pgeti(P_AUTO) ? 0.0f : 4.0f);
-        app_say("AUTO", pgeti(P_AUTO) ? "ON" : "OFF");
+        if (pgeti(P_AUTO)) {
+            ui.auto_len = (uint8_t)pgeti(P_AUTO);
+            params_set(P_AUTO, 0.0f);
+            app_say("AUTO", "OFF");
+        } else {
+            int n = ui.auto_len >= 1 && ui.auto_len <= 16 ? ui.auto_len : 4;
+            params_set(P_AUTO, (float)n);
+            text_cat(t, "EVERY ");
+            text_cat_u32(t, (uint32_t)n);
+            app_say("AUTO", t);
+        }
         break;
     case HK_CANCEL:
         seq_post(SQ_CANCEL, 0);
@@ -838,6 +861,8 @@ static void input(void)
                     ui.string = (uint8_t)clamp(ui.string, 0, pgeti(id) - 1);
                 if (id == P_TP_LINK && pgeti(P_TP_LINK))
                     params_link_copy(ui.tp);
+                if (id == P_AUTO && pgeti(P_AUTO) > 0)
+                    ui.auto_len = (uint8_t)pgeti(P_AUTO);
             }
         }
     }
@@ -868,13 +893,9 @@ static void input(void)
         } else if (ui.page == PG_TABLA) {
             lk = 0;
         } else if (ui.sq.playing) {
-            int left = ui.sq.tihai_left;
-            if (left >= 0)                    /* white keys 1..N lit, one going out at each sam */
-                for (k = 0; k <= (uint32_t)(left < 7 ? left : 7); k++)
-                    lk |= 1u << WK[k];
             if (ui.tihai_key > 0 && ui.tihai_key <= NKEYS)
                 lk |= 1u << (uint32_t)(ui.tihai_key - 1u);
-            lk |= 1u << WK[8 + ui.sq.matra % 8u];   /* keys 9-16: the playhead */
+            lk |= 1u << WK[ui.sq.matra % 16u];      /* all 16 white keys: beat playhead (1..16) */
             if (ui.sq.var < 5u)
                 lk |= 1u << BK[ui.sq.var];
             if (pgeti(P_AUTO))
@@ -1582,6 +1603,74 @@ static void pic_space(void)
     txt(10, 155, &FONT_XS, "DECAY OF THE ROOM", COL_LABEL);
 }
 
+/* Auto Sequence page (SEQ twice): configure sequence length and last-cycle intensity lift / modification */
+static void pic_taal_auto(void)
+{
+    int n = pgeti(P_AUTO), i;
+    char t[32] = "", a[16], l[16], o[16], vs[16], rs[16];
+    params_text(P_AUTO_ACT, a);
+    params_text(P_AUTO_LIFT, l);
+    params_text(P_AUTO_ORDER, o);
+    params_text(P_AUTO_VAR, vs);
+    params_text(P_AUTO_REST, rs);
+    if (n <= 0) {
+        txt(10, 34, &FONT_B, "SEQUENCE: OFF", COL_LABEL);
+        txt(10, 56, &FONT_XS, "Turn K1 (AUTO) to set length (1-16)", COL_SOFT);
+    } else {
+        int cols = n <= 8 ? n : 8;
+        int cw = (220 - (cols - 1) * 4) / cols;
+        int cur = ui.sq.playing ? (int)(ui.sq.auto_pos % (uint32_t)n) : -1;
+        text_cat(t, "EVERY ");
+        text_cat_u32(t, (uint32_t)n);
+        text_cat(t, n == 1 ? " CYCLE" : " CYCLES");
+        txt(10, 32, &FONT_B, t, COL_TEXT);
+        if (ui.sq.playing) {
+            char p[12] = "";
+            text_cat_u32(p, (uint32_t)(cur + 1));
+            text_cat(p, "/");
+            text_cat_u32(p, (uint32_t)n);
+            txt_r(230, 34, &FONT_XS, p, COL_TABLA);
+        }
+        for (i = 0; i < n; i++) {
+            int row = i / 8, col = i % 8;
+            int32_t bx = 10 + col * (cw + 4);
+            int32_t by = 54 + row * 24;
+            int last = (i == n - 1), active = (i == cur);
+            uint16_t fill = active ? COL_TABLA : last ? RGB(64, 44, 16) : COL_CELL;
+            uint16_t bord = last ? COL_TABLA : active ? COL_TEXT : COL_RULE;
+            char num[6] = "";
+            cv_rect(bx, by, cw, 20, fill);
+            box(bx, by, cw, 20, bord);
+            text_cat_u32(num, (uint32_t)(i + 1));
+            txt_c(bx + cw / 2, by + 3, &FONT_XS, num, active ? COL_BG : last ? COL_TABLA : COL_SOFT);
+        }
+    }
+    /* rule summary rows */
+    {
+        int32_t y0 = (n > 8) ? 108 : 96;
+        cv_rect(10, y0, 220, 18, COL_FOOT);
+        txt(16, y0 + 2, &FONT_XS, "LAST CYCLE", COL_SOFT);
+        t[0] = 0;
+        text_cat(t, a);
+        text_cat(t, "  ");
+        text_cat(t, l);
+        txt_r(224, y0 + 2, &FONT_XS, t, COL_TABLA);
+
+        cv_rect(10, y0 + 21, 220, 18, COL_FOOT);
+        txt(16, y0 + 23, &FONT_XS, "ORDER", COL_SOFT);
+        txt_r(224, y0 + 23, &FONT_XS, o, COL_TEXT);
+
+        cv_rect(10, y0 + 42, 220, 18, COL_FOOT);
+        txt(16, y0 + 44, &FONT_XS, "VAR SW / REST", COL_SOFT);
+        t[0] = 0;
+        text_cat(t, vs);
+        text_cat(t, "%  /  ");
+        text_cat(t, rs);
+        text_cat(t, "b");
+        txt_r(224, y0 + 44, &FONT_XS, t, COL_TEXT);
+    }
+}
+
 static void draw_page(void)
 {
     switch (ui.page) {
@@ -1596,6 +1685,7 @@ static void draw_page(void)
     case PG_GLOBAL_MIDI: pic_midi(); break;
     case PG_TAAL: pic_taal(); break;
     case PG_TABLA: pic_tabla(); break;
+    case PG_TAAL_AUTO: pic_taal_auto(); break;
     default: break;
     }
 }
@@ -1626,7 +1716,7 @@ static void draw(void)
             txt_r(232 - 50, 6, &FONT_XS, r, COL_TEXT);
             chips(232);
         }
-    } else if (ui.page == PG_TAAL) {
+    } else if (ui.page == PG_TAAL || ui.page == PG_TAAL_AUTO) {
         char r[24];
         params_text(P_TEMPO, r);
         text_cat(r, "  ");
@@ -1635,7 +1725,7 @@ static void draw(void)
             params_text(P_SA, n);
             text_cat(r, n);
         }
-        header("TAAL", COL_TABLA, r);
+        header(ui.page == PG_TAAL_AUTO ? "AUTO SEQ" : "TAAL", COL_TABLA, r);
     } else {
         header(title, col, right[0] ? right : 0);
     }

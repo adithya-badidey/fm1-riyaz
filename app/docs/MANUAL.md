@@ -98,7 +98,7 @@ Every one of the **27 keys** on `HOME` is an editable performance pad. **Hold an
 | **TEMPO** | Halve (`1/2x`, Thah) or double (`2x`, Dugun) the tempo cleanly on the next Sam. |
 | **AUTO / CANCEL** | Toggle automatic fills/variations, or cancel any queued phrase, build-up, silence or tempo shift. |
 
-By default: **White keys 1–8** trigger `TIHAI` (`1..8` cycles), **White keys 9–16** trigger `BUILDUP` (1 cyc, `+30`), `BUILDUP` (2 cyc, `+50`), `LAGGI` (2 cyc), `RELA` (1 cyc), `BEDAM` (1 cyc), `SILENCE` (4 beats), `SAM ONLY` (1 cyc), and `TIHAI + 4b REST`; **Black keys 1–11** trigger `THEKA`, `PRAKAR 2..5`, `MUKHDA`, `SILENCE` (8 beats), `CANCEL`, `1/2x`, `2x`, and `AUTO` (last black key).
+By default: **White keys 1–4** trigger `TIHAI` (`1..4` cycles), **White keys 5–16** trigger `BUILDUP` (`1c +30`), `BUILDUP` (`2c +50`), `DROP` (`2c -30`), `LAGGI` (`1c`), `LAGGI` (`2c`), `RELA` (`1c`), `RELA` (`2c`), `BEDAM` (`1c`), `BEDAM` (`2c`), `SILENCE` (`4b`), `SAM ONLY` (`1c`), and `TIHAI + 4b REST`; **Black keys 1–11** trigger `THEKA`, `PRAKAR 2..5`, `MUKHDA`, `SILENCE` (`8b`), `CANCEL`, `1/2x`, `2x`, and `AUTO` (last black key). While playing, **all 16 white key LEDs** act as a 1–16 beat playhead.
 
 ### The dedicated Tabla pad screen (`ARP`)
 
@@ -124,7 +124,14 @@ Press `SEQ` to open the **Taal** screen:
 | `K1` | `HUMAN T` (`0..10 ms`) — subtle micro-timing humanisation (Sam is never early) | `TABLA` (`0..100%`) — tabla mix level |
 | `K2` | `HUMAN V` (`0..30%`) — stroke-to-stroke velocity variation | `SPACE` (`0..100%`) — tabla reverb send |
 | `K3` | `EMPHASIS` (`0..100`, default `60`) — dynamic contour between Sam, Tali, Khali and off-beats (`0` = flat) | — |
-| `K4` | `AUTO` (`0..16` cycles) — automatic variation or fill every *N* cycles (`0` = off) | — |
+| `K4` | `AUTO` (`0..16` cycles) — automatic sequence length (`0` = off; press `SEQ` again to customize) | — |
+
+### Auto Sequence page (`SEQ` twice)
+
+Press **`SEQ` a second time** to open **`AUTO SEQ`**, where you configure both the repeating sequence length and what happens on the **last cycle** of every sequence (also toggled on/off live via the last black key `F#5`):
+
+- **Set 1:** `K1` **AUTO** (`0..16` cycles — sequence length; `0` = off) · `K2` **ACTION** (`MIX`, `BUILDUP`, `MUKHDA`, `TIHAI`, `BEDAM`, `LAGGI`, `RELA`, `PRAKAR`) · `K3` **LIFT** (`-50..+100`, default `+30` — relative intensity boost on the last cycle) · `K4` **ORDER** (`FIXED` predictable sequence vs `RANDOM` spontaneous selection).
+- **Set 2 (`SEL`):** `K1` **VAR SW** (`0..100%` — variation rotation/chance at the end of a sequence) · `K2` **REST** (`0..16` beats — post-Sam silence after the sequence climax).
 
 ---
 

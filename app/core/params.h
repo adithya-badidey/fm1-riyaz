@@ -8,7 +8,8 @@
 #include <stdint.h>
 
 enum {                                    /* how a value is shown */
-    F_INT, F_PCT, F_SEC, F_CENTS, F_HZ, F_ONOFF, F_NOTE, F_SWARA, F_OCT, F_PAN, F_MPM, F_ORDER, F_SCHEME, F_LAYA
+    F_INT, F_PCT, F_SEC, F_CENTS, F_HZ, F_ONOFF, F_NOTE, F_SWARA, F_OCT, F_PAN, F_MPM, F_ORDER, F_SCHEME, F_LAYA,
+    F_SIGNED, F_AUTO_ACT, F_AUTO_ORD
 };
 #define PF_SHARED 1u                      /* a tanpura param Link mirrors */
 #define PF_NOSAVE 2u                      /* not kept in a session (transient) */
@@ -87,6 +88,7 @@ enum {
     TP_LIST(X)
 #undef X
     /* append any new parameters here (never insert in the middle without migrating session_load in app.c) */
+    P_AUTO_ACT, P_AUTO_LIFT, P_AUTO_ORDER, P_AUTO_VAR, P_AUTO_REST,
     P_COUNT
 };
 #define TP_BLOCK (P_TP2_ON - P_TP1_ON)

@@ -57,13 +57,22 @@ expect auto 4
 tapkey b10
 wait 30
 expect auto 0
-# white key 9: buildup without tihai; black key 8 (b7): cancel
-tapkey w8
+# white key 5 (w4): buildup without tihai; black key 8 (b7): cancel
+tapkey w4
 wait 60
 expect mode 1
 tapkey b7
 wait 60
 expect mode 0
+# SEQ twice opens the Auto Sequence page (page 12), SEQ again returns to Taal (page 10)
+tap SEQ
+wait 30
+expect page 10
+tap SEQ
+wait 30
+expect page 12
+tap HOME
+wait 30
 # one PLAY on Home: plays on to sam, ends with Dha there
 tap PLAY
 wait 40000

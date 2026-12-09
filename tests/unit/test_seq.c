@@ -19,7 +19,10 @@ static double now_s;                      /* samples since the start of the run 
 
 static seq_in_t in_default(float tempo, int intensity)
 {
-    seq_in_t in = {tempo, intensity, 0.0f, 0.0f, 0, 0.0f};
+    seq_in_t in;
+    memset(&in, 0, sizeof in);
+    in.tempo = tempo;
+    in.intensity = intensity;
     return in;
 }
 
@@ -483,6 +486,21 @@ static void test_accompanist_modes(void)
         d50 = count_cycle(2, 16, 120);
         CHECK(d_down < 16, "buildup delta -30 ramps down (%d strokes < 16)", d_down);
         CHECK(d20 < d50, "tihai buildup +20 (%d strokes) gentler than +50 (%d strokes)", d20, d50);
+    }
+
+    /* 6. Auto sequence (every 4 cycles, FIXED BUILDUP +40): cycle 4 (index 3) intensifies over cycles 1..3 */
+    {
+        seq_in_t ain = in_default(120, 50);
+        int c2, c3;
+        ain.auto_cycles = 4;
+        ain.auto_act = 1;           /* BUILDUP */
+        ain.auto_lift = 40;         /* +40 -> ramps 50 to 90 on cycle 4 */
+        ain.auto_order = 0;         /* FIXED */
+        start(0, 0);
+        run(&ain, 70 * spm(120));
+        c2 = count_cycle(2, 16, 120);
+        c3 = count_cycle(3, 16, 120);
+        CHECK(c2 == 16 && c3 > 28, "auto seq 4-cyc buildup: cycle 3 has %d (=16), cycle 4 climax has %d (>28)", c2, c3);
     }
 }
 
