@@ -1462,29 +1462,132 @@ static void pic_tabla_feel(void)
     (void)t;
 }
 
-/* the dedicated TABLA pad screen (ARP): all 27 keys play tabla bols & phrases */
+/* concentric filled ring between r_in and r_out (for tabla chanti / maidan / syahi zones) */
+static void annulus(int32_t cx, int32_t cy, int32_t r_in, int32_t r_out, uint16_t c)
+{
+    int32_t y;
+    for (y = -r_out; y <= r_out; y++) {
+        int32_t wo = (int32_t)fm_sqrtf((float)(r_out * r_out - y * y));
+        if (y < -r_in || y > r_in) {
+            cv_rect(cx - wo, cy + y, 2 * wo + 1, 1, c);
+        } else {
+            int32_t wi = (int32_t)fm_sqrtf((float)(r_in * r_in - y * y));
+            if (wo > wi) {
+                cv_rect(cx - wo, cy + y, wo - wi, 1, c);
+                cv_rect(cx + wi + 1, cy + y, wo - wi, 1, c);
+            }
+        }
+    }
+}
+
+/* the dedicated TABLA pad screen (ARP): anatomical Bayan & Dayan zones light up live for both taps and taal beats */
 static void pic_tabla(void)
 {
-    int active = ui.aud_name && plat_ms() < ui.aud_until;
-    const bol_t *b = ui.aud_name ? &BOLS[ui.aud_bol] : 0;
-    disc(74, 72, 34, RGB(20, 20, 22));
-    draw_ring(74, 72, 34, (active && b && b->bayan >= 0) ? COL_TABLA : COL_LABEL);
-    disc(74, 72, 15, RGB(44, 44, 50));
-    disc(166, 72, 27, RGB(20, 20, 22));
-    draw_ring(166, 72, 27, (active && b && b->dayan >= 0) ? COL_TABLA : COL_LABEL);
-    if (active && b && b->dayan >= 0)
-        draw_ring(166, 72, 25, RGB(245, 196, 106));
-    disc(166, 72, 11, RGB(44, 44, 50));
-    txt_c(74, 112, &FONT_XS, (b && b->bayan >= 0) ? STROKE_NAME[b->bayan] : "BAYAN",
-          (active && b && b->bayan >= 0) ? COL_TABLA : COL_LABEL);
-    txt_c(166, 112, &FONT_XS, (b && b->dayan >= 0) ? STROKE_NAME[b->dayan] : "DAYAN",
-          (active && b && b->dayan >= 0) ? COL_TABLA : COL_LABEL);
-    txt_c(120, 132, &FONT_L, ui.aud_name ? ui.aud_name : "TABLA", ui.aud_name ? COL_TEXT : COL_SOFT);
+    static const char *const ZONE[NSTROKES] = {
+        "NA CHANTI", "TIN SUR", "TUN OPEN", "TE SYAHI", "RE SYAHI", "TAS RIM",
+        "GE MAIDAN", "GHE MEEND", "KE PALM", "KAT SLAP"
+    };
+    int aud_on = ui.aud_name && plat_ms() < ui.aud_until;
+    int seq_on = ui.sq.playing && ui.sq.last_bol >= 2 && ui.sq.last_bol < NBOLS;
+    int active = aud_on || seq_on;
+    int bol_id = aud_on ? (int)ui.aud_bol : seq_on ? (int)ui.sq.last_bol : -1;
+    const bol_t *b = bol_id >= 0 ? &BOLS[bol_id] : 0;
+    const char *bname = aud_on ? ui.aud_name : (b ? b->name : 0);
+    float eb = engine_drum(1), ed = engine_drum(0);
+    float gb = eb > 0.05f ? fm_clampf(0.35f + 0.65f * eb, 0.0f, 1.0f) : 0.0f;
+    float gd = ed > 0.05f ? fm_clampf(0.35f + 0.65f * ed, 0.0f, 1.0f) : 0.0f;
+    int sb = (active && b) ? b->bayan : ST_NONE;
+    int sd = (active && b) ? b->dayan : ST_NONE;
+    /* --- BAYAN (left bass drum: outer rim 31..35, maidan 0..31, off-center syahi at +6,-6 r=13) --- */
+    {
+        const int32_t bx = 66, by = 71, sx = 72, sy = 65;
+        uint16_t rim_c = RGB(36, 36, 42), skin_c = RGB(26, 26, 30), sy_c = RGB(14, 14, 17);
+        if (sb == ST_GE && gb > 0.0f)       skin_c = dim(COL_TABLA, 0.28f + 0.45f * gb);
+        else if (sb == ST_GHE && gb > 0.0f) skin_c = dim(RGB(255, 200, 96), 0.35f + 0.50f * gb);
+        else if (sb == ST_KE && gb > 0.0f)  skin_c = dim(RGB(140, 150, 175), 0.35f + 0.45f * gb);
+        else if (sb == ST_KAT && gb > 0.0f) rim_c  = dim(RGB(245, 215, 130), 0.45f + 0.55f * gb);
+        disc(bx, by, 35, rim_c);
+        disc(bx, by, 31, skin_c);
+        draw_ring(bx, by, 35, (sb >= 0 && gb > 0.0f) ? dim(COL_TABLA, 0.45f + 0.55f * gb) : COL_LABEL);
+        draw_ring(bx, by, 31, RGB(54, 54, 62));
+        /* off-center Bayan syahi */
+        disc(sx, sy, 13, (sb == ST_KE && gb > 0.0f) ? dim(RGB(130, 140, 165), 0.35f + 0.40f * gb) : sy_c);
+        draw_ring(sx, sy, 13, RGB(58, 58, 66));
+        /* stroke-specific anatomical impact marker on Bayan */
+        if (sb == ST_GE && gb > 0.0f) {
+            disc(bx - 10, by - 10, 5, RGB(255, 224, 136));
+            draw_ring(bx - 10, by - 10, 9, dim(COL_TABLA, gb));
+        } else if (sb == ST_GHE && gb > 0.0f) {
+            /* meend: wrist heel pressure + upward glide trail across maidan toward syahi */
+            disc(bx - 12, by + 6, 5, RGB(255, 232, 150));
+            disc(bx - 8, by - 2, 4, COL_TABLA);
+            disc(bx - 3, by - 10, 3, dim(COL_TABLA, 0.7f));
+            draw_ring(bx - 12, by + 6, 9, RGB(255, 210, 110));
+        } else if (sb == ST_KE && gb > 0.0f) {
+            /* muted flat-palm press across lower maidan + syahi */
+            cv_rect(bx - 16, by + 2, 26, 7, dim(RGB(200, 210, 230), gb));
+            draw_ring(bx - 3, by + 5, 12, dim(RGB(180, 190, 210), gb));
+        } else if (sb == ST_KAT && gb > 0.0f) {
+            /* crisp sharp rim/upper slap */
+            annulus(bx, by, 26, 34, dim(RGB(255, 220, 130), gb));
+            disc(bx - 12, by - 14, 4, COL_TEXT);
+        }
+    }
+    /* --- DAYAN (right treble drum: chanti 23..29, maidan/sur 14..23, center syahi 0..14) --- */
+    {
+        const int32_t dx = 174, dy = 71;
+        uint16_t ch_c = RGB(36, 36, 42), sur_c = RGB(26, 26, 30), sy_c = RGB(14, 14, 17);
+        if (sd == ST_NA && gd > 0.0f)       ch_c  = dim(RGB(255, 206, 96), 0.40f + 0.60f * gd);
+        else if (sd == ST_TAS && gd > 0.0f) ch_c  = dim(RGB(255, 236, 170), 0.45f + 0.55f * gd);
+        else if (sd == ST_TIN && gd > 0.0f) sur_c = dim(COL_TABLA, 0.35f + 0.65f * gd);
+        else if (sd == ST_TUN && gd > 0.0f) {
+            sur_c = dim(RGB(255, 200, 96), 0.35f + 0.55f * gd);
+            sy_c  = dim(COL_TABLA, 0.25f + 0.40f * gd);
+        } else if ((sd == ST_TE || sd == ST_RE) && gd > 0.0f) {
+            sy_c  = dim(RGB(232, 160, 48), 0.35f + 0.55f * gd);
+        }
+        disc(dx, dy, 29, ch_c);
+        disc(dx, dy, 23, sur_c);
+        disc(dx, dy, 14, sy_c);
+        draw_ring(dx, dy, 29, (sd >= 0 && gd > 0.0f) ? dim(COL_TABLA, 0.45f + 0.55f * gd) : COL_LABEL);
+        draw_ring(dx, dy, 23, RGB(54, 54, 62));
+        draw_ring(dx, dy, 14, RGB(64, 64, 72));
+        /* stroke-specific anatomical impact marker on Dayan */
+        if (sd == ST_NA && gd > 0.0f) {
+            /* index finger on outer chanti (kinar) */
+            disc(dx - 17, dy - 18, 4, COL_TEXT);
+            draw_ring(dx, dy, 26, RGB(255, 224, 130));
+        } else if (sd == ST_TIN && gd > 0.0f) {
+            /* index finger on middle maidan (sur) */
+            disc(dx - 13, dy - 13, 4, COL_TEXT);
+            draw_ring(dx, dy, 18, RGB(255, 224, 130));
+        } else if (sd == ST_TUN && gd > 0.0f) {
+            /* open full-head ring */
+            draw_ring(dx, dy, 21, RGB(255, 232, 150));
+            draw_ring(dx, dy, 10, RGB(255, 210, 110));
+        } else if (sd == ST_TE && gd > 0.0f) {
+            /* closed middle finger dead-center on syahi */
+            disc(dx, dy, 5, COL_TEXT);
+            draw_ring(dx, dy, 9, RGB(255, 215, 115));
+        } else if (sd == ST_RE && gd > 0.0f) {
+            /* closed index finger offset on upper-right syahi (alternates visually with TE!) */
+            disc(dx + 5, dy - 5, 4, COL_TEXT);
+            draw_ring(dx + 5, dy - 5, 8, RGB(255, 215, 115));
+        } else if (sd == ST_TAS && gd > 0.0f) {
+            /* sharp edge snap */
+            annulus(dx, dy, 25, 29, COL_TEXT);
+        }
+    }
+    txt_c(66, 112, &FONT_XS, (sb >= 0 && gb > 0.0f) ? ZONE[sb] : "BAYAN",
+          (sb >= 0 && gb > 0.0f) ? COL_TABLA : COL_LABEL);
+    txt_c(174, 112, &FONT_XS, (sd >= 0 && gd > 0.0f) ? ZONE[sd] : "DAYAN",
+          (sd >= 0 && gd > 0.0f) ? COL_TABLA : COL_LABEL);
+    txt_c(120, 132, &FONT_L, bname ? bname : "TABLA", bname ? COL_TEXT : COL_SOFT);
     /* live drum meters */
     cv_rect(12, 168, 72, 4, COL_RULE);
-    cv_rect(12, 168, (int32_t)(72.0f * engine_drum(1)), 4, COL_TABLA);
+    cv_rect(12, 168, (int32_t)(72.0f * eb), 4, COL_TABLA);
     cv_rect(156, 168, 72, 4, COL_RULE);
-    cv_rect(156, 168, (int32_t)(72.0f * engine_drum(0)), 4, COL_TABLA);
+    cv_rect(156, 168, (int32_t)(72.0f * ed), 4, COL_TABLA);
 }
 
 /* the Taal page (screen 3): the taals, the vibhags, the theka in Bhatkhande text, the variations and their layas */
