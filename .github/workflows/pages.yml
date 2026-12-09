@@ -39,11 +39,25 @@ jobs:
         working-directory: base
         run: uv sync --frozen --group extras
 
-      - name: Re-render live simulator screenshots & build Pages HTML
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: /tmp/emsdk-6.0.10
+          key: emsdk-6.0.10-${{ runner.os }}
+
+      - name: Re-render live simulator screenshots, build WASM emulator & Pages HTML
         run: |
           sh build.sh --host
           app/build/host/riyaz_host app/tests/screens.txt app/docs/img
           rm -f app/docs/img/midi_out.txt
+          if [ ! -d /tmp/emsdk-6.0.10/upstream/emscripten ]; then
+            rm -rf /tmp/emsdk-6.0.10
+            git clone -q https://github.com/emscripten-core/emsdk.git /tmp/emsdk-6.0.10
+            git -C /tmp/emsdk-6.0.10 checkout -q a2b92777574c2feda07994cd4f1079a3dfc151f8
+            /tmp/emsdk-6.0.10/emsdk install 6.0.10
+            /tmp/emsdk-6.0.10/emsdk activate 6.0.10
+          fi
+          . /tmp/emsdk-6.0.10/emsdk_env.sh
+          sh build.sh --web
           base/.venv/bin/python tools/build_docs.py _site
 
       - uses: actions/configure-pages@v5

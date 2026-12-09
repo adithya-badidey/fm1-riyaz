@@ -55,6 +55,23 @@ jobs:
       - name: Device package (without Bluetooth)
         run: sh build.sh --no-ble
 
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: /tmp/emsdk-6.0.10
+          key: emsdk-6.0.10-${{ runner.os }}
+
+      - name: Browser simulator (WebAssembly, --web)
+        run: |
+          if [ ! -d /tmp/emsdk-6.0.10/upstream/emscripten ]; then
+            rm -rf /tmp/emsdk-6.0.10
+            git clone -q https://github.com/emscripten-core/emsdk.git /tmp/emsdk-6.0.10
+            git -C /tmp/emsdk-6.0.10 checkout -q a2b92777574c2feda07994cd4f1079a3dfc151f8
+            /tmp/emsdk-6.0.10/emsdk install 6.0.10
+            /tmp/emsdk-6.0.10/emsdk activate 6.0.10
+          fi
+          . /tmp/emsdk-6.0.10/emsdk_env.sh
+          sh build.sh --web
+
       - uses: actions/upload-artifact@v4
         with:
           name: riyaz-dev
@@ -62,3 +79,8 @@ jobs:
             app/build/riyaz*.fwsc
             app/build/riyaz.bin
             app/build/riyaz*-res.bin
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: riyaz-emu
+          path: app/build/emu

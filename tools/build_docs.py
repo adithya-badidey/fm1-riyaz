@@ -34,8 +34,14 @@ def main():
         "Shruti Box": "#e77ab5",
     })
 
+    emu_src = app / "build" / "emu"
+    has_emu = (emu_src / "app.wasm").exists()
+
     def pages_header():
-        links = [
+        links = []
+        if has_emu:
+            links.append(("emu/", "Simulator"))
+        links += [
             ("#s1", "Quick Start"),
             ("#s2", "Controls"),
             ("#s3", "Tabla & Tihais"),
@@ -92,7 +98,16 @@ figure.shot img { width: 240px; }
     for img in sorted((app / "docs" / "img").iterdir()):
         if img.suffix.lower() in (".png", ".svg"):
             shutil.copy2(img, out / "img" / img.name)
-    print(f"build_docs: {out / 'index.html'} ({len(page)} B) + {len(list((out / 'img').iterdir()))} images")
+    if has_emu:
+        shutil.copytree(emu_src, out / "emu")
+        fonts_src = ROOT / "base" / "web" / "fonts"
+        if fonts_src.is_dir():
+            shutil.copytree(fonts_src, out / "fonts", dirs_exist_ok=True)
+        words_src = app / "web" / "words"
+        if words_src.is_dir():
+            shutil.copytree(words_src, out / "words", dirs_exist_ok=True)
+    print(f"build_docs: {out / 'index.html'} ({len(page)} B) + {len(list((out / 'img').iterdir()))} images"
+          f"{' + emu/' if has_emu else ''}")
 
 
 if __name__ == "__main__":
