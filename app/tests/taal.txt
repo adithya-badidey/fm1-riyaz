@@ -45,6 +45,9 @@ tap REC
 wait 500
 tap REC
 wait 50
+# tempo changes while playing wait until the end of the current cycle (Sam)
+expect tempo 160
+wait 7000
 expect tempo >95
 expect tempo <130
 tapkey b8

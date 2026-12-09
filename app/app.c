@@ -169,8 +169,8 @@ static struct {
     uint8_t seq_stamped;                  /* SEQ held + white key stamped a macro (suppress page flip) */
     uint32_t cyc_last;                    /* last cycle index processed by the cycle sequencer */
     uint32_t auto_rng;                    /* PRNG for cycle chance & RANDOM macro */
-    float tempo_mul;                      /* half or double tempo, waiting for the next sam (0 none) */
-    uint32_t mul_cycle;
+    float pend_tempo;                     /* queued tempo waiting for the next sam (0 none) */
+    uint32_t pend_tempo_cyc;
     uint32_t taps[8];                     /* REC: tap tempo */
     uint8_t ntaps;
     const char *aud_name;                 /* the bol auditioned with the tabla stopped, shown for a moment */
@@ -579,6 +579,7 @@ static void hk_turn(home_key_t *h, int knob, int32_t e)
     }
 }
 
+static void queue_tempo(float target, const char *label);
 static void live_key(uint32_t k)          /* tabla playing: trigger this key's configured accompaniment action */
 {
     const home_key_t *h;
@@ -678,11 +679,11 @@ static void live_key(uint32_t k)          /* tabla playing: trigger this key's c
         app_say("SILENCE", t);
         break;
     }
-    case HK_TEMPO:
-        ui.tempo_mul = h->param ? 2.0f : 0.5f;
-        ui.mul_cycle = ui.sq.cycle;
-        app_say(h->param ? "DOUBLE TEMPO" : "HALF TEMPO", "AT SAM");
+    case HK_TEMPO: {
+        float base = ui.pend_tempo > 0.0f ? ui.pend_tempo : pget(P_TEMPO);
+        queue_tempo(base * (h->param ? 2.0f : 0.5f), h->param ? "DOUBLE" : "HALF");
         break;
+    }
     case HK_AUTO:
         if (pgeti(P_AUTO)) {
             ui.auto_len = (uint8_t)pgeti(P_AUTO);
@@ -699,12 +700,35 @@ static void live_key(uint32_t k)          /* tabla playing: trigger this key's c
     case HK_CANCEL:
         seq_post(SQ_CANCEL, 0);
         ui.tihai_key = 0;
-        ui.tempo_mul = 0.0f;
+        ui.pend_tempo = 0.0f;
         app_say("CANCELLED", "");
         break;
     default:
         break;
     }
+}
+
+static void queue_tempo(float target, const char *label)
+{
+    char t[20] = "";
+    int v;
+    if (target < PARAMS[P_TEMPO].min) target = PARAMS[P_TEMPO].min;
+    if (target > PARAMS[P_TEMPO].max) target = PARAMS[P_TEMPO].max;
+    v = (int)(target + 0.5f);
+    target = (float)v;
+    if (!ui.sq.playing) {
+        params_set(P_TEMPO, target);
+        ui.pend_tempo = 0.0f;
+        text_cat_u32(t, (uint32_t)v);
+        app_say(label, t);
+    } else {
+        ui.pend_tempo = target;
+        ui.pend_tempo_cyc = ui.sq.cycle;
+        text_cat_u32(t, (uint32_t)v);
+        text_cat(t, " AT SAM");
+        app_say(label, t);
+    }
+    ui.redraw = 1;
 }
 
 static int ryz_str_eq(const char *a, const char *b)   /* (no C library on the FM-1) */
@@ -758,10 +782,7 @@ static void tap_tempo(void)
     } else {
         uint32_t n = ui.ntaps < 5u ? ui.ntaps : 5u, first = ui.taps[(ui.ntaps - n) & 7u];
         float ms = (float)(now - first) / (float)(n - 1u);
-        char t[12];
-        params_set(P_TEMPO, 60000.0f / ms);
-        params_text(P_TEMPO, t);
-        app_say("TAP TEMPO", t);
+        queue_tempo(60000.0f / ms, "TAP TEMPO");
     }
 }
 
@@ -909,12 +930,8 @@ static void input(void)
             continue;
         ui.redraw = 1;
         if (k == EN_SELECT) {
-            params_turn(P_TEMPO, e, 0);
-            if (ui.page != PG_HOME && ui.page != PG_TAAL && ui.page != PG_GLOBAL) {
-                char t[12];
-                params_text(P_TEMPO, t);
-                app_say("TEMPO", t);
-            }
+            float base = ui.pend_tempo > 0.0f ? ui.pend_tempo : pget(P_TEMPO);
+            queue_tempo(base + (float)e, "TEMPO");
         }
         else if (k == EN_ALGO)
             algo_turn(e);
@@ -934,6 +951,9 @@ static void input(void)
                     preset_turn(e);
                 } else if (id == P_VAR) {
                     algo_turn(e);
+                } else if (id == P_TEMPO) {
+                    float base = ui.pend_tempo > 0.0f ? ui.pend_tempo : pget(P_TEMPO);
+                    queue_tempo(base + (float)e, "TEMPO");
                 } else if (id >= 0) {
                     params_turn(id, e, fine);
                 }
@@ -1410,7 +1430,13 @@ static void pic_home(void)
         txt(8, 127, &FONT_XS, "TEMPO", COL_LABEL);
         params_text(P_TEMPO, s);
         txt(8, 140, &FONT_M, s, COL_TEXT);
-        txt(8, 165, &FONT_XS, LNAME[ly % 3], COL_SOFT);
+        if (ui.pend_tempo > 0.0f) {
+            char pt[12] = "-> ";
+            text_cat_u32(pt, (uint32_t)(ui.pend_tempo + 0.5f));
+            txt(8, 165, &FONT_XS, pt, COL_TABLA);
+        } else {
+            txt(8, 165, &FONT_XS, LNAME[ly % 3], COL_SOFT);
+        }
         txt_r(232, 127, &FONT_XS, "CYCLE", COL_LABEL);
         if (clen > 0) {
             int cur_c = q->playing ? (int)(q->cycle % (uint32_t)clen) + 1 : 1;
@@ -2117,9 +2143,15 @@ static void follow_seq(uint32_t now)
             }
         }
     }
-    if (ui.tempo_mul > 0.0f && ui.sq.cycle != ui.mul_cycle) {
-        params_set(P_TEMPO, pget(P_TEMPO) * ui.tempo_mul);
-        ui.tempo_mul = 0.0f;
+    if (!ui.sq.playing && ui.pend_tempo > 0.0f) {
+        params_set(P_TEMPO, ui.pend_tempo);
+        ui.pend_tempo = 0.0f;
+        ui.redraw = 1;
+    }
+    if (ui.pend_tempo > 0.0f && ui.sq.cycle != ui.pend_tempo_cyc) {
+        params_set(P_TEMPO, ui.pend_tempo);
+        ui.pend_tempo = 0.0f;
+        ui.redraw = 1;
     }
 }
 
