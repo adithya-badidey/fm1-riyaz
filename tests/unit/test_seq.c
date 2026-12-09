@@ -408,6 +408,62 @@ static void test_tihai_intensity(void)
     }
 }
 
+/* New accompanist modes: buildup (no tihai), bedam tihai, laggi, rela, silence, sam-only, and post-action silence */
+static void test_accompanist_modes(void)
+{
+    seq_in_t in = in_default(120, 50);
+    int i, silent = 0, c1;
+    /* 1. Buildup (2 cycles, peak 100, NO tihai) + 4 beats silence after Sam at matra 48 */
+    start(0, 0);
+    run(&in, 3 * spm(120));
+    seq_post(SQ_BUILDUP, (int16_t)((2 << 8) | 100));
+    seq_post(SQ_POST_REST, 4);
+    run(&in, 60 * spm(120));
+    c1 = count_cycle(2, 16, 120);              /* second buildup cycle (matras 32..47) should be denser than 16 */
+    CHECK(c1 > 32, "buildup cycle 2 has %d strokes (> 32, rising to 100)", c1);
+    for (i = 0; i < nev; i++) {
+        double m = ev[i].s / spm(120);
+        if (m > 48.5 && m < 52.5)              /* matras 49..52 must be silent (4 beats after sam at 48) */
+            silent++;
+    }
+    CHECK(silent == 0, "post-action 4-beat silence had %d stray strokes", silent);
+
+    /* 2. Laggi (1 cycle): 4 strokes per matra */
+    start(0, 0);
+    run(&in, 1 * spm(120));
+    seq_post(SQ_LAGGI, 1);
+    run(&in, 18 * spm(120));
+    CHECK(count_cycle(0, 16, 120) >= 56, "laggi cycle has %d strokes (>= 56)", count_cycle(0, 16, 120));
+
+    /* 3. Direct Silence (4 beats): zero strokes in matras 5..8 */
+    start(0, 0);
+    run(&in, 4 * spm(120));
+    seq_post(SQ_SILENCE, 4);
+    run(&in, 12 * spm(120));
+    silent = 0;
+    for (i = 0; i < nev; i++) {
+        double m = ev[i].s / spm(120);
+        if (m > 4.9 && m < 8.9)
+            silent++;
+    }
+    CHECK(silent == 0, "direct 4-beat silence had %d stray strokes", silent);
+
+    /* 4. Bedam tihai: breathless 4 strokes/matra into single Dha on sam at 16 */
+    start(0, 0);
+    run(&in, 2 * spm(120));
+    seq_post(SQ_BEDAM_IN, 1);
+    run(&in, 18 * spm(120));
+    {
+        int found_sam = 0, pre = 0;
+        for (i = 0; i < nev; i++) {
+            double m = ev[i].s / spm(120);
+            if (m >= 9.99 && m < 15.99) pre++;
+            if (fabs(m - 16.0) < 0.02 && ev[i].bol == bol_id("DHA")) found_sam = 1;
+        }
+        CHECK(pre == 24 && found_sam, "bedam tihai: 24 breathless strokes (%d) landing on Sam Dha (%d)", pre, found_sam);
+    }
+}
+
 int main(void)
 {
     test_library();
@@ -420,6 +476,7 @@ int main(void)
     test_humanise();
     test_emphasis();
     test_tihai_intensity();
+    test_accompanist_modes();
     printf(fails ? "seq: %d failed\n" : "seq: all passed\n", fails);
     return fails != 0;
 }

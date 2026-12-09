@@ -50,18 +50,38 @@ expect tempo <130
 tapkey b7
 wait 9000
 expect tempo <66
-# ARP: auto mode
-tap ARP
+# black key 7: auto mode (toggle on/off while playing)
+tapkey b6
 wait 30
 expect auto 4
-tap ARP
+tapkey b6
 wait 30
 expect auto 0
+# white key 9: buildup without tihai; white key 13: silence 4 beats
+tapkey w8
+wait 60
+expect mode 1
+tapkey b9
+wait 60
+expect mode 0
 # one PLAY on Home: plays on to sam, ends with Dha there
 tap PLAY
 wait 40000
 expect playing 0
-# stopped: a key auditions a bol; the card shows the drums
+# stopped on Home: holding a key opens the Home key editor (K1-4 edit while held, release exits)
+key w0 down
+wait 50
+expect edit_key 0
+turn K3 4
+wait 50
+expect hk.0.rest 4
+key w0 up
+wait 50
+expect edit_key -1
+# ARP opens the dedicated TABLA pad screen: keys play bols and groups
+tap ARP
+wait 50
+expect page 11
 wav audition.wav
 tapkey b0
 wait 100

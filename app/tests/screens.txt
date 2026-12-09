@@ -3,7 +3,16 @@
 wait 900
 shot screen-home-ready.png
 
-# Audition card while stopped on Home
+# Home Key Editor while holding a key on Home (stopped)
+key w15 down
+wait 100
+shot screen-home-edit.png
+key w15 up
+wait 60
+
+# Dedicated TABLA pad screen (ARP) playing DHA
+tap ARP
+wait 60
 tapkey b0
 wait 100
 shot screen-audition.png

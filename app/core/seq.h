@@ -15,10 +15,20 @@ enum {
     SQ_STOP_NOW,
     SQ_TAAL,                              /* arg: taal index (at sam while playing) */
     SQ_VAR,                               /* arg: variation index, at the next sam */
-    SQ_FILL,                              /* the variation's fill, ending on the next sam it fits before */
-    SQ_TIHAI_IN,                          /* arg 1: a tihai on the next sam it fits; 2..8: a build-up over that many
-                                             cycles from the next sam, then the tihai; 0 cancels */
-    SQ_CANCEL                             /* whatever is queued */
+    SQ_FILL,                              /* the variation's fill (mukhda), ending on the next sam it fits before */
+    SQ_TIHAI_IN,                          /* arg 1: a damdar tihai on the next sam it fits; 2..8: build-up + tihai; 0 cancels */
+    SQ_CANCEL,                            /* whatever is queued */
+    SQ_BEDAM_IN,                          /* arg 1..8: breathless bedam tihai (+ build-up for 2..8) into sam */
+    SQ_BUILDUP,                           /* arg: (cycles << 8) | peak (1..100) — intensity ramp with NO tihai */
+    SQ_LAGGI,                             /* arg: cycles (1..8) — driving cyclical laggi acceleration */
+    SQ_RELA,                              /* arg: cycles (1..8) — flowing rapid TiRaKiTa rela stream */
+    SQ_SILENCE,                           /* arg: beats (1..16) — immediate tabla dropout / dam */
+    SQ_SAM_ONLY,                          /* arg: cycles (1..8) — bare-bones Sam + Khali anchor */
+    SQ_POST_REST                          /* arg: beats (0..16) — silence beats after the active/queued action lands on sam */
+};
+
+enum {
+    SQM_NONE, SQM_BUILDUP, SQM_LAGGI, SQM_RELA, SQM_SILENCE, SQM_SAM_ONLY, SQM_BEDAM
 };
 
 typedef struct {                          /* what the render reads from the params each block */
@@ -42,6 +52,8 @@ typedef struct {                          /* a snapshot for the screen */
     uint8_t intensity;                    /* in effect now (a build-up raises it) */
     int8_t tihai_left;                    /* cycles until a tihai lands: 0 in its last cycle, -1 none */
     uint8_t phrase;                       /* 0 none, 1 a fill, 2 a tihai playing now */
+    uint8_t mode;                         /* SQM_* active accompanist mode */
+    int8_t mode_left;                     /* cycles (or beats for silence) remaining in mode; -1 none */
     uint8_t strokes[32];                  /* strokes in each matra of this cycle, as last made */
 } seq_state_t;
 

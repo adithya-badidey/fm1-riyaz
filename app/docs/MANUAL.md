@@ -53,7 +53,7 @@ The four coloured squares in the top-right header of `HOME` show what is soundin
 | `REC` | **Tap Tempo** from any screen. The first tap prompts `TAP TEMPO  TAP AGAIN`; subsequent taps average up to five taps (four intervals) across `10` to `360` and pulse the `REC` LED on the beat while playing. |
 | `OCT-` · `OCT+` | Step **Sa** down or up by one semitone from any page (`E2` to `E5`). All instruments retune immediately, including the tabla's pitched **dayan**. |
 | `SEL` | **Tap:** switch between a page's primary and secondary knob sets (indicated by the two dots `■ □` at the bottom right; on `SHRUTI BOX` set 1, opens/closes the selected reed). **Hold while turning `K1`–`K4`:** 10× fine adjustment on continuous knobs. |
-| `ARP` | Toggles **Auto** accompaniment mode (`ON` = occasional automatic fill or variation change every 4 cycles; adjust exact cycle count `0..16` on the Taal page). |
+| `ARP` | Opens the dedicated **Tabla** pad screen where all 27 keys play tabla bols and phrases anytime, with `TABLA`, `DAYAN`, `SPACE` and `EMPHASIS` knobs. |
 | `SAVE` | Saves every parameter and which instruments are armed to flash memory, restored on power-on. |
 | `MASTER` | Hardware output volume for the built-in speaker and headphone jack. |
 | `SELECT` | Adjusts **Tempo** (`10` to `360` matras per minute) smoothly from any screen without restarting or dropping beats. |
@@ -66,7 +66,9 @@ The four coloured squares in the top-right header of `HOME` show what is soundin
 ## 3. Home and live tabla
 
 ![Home while playing Teentaal with a four-cycle tihai build-up queued: TIHAI IN 4 at top right with countdown bars, TA 12/16 THEKA in the chakra](img/screen-tihai.png "Tihai build-up countdown on Home")
-![Home stopped while auditioning a bol from the keyboard: bayan and dayan drum diagrams showing GE and NA for DHA](img/screen-audition.png "Auditioning bols when stopped")
+![Home key editor while stopped: WHITE 16 G5 configured for TIHAI, 1 CYCLE + 4b REST, with ACTION, CYCLES and SILENCE knobs along the bottom](img/screen-home-edit.png "Editing a Home key while stopped")
+
+![Dedicated TABLA screen opened via ARP: Bayan (GE) and Dayan (NA) drums lit for DHA, live meters, and TABLA, DAYAN, SPACE, EMPHASIS knobs](img/screen-audition.png "The TABLA pad screen (ARP)")
 
 The **chakra** displays every matra of the cycle in a ring, with **Sam** (`X`) always at 12 o'clock, **Tali** vibhags numbered (`2`, `3`…), and **Khali** marked `0`. Small dots inside each matra show how many subdivisions sound in that beat, while the `BAYAN` and `DAYAN` bars pulse separately with the left and right drums.
 
@@ -78,25 +80,29 @@ The **chakra** displays every matra of the cycle in a ring, with **Sam** (`X`) a
 - **Below `50` down to `1`:** progressively thins less-essential strokes while keeping the cycle's skeleton intact — down to `25` (vibhag starts only) and `1` (Sam plus Khali's start).
 - **Above `50` up to `100`:** progressively subdivides matras leading into vibhag boundaries first, adding traditional fillers (`Dha/Ge`, `Ta/Ke`, `Ti/Ra/Ki/Ta`) up to four strokes in every matra at `100`.
 
-### Playing the keyboard while the tabla is running
+### Programmable Home keys (27 live accompaniment pads)
 
-On `HOME` (as well as `TAAL`, `SPACE` and `GLOBAL`), the 27 keys become a live performance desk while the tabla plays:
+Every one of the **27 keys** on `HOME` is an editable performance pad. **Hold any key while the tabla is stopped on `HOME`** to edit it with **`K1`–`K4`** (`K1` **ACTION**, `K2` **CYCLES / BEATS**, `K3` **SILENCE** beats after Sam `0..16`, `K4` **VAR / PEAK / SHIFT**); release the key when done, and press `SAVE` to keep your layout in flash.
 
-| Keys | Live action while tabla is playing |
+| Action | What it does while the tabla is playing |
 | --- | --- |
-| **White key 1** (`F3`) | **Tihai Now** — schedules the variation's three-fold *tihai* so its final stroke lands squarely on the next Sam it fits before, always at the current intensity or higher. |
-| **White keys 2 – 8** (`G3` – `F4`) | **Build-up + Tihai in 2 to 8 cycles** — starting from the next Sam, ramps Intensity smoothly up to `100` across `2..8` cycles and crowns the final cycle with a high-intensity tihai landing on Sam, then returns Intensity to your dial setting. Key LEDs count down each cycle; press the lit key again to cancel. |
-| **White keys 9 – 16** (`G4` – `G5`) | **Matra playhead LEDs** — light in sequence with the running matra so you can track the beat in your peripheral vision. |
-| **Black keys 1 – 5** (`F#3` – `D#4`) | Queue **Variation 1 – 5** to switch cleanly at the next Sam (the active variation's key stays lit). |
-| **Black key 6** (`F#4`) | **Fill into Sam** — plays a short *tukda* / fill phrase landing on the upcoming Sam. |
-| **Black key 7** (`G#4`) | Toggle **Auto** fills and variation changes on or off (lit when active). |
-| **Black key 8** (`A#4`) | **Half Tempo (`1/2x`, Thah)** — halves the tempo cleanly on the next Sam. |
-| **Black key 9** (`C#5`) | **Double Tempo (`2x`, Dugun)** — doubles the tempo cleanly on the next Sam. |
-| **Black key 10** (`D#5`) | **Cancel** any queued variation, fill, tihai build-up or tempo change. |
+| **THEKA / PRAKAR** | Switch cleanly to the basic *theka* or Variation `1..5` at the next Sam (+ optional post-Sam silence). |
+| **TIHAI** | Classic *Damdar Tihai* (with breath/gap) in `1` cycle or with a `2..8` cycle intensity build-up landing on Sam (+ optional silence after Sam). |
+| **BEDAM** | Breathless *Bedam Tihai* — three contiguous rapid phrases with zero pause cascading straight into Sam. |
+| **BUILDUP** | Smooth intensity ramp over `1..8` cycles up to a target peak (`50..100`) **without a tihai**, returning cleanly to your dial at Sam. |
+| **MUKHDA** | Short crisp *mukhda / tukda* fill phrase leading into the next Sam. |
+| **LAGGI** | Energetic, fast cyclical *laggi* acceleration (`1..8` cycles) inspired by Thumri, Dadra and Bhajan accompaniment. |
+| **RELA** | Flowing rapid *Ti-Ra-Ki-Ta / Dhi-Na-Gi-Na* "train" stream (`1..8` cycles) resolving on Sam. |
+| **SILENCE** | Immediate tabla dropout (*dam*) for `1..16` beats while the cycle clock keeps running silently, re-entering right on beat. |
+| **SAM ONLY** | Bare-bones Sam + Khali anchor (`1..8` cycles) leaving wide-open space for exposed vocal or instrumental phrasing. |
+| **TEMPO** | Halve (`1/2x`, Thah) or double (`2x`, Dugun) the tempo cleanly on the next Sam. |
+| **AUTO / CANCEL** | Toggle automatic fills/variations, or cancel any queued phrase, build-up, silence or tempo shift. |
 
-### Auditioning bols when stopped
+By default: **White keys 1–8** trigger `TIHAI` (`1..8` cycles), **White keys 9–16** trigger `BUILDUP` (2 cyc), `LAGGI` (2 cyc), `RELA` (1 cyc), `BEDAM` (1 cyc), `SILENCE` (4 beats), `SILENCE` (8 beats), `SAM ONLY` (1 cyc), and `TIHAI + 4b REST`; **Black keys 1–11** trigger `THEKA`, `PRAKAR 2..5`, `MUKHDA`, `AUTO`, `1/2x`, `2x`, `CANCEL`, and `BUILDUP` (4 cyc).
 
-When the tabla is stopped on `HOME` or `TAAL`, the 27 keys become a playable **bol palette** with a visual drum card showing which hand strikes **Bayan** and **Dayan**:
+### The dedicated Tabla pad screen (`ARP`)
+
+Press **`ARP`** from any screen to open **`TABLA`**, where all **27 keys (`F3` – `G5`)** always play tabla bols and multi-stroke phrases — whether the sequencer is playing or stopped — with a live Bayan/Dayan drum display and `TABLA`, `DAYAN`, `SPACE` and `EMPHASIS` knobs:
 
 - **11 Black keys (`F#3` – `F#5`):** core single strokes — `DHA`, `DHIN`, `DHI`, `TA`, `TIN`, `TUN`, `GE`, `GHE`, `KE`, `TI`, `RE`.
 - **16 White keys (`F3` – `G5`):** remaining bols and multi-stroke phrases timed evenly across one matra at the current tempo — `DHET`, `KAT`, `TIT`, `TA`, `NA`, `TE`, `GE`, `GIN`, `KRAN`, `DHAGE`, `TITA`, `TIRAKITA`, `KITATAKA`, `DHATI`, `GHEN`, `TAS`.

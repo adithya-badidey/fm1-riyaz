@@ -29,6 +29,7 @@ enum {
     PG_SPACE,
     PG_GLOBAL, PG_GLOBAL_MIDI,
     PG_TAAL,
+    PG_TABLA,
     NPAGES
 };
 /* each page: its title, instrument, two sets of four knobs (-1 none); string and reed knobs are relative to the
@@ -43,7 +44,7 @@ typedef struct {
 #define SEL_REED 2000                     /* the selected reed's cents, open */
 static const page_t PAGES[NPAGES] = {
     [PG_HOME] = {"HOME", INST_NONE, {{P_TABLA_LEVEL, P_TP1_LEVEL, P_TP2_LEVEL, P_SH_LEVEL}, {-1, -1, -1, -1}},
-                 "ALGO intensity, SELECT/REC tempo"},
+                 "Hold key: edit, ARP: tabla"},
     [PG_TP_STRINGS] = {"STRINGS", INST_TP1, {{SEL_STRING + 0, SEL_STRING + 2, SEL_STRING + 3, P_TP1_CYCLE},
                                              {SEL_STRING + 1, P_TP1_NSTR, -1, -1}},
                        "Keys play note, ALGO string"},
@@ -66,7 +67,59 @@ static const page_t PAGES[NPAGES] = {
     [PG_GLOBAL_MIDI] = {"MIDI", INST_NONE, {{-1, -1, -1, -1}, {-1, -1, -1, -1}}, "GLO: back to Sa and tempo"},
     [PG_TAAL] = {"TAAL", INST_TABLA, {{P_HUMAN_T, P_HUMAN_V, P_EMPHASIS, P_AUTO}, {P_TABLA_LEVEL, P_TABLA_SEND, -1, -1}},
                  "PRESET taal, ALGO variation"},
+    [PG_TABLA] = {"TABLA", INST_TABLA, {{P_TABLA_LEVEL, P_DAYAN, P_TABLA_SEND, P_EMPHASIS}, {-1, -1, -1, -1}},
+                  "Keys play bols, PLAY start/stop"},
 };
+
+/* ------------------------------------------------------------------------------- programmable home keys --- */
+enum {
+    HK_NONE, HK_THEKA, HK_PRAKAR, HK_TIHAI, HK_BEDAM, HK_BUILDUP, HK_FILL,
+    HK_LAGGI, HK_RELA, HK_SILENCE, HK_SAM_ONLY, HK_TEMPO, HK_AUTO, HK_CANCEL,
+    NHK_ACT
+};
+static const char *const HK_NAME[NHK_ACT] = {
+    "NONE", "THEKA", "PRAKAR", "TIHAI", "BEDAM", "BUILDUP", "MUKHDA",
+    "LAGGI", "RELA", "SILENCE", "SAM ONLY", "TEMPO", "AUTO", "CANCEL"
+};
+typedef struct __attribute__((packed)) {
+    uint8_t act;                          /* HK_* */
+    uint8_t dur;                          /* cycles (1..8) or beats (1..16 for SILENCE) */
+    uint8_t rest;                         /* post-action silence beats after Sam (0..16) */
+    uint8_t param;                        /* PRAKAR var 1..5, BUILDUP peak 50..100, TEMPO 0=half 1=double */
+} home_key_t;
+static home_key_t hk[NKEYS];
+
+static void home_keys_defaults(void)
+{
+    static const uint8_t W[16] = PLAT_WHITE_KEYS, B[11] = PLAT_BLACK_KEYS;
+    int i;
+    memset(hk, 0, sizeof hk);
+    /* White keys 1..8: Damdar Tihai in 1..8 cycles (with build-up on 2..8) */
+    for (i = 0; i < 8; i++) {
+        hk[W[i]].act = HK_TIHAI;
+        hk[W[i]].dur = (uint8_t)(i + 1);
+    }
+    /* White keys 9..16: authentic accompanist devices (buildup without tihai, laggi, rela, bedam, silence, sam-only) */
+    hk[W[8]]  = (home_key_t){HK_BUILDUP,  2, 0, 100};
+    hk[W[9]]  = (home_key_t){HK_LAGGI,    2, 0, 0};
+    hk[W[10]] = (home_key_t){HK_RELA,     1, 0, 0};
+    hk[W[11]] = (home_key_t){HK_BEDAM,    1, 0, 0};
+    hk[W[12]] = (home_key_t){HK_SILENCE,  4, 0, 0};
+    hk[W[13]] = (home_key_t){HK_SILENCE,  8, 0, 0};
+    hk[W[14]] = (home_key_t){HK_SAM_ONLY, 1, 0, 0};
+    hk[W[15]] = (home_key_t){HK_TIHAI,    1, 4, 0};    /* Tihai landing on Sam + 4 beats silence after */
+    /* Black keys 1..5: Theka & Prakars 2..5 */
+    hk[B[0]] = (home_key_t){HK_THEKA, 1, 0, 0};
+    for (i = 1; i < 5; i++)
+        hk[B[i]] = (home_key_t){HK_PRAKAR, 1, 0, (uint8_t)(i + 1)};
+    /* Black keys 6..11: Mukhda fill, Auto, Half/Double tempo, Cancel, 4-cycle Buildup */
+    hk[B[5]]  = (home_key_t){HK_FILL,    1, 0, 0};
+    hk[B[6]]  = (home_key_t){HK_AUTO,    1, 0, 0};
+    hk[B[7]]  = (home_key_t){HK_TEMPO,   1, 0, 0};     /* 1/2x at Sam */
+    hk[B[8]]  = (home_key_t){HK_TEMPO,   1, 0, 1};     /* 2x at Sam */
+    hk[B[9]]  = (home_key_t){HK_CANCEL,  1, 0, 0};
+    hk[B[10]] = (home_key_t){HK_BUILDUP, 4, 0, 100};
+}
 static const uint16_t INST_COL[5] = {COL_TABLA, COL_TP1, COL_TP2, COL_SHRUTI, COL_TEXT};
 
 static struct {
@@ -80,8 +133,9 @@ static struct {
     uint32_t last_draw;
     uint8_t redraw;
     uint8_t armed;                        /* which instruments a held PLAY starts: bit INST_* */
-    uint8_t tihai_key;                    /* the tihai key pressed (1..8), lit until the tihai lands; 0 none */
+    uint8_t tihai_key;                    /* active tihai/mode key + 1 (0 = none) */
     uint32_t tihai_at;
+    int8_t edit_key;                      /* Home key editor: 0..26 when editing while stopped, -1 off */
     float tempo_mul;                      /* half or double tempo, waiting for the next sam (0 none) */
     uint32_t mul_cycle;
     uint32_t taps[8];                     /* REC: tap tempo */
@@ -99,14 +153,22 @@ static float space_mem[ENGINE_SPACE_FLOATS] PLAT_POOL;
 /* -------------------------------------------------------------------------------------------- session --- */
 /* the session: (id, value) pairs (DESIGN.md Section 8), so any later Riyaz reads it */
 #define SESSION_MAGIC_V1 0x315A5952u       /* "RYZ1" (171 saved params, before P_EMPHASIS at 17) */
-#define SESSION_MAGIC 0x325A5952u          /* "RYZ2" */
+#define SESSION_MAGIC_V2 0x325A5952u       /* "RYZ2" (172 saved params, before programmable home keys) */
+#define SESSION_MAGIC 0x335A5952u          /* "RYZ3" (params + 27 programmable home keys) */
 typedef struct __attribute__((packed)) { uint16_t id; float v; } pv_t;
-typedef struct __attribute__((packed)) { uint32_t magic; uint16_t n; uint8_t armed, rsv; pv_t pv[P_COUNT]; } session_t;
+typedef struct __attribute__((packed)) {
+    uint32_t magic;
+    uint16_t n;
+    uint8_t armed, rsv;
+    pv_t pv[P_COUNT];
+    home_key_t hk[NKEYS];
+} session_t;
 static session_t ses;
 
 static int session_save(void)
 {
     int i, n = 0;
+    uint32_t pv_bytes;
     ses.magic = SESSION_MAGIC;
     for (i = 0; i < P_COUNT; i++)
         if (!(PARAMS[i].flags & PF_NOSAVE)) {
@@ -116,17 +178,23 @@ static int session_save(void)
         }
     ses.n = (uint16_t)n;
     ses.armed = ui.armed;
-    return plat_store_save(OBJ_SETTINGS, &ses, (uint32_t)(8 + 6 * n));
+    pv_bytes = (uint32_t)(8 + 6 * n);
+    memcpy(((uint8_t *)&ses) + pv_bytes, hk, sizeof hk);
+    return plat_store_save(OBJ_SETTINGS, &ses, pv_bytes + (uint32_t)sizeof hk);
 }
 
 static void session_load(void)
 {
     int got = plat_store_load(OBJ_SETTINGS, &ses, sizeof ses), i;
     params_defaults();
+    home_keys_defaults();
     ui.armed = 1u << INST_TABLA | 1u << INST_TP1 | 1u << INST_TP2;
-    if (got >= 8 && (ses.magic == SESSION_MAGIC || (ses.magic == SESSION_MAGIC_V1 && ses.n == 171u)) &&
+    if (got >= 8 &&
+        (ses.magic == SESSION_MAGIC || ses.magic == SESSION_MAGIC_V2 ||
+         (ses.magic == SESSION_MAGIC_V1 && ses.n == 171u)) &&
         8 + 6 * (int)ses.n <= got) {
         int v1 = ses.magic == SESSION_MAGIC_V1;
+        int pv_bytes = 8 + 6 * (int)ses.n;
         for (i = 0; i < ses.n; i++) {
             uint16_t id = ses.pv[i].id;
             if (v1 && id >= 17u)
@@ -135,6 +203,12 @@ static void session_load(void)
                 params_set(id, ses.pv[i].v);
         }
         ui.armed = ses.armed;
+        if (ses.magic == SESSION_MAGIC && pv_bytes + (int)sizeof hk <= got) {
+            memcpy(hk, ((const uint8_t *)&ses) + pv_bytes, sizeof hk);
+            for (i = 0; i < NKEYS; i++)
+                if (hk[i].act >= NHK_ACT)
+                    hk[i].act = HK_NONE;
+        }
     }
     /* power-on: everything stopped (FR-1) */
     live[P_TP1_ON] = live[P_TP2_ON] = live[P_SH_ON] = live[P_TABLA_ON] = 0.0f;
@@ -144,6 +218,7 @@ static void session_load(void)
 void app_init(void)
 {
     memset(&ui, 0, sizeof ui);               /* (a restart starts on Home: the simulator's reboot keeps RAM) */
+    ui.edit_key = -1;
     session_load();
     two_cores = plat_cpu2_set(1) == 0;
     {
@@ -259,6 +334,7 @@ static void go(int page)
 {
     ui.page = (uint8_t)page;
     ui.set = 0;
+    ui.edit_key = -1;
     ui.redraw = 1;
 }
 
@@ -295,6 +371,7 @@ static void page_button(int b)
         }
         break;
     case B_SEQ: go(PG_TAAL); break;
+    case B_ARP: go(PG_TABLA); break;
     default: break;
     }
 }
@@ -358,7 +435,9 @@ static void sa_step(int d)
 
 static void sel_press(void)
 {
-    if (ui.page == PG_SHRUTI && ui.set == 0) {          /* SEL opens or closes the outlined reed */
+    if (ui.page == PG_HOME && ui.edit_key >= 0) {
+        ui.edit_key = -1;
+    } else if (ui.page == PG_SHRUTI && ui.set == 0) {          /* SEL opens or closes the outlined reed */
         int id = P_SH_OPEN0 + ui.reed;
         params_set(id, (float)!pgeti(id));
     } else if (PAGES[ui.page].k[1][0] >= 0) {
@@ -415,54 +494,146 @@ static int bol_named(const char *n)
     return 2;
 }
 
-static void live_key(uint32_t k)          /* the tabla playing: black keys are live controls, white 1-8 tihai keys */
+static void hk_turn(home_key_t *h, int knob, int32_t e)
 {
-    int b = black_index(k), w = white_index(k);
-    char t[16];
-    if (b >= 0 && b < 5) {
+    if (knob == 0) {
+        int a = clamp((int32_t)h->act + e, 0, NHK_ACT - 1);
+        h->act = (uint8_t)a;
+        if (h->act == HK_SILENCE && h->dur == 0) h->dur = 4;
+        else if (h->act != HK_SILENCE && (h->dur < 1 || h->dur > 8)) h->dur = 1;
+        if (h->act == HK_PRAKAR && (h->param < 1 || h->param > 5)) h->param = 2;
+        if (h->act == HK_BUILDUP && (h->param < 50 || h->param > 100)) h->param = 100;
+        if (h->act == HK_TEMPO && h->param > 1) h->param = 0;
+    } else if (knob == 1) {
+        int hi = h->act == HK_SILENCE ? 16 : 8;
+        h->dur = (uint8_t)clamp((int32_t)(h->dur ? h->dur : 1) + e, 1, hi);
+    } else if (knob == 2) {
+        h->rest = (uint8_t)clamp((int32_t)h->rest + e, 0, 16);
+    } else if (knob == 3) {
+        if (h->act == HK_PRAKAR)
+            h->param = (uint8_t)clamp((int32_t)(h->param ? h->param : 1) + e, 1, 5);
+        else if (h->act == HK_BUILDUP)
+            h->param = (uint8_t)clamp((int32_t)(h->param ? h->param : 100) + e * 5, 50, 100);
+        else if (h->act == HK_TEMPO)
+            h->param = (uint8_t)clamp((int32_t)h->param + e, 0, 1);
+    }
+}
+
+static void live_key(uint32_t k)          /* tabla playing: trigger this key's configured accompaniment action */
+{
+    const home_key_t *h;
+    char t[20];
+    if (k >= NKEYS)
+        return;
+    h = &hk[k];
+    t[0] = 0;
+    switch (h->act) {
+    case HK_NONE:
+        return;
+    case HK_THEKA:
+    case HK_PRAKAR: {
         const taal_t *ta = &TAALS[ui.sq.taal % NTAALS];
-        if (b < ta->nvar) {
-            params_set(P_VAR, (float)b);
-            seq_post(SQ_VAR, (int16_t)b);
-            app_say(ta->vars[b].name, "AT SAM");
+        int v = h->act == HK_THEKA ? 0 : (h->param > 0 ? (int)h->param - 1 : 1);
+        if (v < ta->nvar) {
+            params_set(P_VAR, (float)v);
+            seq_post(SQ_VAR, (int16_t)v);
+            seq_post(SQ_POST_REST, (int16_t)h->rest);
+            app_say(ta->vars[v].name, "AT SAM");
         } else {
             app_say("NO VARIATION", "");
         }
-    } else if (b == 5) {
+        break;
+    }
+    case HK_TIHAI:
+    case HK_BEDAM: {
+        int n = h->dur < 1 ? 1 : h->dur > 8 ? 8 : h->dur;
+        if (ui.tihai_key == k + 1u) {
+            seq_post(SQ_CANCEL, 0);
+            ui.tihai_key = 0;
+            app_say(HK_NAME[h->act], "CANCELLED");
+        } else {
+            seq_post(h->act == HK_BEDAM ? SQ_BEDAM_IN : SQ_TIHAI_IN, (int16_t)n);
+            seq_post(SQ_POST_REST, (int16_t)h->rest);
+            ui.tihai_key = (uint8_t)(k + 1u);
+            ui.tihai_at = plat_ms();
+            if (n == 1)
+                text_cat(t, "AT SAM");
+            else {
+                text_cat(t, "IN ");
+                text_cat_u32(t, (uint32_t)n);
+            }
+            app_say(HK_NAME[h->act], t);
+        }
+        break;
+    }
+    case HK_BUILDUP: {
+        int n = h->dur < 1 ? 1 : h->dur > 8 ? 8 : h->dur;
+        int pk = h->param >= 50 && h->param <= 100 ? h->param : 100;
+        if (ui.tihai_key == k + 1u) {
+            seq_post(SQ_CANCEL, 0);
+            ui.tihai_key = 0;
+            app_say("BUILDUP", "CANCELLED");
+        } else {
+            seq_post(SQ_BUILDUP, (int16_t)((n << 8) | pk));
+            seq_post(SQ_POST_REST, (int16_t)h->rest);
+            ui.tihai_key = (uint8_t)(k + 1u);
+            ui.tihai_at = plat_ms();
+            text_cat_u32(t, (uint32_t)n);
+            text_cat(t, n == 1 ? " CYCLE" : " CYCLES");
+            app_say("BUILDUP", t);
+        }
+        break;
+    }
+    case HK_FILL:
         seq_post(SQ_FILL, 0);
-        app_say("FILL", "INTO SAM");
-    } else if (b == 6) {
+        seq_post(SQ_POST_REST, (int16_t)h->rest);
+        app_say("MUKHDA", "INTO SAM");
+        break;
+    case HK_LAGGI:
+    case HK_RELA:
+    case HK_SAM_ONLY: {
+        int n = h->dur < 1 ? 1 : h->dur > 8 ? 8 : h->dur;
+        uint8_t cmd = h->act == HK_LAGGI ? SQ_LAGGI : h->act == HK_RELA ? SQ_RELA : SQ_SAM_ONLY;
+        if (ui.tihai_key == k + 1u) {
+            seq_post(SQ_CANCEL, 0);
+            ui.tihai_key = 0;
+            app_say(HK_NAME[h->act], "CANCELLED");
+        } else {
+            seq_post(cmd, (int16_t)n);
+            seq_post(SQ_POST_REST, (int16_t)h->rest);
+            ui.tihai_key = (uint8_t)(k + 1u);
+            ui.tihai_at = plat_ms();
+            text_cat_u32(t, (uint32_t)n);
+            text_cat(t, n == 1 ? " CYCLE" : " CYCLES");
+            app_say(HK_NAME[h->act], t);
+        }
+        break;
+    }
+    case HK_SILENCE: {
+        int b = h->dur < 1 ? 4 : h->dur > 16 ? 16 : h->dur;
+        seq_post(SQ_SILENCE, (int16_t)b);
+        text_cat_u32(t, (uint32_t)b);
+        text_cat(t, b == 1 ? " BEAT" : " BEATS");
+        app_say("SILENCE", t);
+        break;
+    }
+    case HK_TEMPO:
+        ui.tempo_mul = h->param ? 2.0f : 0.5f;
+        ui.mul_cycle = ui.sq.cycle;
+        app_say(h->param ? "DOUBLE TEMPO" : "HALF TEMPO", "AT SAM");
+        break;
+    case HK_AUTO:
         params_set(P_AUTO, pgeti(P_AUTO) ? 0.0f : 4.0f);
         app_say("AUTO", pgeti(P_AUTO) ? "ON" : "OFF");
-    } else if (b == 7 || b == 8) {
-        ui.tempo_mul = b == 7 ? 0.5f : 2.0f;
-        ui.mul_cycle = ui.sq.cycle;
-        app_say(b == 7 ? "HALF TEMPO" : "DOUBLE TEMPO", "AT SAM");
-    } else if (b == 9) {
+        break;
+    case HK_CANCEL:
         seq_post(SQ_CANCEL, 0);
         ui.tihai_key = 0;
         ui.tempo_mul = 0.0f;
         app_say("CANCELLED", "");
-    } else if (w >= 0 && w < 8) {
-        int n = w + 1;
-        if (ui.tihai_key == n) {          /* the lit key again: cancel */
-            seq_post(SQ_TIHAI_IN, 0);
-            ui.tihai_key = 0;
-            app_say("TIHAI", "CANCELLED");
-        } else {
-            seq_post(SQ_TIHAI_IN, (int16_t)n);
-            ui.tihai_key = (uint8_t)n;
-            ui.tihai_at = plat_ms();
-            t[0] = 0;
-            if (n == 1)
-                text_cat(t, "AT SAM");
-            else {
-                char d[4] = {(char)('0' + n), 0};
-                text_cat(t, "IN ");
-                text_cat(t, d);
-            }
-            app_say("TIHAI", t);
-        }
+        break;
+    default:
+        break;
     }
 }
 
@@ -526,6 +697,11 @@ static void tap_tempo(void)
 
 static void key_down(uint32_t k)
 {
+    /* TABLA page (ARP): all 27 keys always play tabla bols & phrases */
+    if (ui.page == PG_TABLA) {
+        audition(k);
+        return;
+    }
     /* tanpura pages: the 27 keys (F3..G5) play the tanpura at the pressed note */
     if (ui.page >= PG_TP_STRINGS && ui.page <= PG_TP_SPACE) {
         static const char *const NOTE[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
@@ -557,6 +733,12 @@ static void key_down(uint32_t k)
         live_key(k);
         return;
     }
+    /* HOME while stopped: pressing any key selects it for editing its live action */
+    if (ui.page == PG_HOME) {
+        ui.edit_key = (int8_t)k;
+        ui.redraw = 1;
+        return;
+    }
     audition(k);
 }
 
@@ -570,13 +752,28 @@ static void input(void)
     for (k = 0; k < NKEYS; k++)
         if ((keys >> k & 1u) && !(ui.keys >> k & 1u))
             key_down(k);
+    /* Home key editor: active only while holding a key on Home with the tabla stopped */
+    if (ui.page == PG_HOME && !ui.sq.playing) {
+        if (ui.edit_key >= 0 && !(keys >> (uint32_t)ui.edit_key & 1u)) {
+            ui.edit_key = -1;
+            for (k = 0; k < NKEYS; k++)
+                if (keys >> k & 1u) {
+                    ui.edit_key = (int8_t)k;
+                    break;
+                }
+            ui.redraw = 1;
+        }
+    } else if (ui.edit_key >= 0) {
+        ui.edit_key = -1;
+        ui.redraw = 1;
+    }
     fine = (btn >> B_SEL) & 1u;
     for (k = 0; k < NB; k++) {
         uint32_t bit = 1u << k;
         if (!(btn & bit) || (ui.btn & bit))
             continue;
         switch (k) {
-        case B_HOME: case B_ENV: case B_LFO: case B_EDIT: case B_FX: case B_GLO: case B_SEQ:
+        case B_HOME: case B_ENV: case B_LFO: case B_EDIT: case B_FX: case B_GLO: case B_SEQ: case B_ARP:
             page_button((int)k);
             break;
         case B_PLAY:
@@ -587,10 +784,6 @@ static void input(void)
         case B_OCTUP: sa_step(1); break;
         case B_SEL: sel_press(); break;
         case B_REC: tap_tempo(); break;
-        case B_ARP:
-            params_set(P_AUTO, pgeti(P_AUTO) ? 0.0f : 4.0f);
-            app_say("AUTO", pgeti(P_AUTO) ? "ON" : "OFF");
-            break;
         case B_SAVE:
             app_say("SAVE", session_save() == 0 ? "DONE" : "FAILED");
             break;
@@ -624,13 +817,17 @@ static void input(void)
         else if (k == EN_PRESET)
             preset_turn(e);
         else if (k >= EN_K1) {
-            int id = knob_param((int)(k - EN_K1));
-            if (id >= 0)
-                params_turn(id, e, fine);
-            if (id == P_TP1_NSTR || id == P_TP2_NSTR)
-                ui.string = (uint8_t)clamp(ui.string, 0, pgeti(id) - 1);
-            if (id == P_TP_LINK && pgeti(P_TP_LINK))
-                params_link_copy(ui.tp);
+            if (ui.page == PG_HOME && !ui.sq.playing && ui.edit_key >= 0) {
+                hk_turn(&hk[ui.edit_key], (int)(k - EN_K1), e);
+            } else {
+                int id = knob_param((int)(k - EN_K1));
+                if (id >= 0)
+                    params_turn(id, e, fine);
+                if (id == P_TP1_NSTR || id == P_TP2_NSTR)
+                    ui.string = (uint8_t)clamp(ui.string, 0, pgeti(id) - 1);
+                if (id == P_TP_LINK && pgeti(P_TP_LINK))
+                    params_link_copy(ui.tp);
+            }
         }
     }
     if (keys != ui.keys || btn != ui.btn)
@@ -655,11 +852,17 @@ static void input(void)
             for (k = 0; k < 25u; k++)
                 if (pgeti(P_SH_OPEN0 + (int)k))
                     lk |= 1u << k;
+        } else if (ui.page == PG_HOME && !ui.sq.playing && ui.edit_key >= 0) {
+            lk |= 1u << (uint32_t)ui.edit_key;
+        } else if (ui.page == PG_TABLA) {
+            lk = 0;
         } else if (ui.sq.playing) {
             int left = ui.sq.tihai_left;
             if (left >= 0)                    /* white keys 1..N lit, one going out at each sam */
                 for (k = 0; k <= (uint32_t)(left < 7 ? left : 7); k++)
                     lk |= 1u << WK[k];
+            if (ui.tihai_key > 0 && ui.tihai_key <= NKEYS)
+                lk |= 1u << (uint32_t)(ui.tihai_key - 1u);
             lk |= 1u << WK[8 + ui.sq.matra % 8u];   /* keys 9-16: the playhead */
             if (ui.sq.var < 5u)
                 lk |= 1u << BK[ui.sq.var];
@@ -747,6 +950,58 @@ static void strip_and_footer(uint16_t col)
 {
     int k;
     const page_t *p = &PAGES[ui.page];
+    if (ui.page == PG_HOME && !ui.sq.playing && ui.edit_key >= 0) {
+        const home_key_t *h = &hk[ui.edit_key];
+        for (k = 0; k < 4; k++) {
+            int32_t x = k * 60 + 5, bar = 0;
+            const char *lab = "";
+            char val[16] = "";
+            if (k == 0) {
+                lab = "ACTION";
+                text_cat(val, HK_NAME[h->act % NHK_ACT]);
+                bar = (int32_t)(50u * h->act / (NHK_ACT - 1u));
+            } else if (k == 1 && (h->act == HK_TIHAI || h->act == HK_BEDAM || h->act == HK_BUILDUP ||
+                                  h->act == HK_LAGGI || h->act == HK_RELA || h->act == HK_SAM_ONLY ||
+                                  h->act == HK_SILENCE)) {
+                int hi = h->act == HK_SILENCE ? 16 : 8;
+                int v = h->dur < 1 ? 1 : h->dur > hi ? hi : h->dur;
+                lab = h->act == HK_SILENCE ? "BEATS" : "CYCLES";
+                text_cat_u32(val, (uint32_t)v);
+                bar = (int32_t)(50 * v / hi);
+            } else if (k == 2 && h->act != HK_NONE && h->act != HK_SILENCE && h->act != HK_TEMPO &&
+                       h->act != HK_AUTO && h->act != HK_CANCEL) {
+                lab = "SILENCE";
+                text_cat_u32(val, h->rest);
+                if (h->rest) text_cat(val, " b");
+                bar = (int32_t)(50u * h->rest / 16u);
+            } else if (k == 3) {
+                if (h->act == HK_PRAKAR) {
+                    int v = h->param < 1 ? 1 : h->param > 5 ? 5 : h->param;
+                    lab = "VAR";
+                    text_cat_u32(val, (uint32_t)v);
+                    bar = (int32_t)(50 * v / 5);
+                } else if (h->act == HK_BUILDUP) {
+                    int pk = h->param >= 50 && h->param <= 100 ? h->param : 100;
+                    lab = "PEAK";
+                    text_cat_u32(val, (uint32_t)pk);
+                    bar = (int32_t)(50 * (pk - 50) / 50);
+                } else if (h->act == HK_TEMPO) {
+                    lab = "SHIFT";
+                    text_cat(val, h->param ? "2x" : "1/2x");
+                    bar = h->param ? 50 : 25;
+                }
+            }
+            if (!lab[0])
+                continue;
+            txt(x, 182 - BAND, &FONT_XS, lab, COL_LABEL);
+            txt(x, 195 - BAND, &FONT_B, val, COL_TEXT);
+            cv_rect(x, 214 - BAND, 50, 3, COL_RULE);
+            cv_rect(x, 214 - BAND, bar, 3, COL_TABLA);
+        }
+        cv_rect(0, 222 - BAND, 240, 18, COL_FOOT);
+        txt(8, 225 - BAND, &FONT_XS, "Release key when done", COL_LABEL);
+        return;
+    }
     for (k = 0; k < 4; k++) {
         int id = knob_param(k);
         int32_t x = k * 60 + 5;
@@ -812,15 +1067,70 @@ static void pic_home(void)
     const int32_t cx = 120, cy = 103, r = 54, rl = 69;
     char s[24];
     float pulse = engine_drum(0) > engine_drum(1) ? engine_drum(0) : engine_drum(1);
+    /* Home key editor while stopped: clean full panel with no chakra peeking behind it */
+    if (!q->playing && ui.edit_key >= 0) {
+        static const char *const NOTE[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+        const home_key_t *h = &hk[ui.edit_key];
+        int w = white_index((uint32_t)ui.edit_key), b = black_index((uint32_t)ui.edit_key);
+        int midi = 53 + ui.edit_key;
+        char kname[24] = "", sub[32] = "";
+        char oct_ch[2] = {(char)('0' + (midi / 12 - 1)), 0};
+        if (w >= 0) {
+            text_cat(kname, "WHITE ");
+            text_cat_u32(kname, (uint32_t)(w + 1));
+        } else {
+            text_cat(kname, "BLACK ");
+            text_cat_u32(kname, (uint32_t)(b + 1));
+        }
+        text_cat(kname, "  ");
+        text_cat(kname, NOTE[midi % 12]);
+        text_cat(kname, oct_ch);
+        cv_rect(10, 32, 220, 140, COL_CELL);
+        box(10, 32, 220, 140, COL_TABLA);
+        txt_c(120, 42, &FONT_XS, kname, COL_LABEL);
+        txt_c(120, 68, &FONT_L, HK_NAME[h->act % NHK_ACT], COL_TEXT);
+        if (h->act == HK_PRAKAR) {
+            text_cat(sub, "VARIATION ");
+            text_cat_u32(sub, h->param ? h->param : 2u);
+        } else if (h->act == HK_BUILDUP) {
+            text_cat_u32(sub, h->dur ? h->dur : 1u);
+            text_cat(sub, " CYC, PEAK ");
+            text_cat_u32(sub, h->param >= 50 ? h->param : 100u);
+        } else if (h->act == HK_SILENCE) {
+            text_cat(sub, "DROP OUT ");
+            text_cat_u32(sub, h->dur ? h->dur : 4u);
+            text_cat(sub, " BEATS");
+        } else if (h->act == HK_TEMPO) {
+            text_cat(sub, h->param ? "DOUBLE (2x) AT SAM" : "HALF (1/2x) AT SAM");
+        } else if (h->act == HK_TIHAI || h->act == HK_BEDAM || h->act == HK_LAGGI ||
+                   h->act == HK_RELA || h->act == HK_SAM_ONLY) {
+            text_cat_u32(sub, h->dur ? h->dur : 1u);
+            text_cat(sub, (h->dur <= 1) ? " CYCLE" : " CYCLES");
+        }
+        if (h->rest && h->act != HK_NONE && h->act != HK_SILENCE && h->act != HK_TEMPO &&
+            h->act != HK_AUTO && h->act != HK_CANCEL) {
+            if (sub[0]) text_cat(sub, " + ");
+            text_cat_u32(sub, h->rest);
+            text_cat(sub, "b REST");
+        }
+        if (sub[0])
+            txt_c(120, 112, &FONT_XS, sub, COL_TABLA);
+        txt_c(120, 148, &FONT_XS, "HOLD KEY + TURN K1-K4", COL_SOFT);
+        return;
+    }
     /* intensity, top left */
     txt(8, 30, &FONT_XS, "INTENSITY", COL_LABEL);
     two_digit(s, q->playing && q->intensity ? q->intensity : pgeti(P_INTENSITY));
     txt(8, 44, &FONT_M, s, COL_TEXT);
     cv_rect(8, 71, 44, 4, COL_RULE);
     cv_rect(8, 71, (pgeti(P_INTENSITY) * 44) / 100, 4, COL_TABLA);
-    /* top right: a tihai on its way, or the variation queued */
-    if (q->playing && q->tihai_left >= 0) {
-        txt_r(232, 30, &FONT_XS, "TIHAI IN", COL_LABEL);
+    /* top right: a tihai, active accompanist mode, or queued variation */
+    if (q->playing && q->mode == SQM_SILENCE) {
+        txt_r(232, 30, &FONT_XS, "SILENCE", COL_LABEL);
+        two_digit(s, q->mode_left > 0 ? q->mode_left : 0);
+        txt_r(232, 44, &FONT_M, s, COL_TABLA);
+    } else if (q->playing && q->tihai_left >= 0) {
+        txt_r(232, 30, &FONT_XS, q->mode == SQM_BEDAM ? "BEDAM IN" : "TIHAI IN", COL_LABEL);
         if (q->tihai_left > 0) {
             two_digit(s, q->tihai_left);
             txt_r(232, 44, &FONT_M, s, COL_TABLA);
@@ -829,6 +1139,11 @@ static void pic_home(void)
         }
         for (i = 0; i < 8; i++)
             cv_rect(232 - 8 * 5 + i * 5, 71, 4, 5, i <= q->tihai_left ? COL_TABLA : RGB(44, 44, 50));
+    } else if (q->playing && q->mode != SQM_NONE) {
+        static const char *const MNAME[7] = {"", "BUILDUP", "LAGGI", "RELA", "SILENCE", "SAM ONLY", "BEDAM"};
+        txt_r(232, 30, &FONT_XS, MNAME[q->mode % 7], COL_LABEL);
+        two_digit(s, q->mode_left > 0 ? q->mode_left : 0);
+        txt_r(232, 44, &FONT_M, s, COL_TABLA);
     } else if (q->playing && q->queued_var >= 0) {
         txt_r(232, 30, &FONT_XS, "NEXT", COL_LABEL);
         txt_r(232, 46, &FONT_XS, t->vars[q->queued_var % t->nvar].name, COL_TABLA);
@@ -905,26 +1220,31 @@ static void pic_home(void)
     txt_r(232, 148, &FONT_XS, "DAYAN", COL_LABEL);
     cv_rect(192, 164, 40, 5, COL_RULE);
     cv_rect(192, 164, (int32_t)(40.0f * engine_drum(0)), 5, COL_TABLA);
-    /* a bol auditioned: the two drums lit where it strikes them, for a moment (Q-29: one Home) */
-    if (!q->playing && plat_ms() < ui.aud_until) {
-        const bol_t *b = &BOLS[ui.aud_bol];
-        char d[12], ba[12];
-        cv_rect(28, 30, 184, 142, COL_CELL);
-        box(28, 30, 184, 142, COL_TABLA);
-        disc(78, 72, 31, RGB(20, 20, 22));
-        draw_ring(78, 72, 31, b->bayan >= 0 ? COL_TABLA : COL_LABEL);
-        disc(78, 72, 14, RGB(44, 44, 50));
-        disc(162, 72, 25, RGB(20, 20, 22));
-        draw_ring(162, 72, 25, b->dayan >= 0 ? COL_TABLA : COL_LABEL);
-        if (b->dayan >= 0)
-            draw_ring(162, 72, 23, RGB(245, 196, 106));
-        disc(162, 72, 10, RGB(44, 44, 50));
-        txt_c(78, 110, &FONT_XS, b->bayan >= 0 ? STROKE_NAME[b->bayan] : "-", COL_TABLA);
-        txt_c(162, 110, &FONT_XS, b->dayan >= 0 ? STROKE_NAME[b->dayan] : "-", COL_TABLA);
-        (void)d;
-        (void)ba;
-        txt_c(120, 130, &FONT_L, ui.aud_name, COL_TEXT);
-    }
+}
+
+/* the dedicated TABLA pad screen (ARP): all 27 keys play tabla bols & phrases */
+static void pic_tabla(void)
+{
+    int active = ui.aud_name && plat_ms() < ui.aud_until;
+    const bol_t *b = ui.aud_name ? &BOLS[ui.aud_bol] : 0;
+    disc(74, 72, 34, RGB(20, 20, 22));
+    draw_ring(74, 72, 34, (active && b && b->bayan >= 0) ? COL_TABLA : COL_LABEL);
+    disc(74, 72, 15, RGB(44, 44, 50));
+    disc(166, 72, 27, RGB(20, 20, 22));
+    draw_ring(166, 72, 27, (active && b && b->dayan >= 0) ? COL_TABLA : COL_LABEL);
+    if (active && b && b->dayan >= 0)
+        draw_ring(166, 72, 25, RGB(245, 196, 106));
+    disc(166, 72, 11, RGB(44, 44, 50));
+    txt_c(74, 112, &FONT_XS, (b && b->bayan >= 0) ? STROKE_NAME[b->bayan] : "BAYAN",
+          (active && b && b->bayan >= 0) ? COL_TABLA : COL_LABEL);
+    txt_c(166, 112, &FONT_XS, (b && b->dayan >= 0) ? STROKE_NAME[b->dayan] : "DAYAN",
+          (active && b && b->dayan >= 0) ? COL_TABLA : COL_LABEL);
+    txt_c(120, 132, &FONT_L, ui.aud_name ? ui.aud_name : "TABLA", ui.aud_name ? COL_TEXT : COL_SOFT);
+    /* live drum meters */
+    cv_rect(12, 168, 72, 4, COL_RULE);
+    cv_rect(12, 168, (int32_t)(72.0f * engine_drum(1)), 4, COL_TABLA);
+    cv_rect(156, 168, 72, 4, COL_RULE);
+    cv_rect(156, 168, (int32_t)(72.0f * engine_drum(0)), 4, COL_TABLA);
 }
 
 /* the Taal page (screen 3): the taals, the vibhags, the theka in Bhatkhande text, the variations and their layas */
@@ -1258,6 +1578,7 @@ static void draw_page(void)
     case PG_GLOBAL: pic_global(); break;
     case PG_GLOBAL_MIDI: pic_midi(); break;
     case PG_TAAL: pic_taal(); break;
+    case PG_TABLA: pic_tabla(); break;
     default: break;
     }
 }
@@ -1327,7 +1648,9 @@ static void follow_seq(uint32_t now)
     seq_state(&ui.sq);
     if (pgeti(P_TABLA_ON) != ui.sq.playing)
         live[P_TABLA_ON] = (float)ui.sq.playing;
-    if (ui.tihai_key && now - ui.tihai_at > 300u && ui.sq.tihai_left < 0 && ui.sq.phrase != 2)
+    if (ui.sq.playing)
+        ui.edit_key = -1;
+    if (ui.tihai_key && now - ui.tihai_at > 300u && ui.sq.tihai_left < 0 && ui.sq.phrase != 2 && ui.sq.mode == SQM_NONE)
         ui.tihai_key = 0;
     if (!ui.sq.playing)
         ui.tihai_key = 0;
@@ -1405,6 +1728,21 @@ int app_expect(const char *what, int *got)
         *got = pgeti(P_TEMPO);
     else if (!strcmp(what, "auto"))
         *got = pgeti(P_AUTO);
+    else if (!strcmp(what, "edit_key"))
+        *got = ui.edit_key;
+    else if (!strcmp(what, "mode"))
+        *got = ui.sq.mode;
+    else if (!strncmp(what, "hk.", 3)) {
+        int idx = atoi(what + 3);
+        const char *dot = strchr(what + 3, '.');
+        if (idx >= 0 && idx < NKEYS && dot) {
+            if (!strcmp(dot + 1, "act")) *got = hk[idx].act;
+            else if (!strcmp(dot + 1, "dur")) *got = hk[idx].dur;
+            else if (!strcmp(dot + 1, "rest")) *got = hk[idx].rest;
+            else if (!strcmp(dot + 1, "param")) *got = hk[idx].param;
+            else return 0;
+        } else return 0;
+    }
     else if (!strncmp(what, "p.", 2))
         *got = (int)(live[atoi(what + 2) % P_COUNT] * 100.0f + (live[atoi(what + 2) % P_COUNT] >= 0 ? 0.5f : -0.5f));
     else

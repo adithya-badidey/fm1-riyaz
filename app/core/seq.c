@@ -39,9 +39,13 @@ static struct {
     const pattern_t *ph;
     uint32_t ph_start;
     uint8_t ph_kind;
-    /* a build-up: from the sam bu_s0, intensity rises to 100 by bu_ts, where the tihai starts */
-    uint8_t bu_on;
+    /* a build-up: from bu_s0, intensity rises to bu_peak by bu_ts */
+    uint8_t bu_on, bu_peak;
     uint32_t bu_s0, bu_ts;
+    /* accompanist modes (laggi, rela, sam-only, bedam tihai) & silence/dam */
+    uint8_t mode, post_rest;
+    uint32_t mode_start, mode_end;        /* [mode_start, mode_end) active; mode_end is the landing sam */
+    uint32_t rest_from, rest_until;       /* [rest_from, rest_until) silent matras (dam) */
     qev_t q[QMAX];
     uint32_t nq;
     mt_t last_t;
@@ -55,11 +59,22 @@ static struct {
     float tempo;
 } S;
 
-static uint8_t bol_dha;
+static uint8_t bol_dha, bol_dhi, bol_ta, bol_na, bol_ti, bol_ra, bol_ki, bol_ge, bol_ke, bol_gin;
+
+static uint8_t find_bol(const char *name)
+{
+    uint32_t i, j;
+    for (i = 0; i < NBOLS; i++) {
+        for (j = 0; name[j] && BOLS[i].name[j] == name[j]; j++)
+            ;
+        if (!name[j] && !BOLS[i].name[j])
+            return (uint8_t)i;
+    }
+    return 2u;
+}
 
 void seq_init(uint32_t seed)
 {
-    uint32_t i;
     S.rng.s = seed ? seed : 0xC0FFEEu;
     S.t = &TAALS[0];
     S.ti = S.vi = 0;
@@ -67,9 +82,21 @@ void seq_init(uint32_t seed)
     S.pend_var = S.pend_taal = -1;
     S.playing = 0;
     S.nq = 0;
-    for (i = 0; i < NBOLS; i++)
-        if (BOLS[i].name[0] == 'D' && BOLS[i].name[1] == 'H' && BOLS[i].name[2] == 'A' && !BOLS[i].name[3])
-            bol_dha = (uint8_t)i;
+    S.mode = SQM_NONE;
+    S.post_rest = 0;
+    S.rest_from = S.rest_until = 0;
+    S.bu_on = 0;
+    S.bu_peak = 100;
+    bol_dha = find_bol("DHA");
+    bol_dhi = find_bol("DHI");
+    bol_ta = find_bol("TA");
+    bol_na = find_bol("NA");
+    bol_ti = find_bol("TI");
+    bol_ra = find_bol("RA");
+    bol_ki = find_bol("KI");
+    bol_ge = find_bol("GE");
+    bol_ke = find_bol("KE");
+    bol_gin = find_bol("GIN");
     cmd_w = cmd_r = 0;
 }
 
@@ -202,12 +229,22 @@ static uint32_t keep_count(const version_t *v, int i)
 static int intensity_at(uint32_t am, int dial)
 {
     if (S.bu_on && am >= S.bu_s0) {
+        int pk = S.bu_peak ? (int)S.bu_peak : 100;
         uint32_t span = S.bu_ts > S.bu_s0 ? S.bu_ts - S.bu_s0 : 1u;
         if (am >= S.bu_ts)
-            return 100;
-        return dial + ((100 - dial) * (int)(am - S.bu_s0 + 1u) + (int)span / 2) / (int)span;
+            return pk;
+        return dial + ((pk - dial) * (int)(am - S.bu_s0 + 1u) + (int)span / 2) / (int)span;
     }
     return dial;
+}
+
+static void arm_post_rest(uint32_t am)
+{
+    if (S.post_rest) {
+        S.rest_from = am + 1u;
+        S.rest_until = am + 1u + (uint32_t)S.post_rest;
+        S.post_rest = 0;
+    }
 }
 
 /* ------------------------------------------------------------------------------------------- at sam --- */
@@ -222,10 +259,24 @@ static void on_sam(uint32_t am, const seq_in_t *in)
         S.pend_var = -1;
         S.ph = 0;
         S.bu_on = 0;
+        S.mode = SQM_NONE;
+        S.post_rest = 0;
     }
     if (S.pend_var >= 0) {
         S.vi = (uint8_t)S.pend_var;
         S.pend_var = -1;
+        if (!S.ph && S.mode == SQM_NONE && !S.bu_on)
+            arm_post_rest(am);
+    }
+    if (S.bu_on && !S.ph && S.mode != SQM_BEDAM && am >= S.bu_ts) {
+        S.bu_on = 0;
+        if (S.mode == SQM_BUILDUP)
+            S.mode = SQM_NONE;
+        arm_post_rest(am);
+    }
+    if (S.mode != SQM_NONE && S.mode != SQM_BEDAM && S.mode != SQM_BUILDUP && am >= S.mode_end) {
+        S.mode = SQM_NONE;
+        arm_post_rest(am);
     }
     S.laya = (uint8_t)seq_laya_for(S.t, in->tempo, am == 0 ? -1 : S.laya);
     M = S.t->matras;
@@ -245,7 +296,7 @@ static void on_sam(uint32_t am, const seq_in_t *in)
                 S.fo[i + 1u] = x;
             }
     /* auto mode: now and then a fill into the next sam, or another variation from it */
-    if (in->auto_cycles > 0 && am && !S.ph && !S.bu_on && ++S.auto_count >= (uint32_t)in->auto_cycles) {
+    if (in->auto_cycles > 0 && am && !S.ph && !S.bu_on && S.mode == SQM_NONE && ++S.auto_count >= (uint32_t)in->auto_cycles) {
         const variation_t *v = &S.t->vars[S.vi];
         S.auto_count = 0;
         if (S.t->nvar > 1 && rng_uni(&S.rng) < 0.4f) {
@@ -277,6 +328,75 @@ static void make_matra(uint32_t am, const seq_in_t *in)
     m = am - S.cyc_start;
     ver = lib_version(&S.t->vars[S.vi], S.laya);
     inten = intensity_at(am, in->intensity);
+    /* silence / dam: tabla drops out cleanly while the cycle clock & chakra keep running */
+    if (am >= S.rest_from && am < S.rest_until) {
+        S.eff_int = (uint8_t)inten;
+        S.counts[m & 31u] = 0;
+        return;
+    }
+    /* breathless bedam tihai: 3 contiguous rapid phrases into a decisive sam landing */
+    if (S.mode == SQM_BEDAM && am >= S.mode_start && am <= S.mode_end) {
+        uint32_t total = S.mode_end - S.mode_start + 1u, j = am - S.mode_start;
+        uint32_t plen = total >= 7u ? 2u : 1u;
+        S.eff_int = 100;
+        if (am == S.mode_end) {
+            stroke(am, 0, 1, bol_dha, (uint8_t)(ACCENT_NONE + 21), in, sam_here, 0);
+            S.mode = SQM_NONE;
+            S.bu_on = 0;
+            arm_post_rest(am);
+        } else {
+            uint32_t rep = j / plen, pos = j % plen;
+            uint8_t vel = (uint8_t)(ACCENT_NONE + 4 + rep * 5u);
+            if (pos == 0u) {
+                stroke(am, 0, 4, bol_ti, vel, in, sam_here, 0);
+                stroke(am, 1, 4, bol_ra, vel, in, sam_here, 0);
+                stroke(am, 2, 4, bol_ki, vel, in, sam_here, 0);
+                stroke(am, 3, 4, bol_ta, vel, in, sam_here, 0);
+            } else {
+                stroke(am, 0, 4, bol_dha, (uint8_t)(vel + 4u), in, sam_here, 0);
+                stroke(am, 1, 4, bol_ge, vel, in, sam_here, 0);
+                stroke(am, 2, 4, bol_ki, vel, in, sam_here, 0);
+                stroke(am, 3, 4, bol_ta, vel, in, sam_here, 0);
+            }
+        }
+        S.counts[m & 31u] = (uint8_t)(S.nq - n0);
+        return;
+    }
+    /* laggi: energetic driving cyclical acceleration (open tali vs crisp khali) */
+    if (S.mode == SQM_LAGGI && am >= S.mode_start && am < S.mode_end) {
+        int vib = lib_vibhag_of(S.t, (int)m, 0);
+        int kh = S.t->vibhag_mark[vib] == MARK_KHALI;
+        static const uint8_t L_OP0[4] = {0, 1, 2, 1}, L_OP1[4] = {0, 3, 0, 1};
+        uint8_t b_op[4] = {bol_dha, bol_ge, bol_na, bol_ti};
+        uint8_t b_kh0[4] = {bol_ta, bol_ke, bol_na, bol_ke};
+        uint8_t b_kh1[4] = {bol_ti, bol_ta, bol_ki, bol_ta};
+        S.eff_int = 100;
+        for (k = 0; k < 4u; k++) {
+            uint8_t bol = kh ? ((m & 1u) ? b_kh1[k] : b_kh0[k]) : b_op[(m & 1u) ? L_OP1[k] : L_OP0[k]];
+            stroke(am, k, 4, bol, (uint8_t)(ACCENT_NONE + (k == 0 ? 4 : 0)), in, sam_here, 1);
+        }
+        S.counts[m & 31u] = (uint8_t)(S.nq - n0);
+        return;
+    }
+    /* rela: flowing rapid TiRaKiTa / DhiNaGiNa stream */
+    if (S.mode == SQM_RELA && am >= S.mode_start && am < S.mode_end) {
+        int vib = lib_vibhag_of(S.t, (int)m, 0);
+        int kh = S.t->vibhag_mark[vib] == MARK_KHALI;
+        uint8_t r_op0[4] = {bol_dha, bol_ti, bol_ra, bol_ki};
+        uint8_t r_op1[4] = {bol_ta, bol_dhi, bol_na, bol_gin};
+        uint8_t r_kh0[4] = {bol_ta, bol_ti, bol_ra, bol_ki};
+        uint8_t r_kh1[4] = {bol_ta, bol_ti, bol_na, bol_ki};
+        S.eff_int = 100;
+        for (k = 0; k < 4u; k++) {
+            uint8_t bol = kh ? ((m & 1u) ? r_kh1[k] : r_kh0[k]) : ((m & 1u) ? r_op1[k] : r_op0[k]);
+            stroke(am, k, 4, bol, ACCENT_NONE, in, sam_here, 1);
+        }
+        S.counts[m & 31u] = (uint8_t)(S.nq - n0);
+        return;
+    }
+    /* sam-only: bare-bones Sam + Khali skeleton for exposed vocal/instrumental phrasing */
+    if (S.mode == SQM_SAM_ONLY && am >= S.mode_start && am < S.mode_end)
+        inten = 1;
     /* a fill or tihai covering this matra plays at or above the current intensity (subdivision density & dynamics) */
     if (S.ph && am >= S.ph_start && am < S.ph_start + S.ph->matras) {
         uint32_t j = am - S.ph_start, off = 0;
@@ -297,6 +417,7 @@ static void make_matra(uint32_t am, const seq_in_t *in)
             }
             S.ph = 0;
             S.bu_on = 0;
+            arm_post_rest(am);
         } else if (div == 1u && S.ph->slots[off].bol < 2) {
             /* a gap ('-'): the breath that makes a tihai a tihai. Silent, or at high intensity a ghost roll well
              * under the phrase (-7 dB) so the groove's density holds while the landings still stand out */
@@ -421,6 +542,10 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
         S.have_last = 0;
         S.ph = 0;
         S.bu_on = 0;
+        S.bu_peak = 100;
+        S.mode = SQM_NONE;
+        S.post_rest = 0;
+        S.rest_from = S.rest_until = 0;
         S.auto_count = 0;
         break;
     case SQ_STOP:
@@ -475,6 +600,7 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
         }
         S.ph = &v->tihais[rng_u32(&S.rng) % v->ntihai];
         S.ph_kind = 2;
+        S.mode = SQM_NONE;
         if (a == 1) {
             S.ph_start = sam_that_fits(S.ph->matras, S.gen_upto) - (S.ph->matras - 1u);
             S.bu_on = 0;
@@ -484,15 +610,87 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
                 e += S.t->matras;
             S.ph_start = e - (S.ph->matras - 1u);
             S.bu_on = 1;
+            S.bu_peak = 100;
             S.bu_s0 = s0;
             S.bu_ts = S.ph_start;
         }
+        break;
+    case SQ_BEDAM_IN: {
+        uint32_t len = S.t->matras >= 7u ? 7u : 4u;
+        if (!S.playing)
+            break;
+        S.ph = 0;
+        S.mode = SQM_BEDAM;
+        if (a <= 1) {
+            S.mode_end = sam_that_fits(len, S.gen_upto);
+            S.mode_start = S.mode_end - (len - 1u);
+            S.bu_on = 0;
+        } else {
+            uint32_t s0 = S.next_sam, e = s0 + (uint32_t)a * S.t->matras;
+            while (e - (len - 1u) < s0)
+                e += S.t->matras;
+            S.mode_end = e;
+            S.mode_start = e - (len - 1u);
+            S.bu_on = 1;
+            S.bu_peak = 100;
+            S.bu_s0 = s0;
+            S.bu_ts = S.mode_start;
+        }
+        break;
+    }
+    case SQ_BUILDUP: {
+        uint32_t cyc = (uint32_t)((a >> 8) & 0xFF);
+        uint8_t pk = (uint8_t)(a & 0xFF);
+        if (!S.playing)
+            break;
+        if (cyc < 1u) cyc = 1u;
+        if (pk < 50u || pk > 100u) pk = 100u;
+        S.ph = 0;
+        S.mode = SQM_BUILDUP;
+        S.bu_on = 1;
+        S.bu_peak = pk;
+        S.bu_s0 = cyc == 1u ? S.gen_upto : S.next_sam;
+        S.bu_ts = (cyc == 1u ? S.next_sam : S.next_sam + cyc * S.t->matras);
+        if (S.bu_ts <= S.bu_s0)
+            S.bu_ts += S.t->matras;
+        S.mode_start = S.bu_s0;
+        S.mode_end = S.bu_ts;
+        break;
+    }
+    case SQ_LAGGI:
+    case SQ_RELA:
+    case SQ_SAM_ONLY: {
+        uint32_t cyc = a > 0 ? (uint32_t)a : 1u;
+        if (!S.playing)
+            break;
+        S.ph = 0;
+        S.bu_on = 0;
+        S.mode = c == SQ_LAGGI ? SQM_LAGGI : c == SQ_RELA ? SQM_RELA : SQM_SAM_ONLY;
+        S.mode_start = S.gen_upto;
+        S.mode_end = S.next_sam + (cyc > 1u ? (cyc - 1u) * S.t->matras : 0u);
+        if (S.mode_end <= S.mode_start)
+            S.mode_end += S.t->matras;
+        break;
+    }
+    case SQ_SILENCE:
+        if (!S.playing || a <= 0)
+            break;
+        S.rest_from = S.gen_upto;
+        S.rest_until = S.gen_upto + (uint32_t)a;
+        break;
+    case SQ_POST_REST:
+        if (!S.playing)
+            break;
+        S.post_rest = a > 0 ? (uint8_t)(a > 16 ? 16 : a) : 0u;
         break;
     case SQ_CANCEL:
         S.pend_var = -1;
         if (S.ph && S.ph_start >= S.gen_upto)
             S.ph = 0;
         S.bu_on = 0;
+        S.mode = SQM_NONE;
+        S.post_rest = 0;
+        S.rest_from = S.rest_until = 0;
         break;
     default:
         break;
@@ -563,8 +761,20 @@ void seq_state(seq_state_t *s)
     if (S.ph && S.ph_kind == 2) {
         uint32_t land = S.ph_start + S.ph->matras - 1u;
         s->tihai_left = (int8_t)(land > cur ? (land - 1u - start) / S.t->matras : 0);
+    } else if (S.mode == SQM_BEDAM) {
+        s->tihai_left = (int8_t)(S.mode_end > cur ? (S.mode_end - 1u - start) / S.t->matras : 0);
     } else {
         s->tihai_left = -1;
+    }
+    if (cur >= S.rest_from && cur < S.rest_until) {
+        s->mode = SQM_SILENCE;
+        s->mode_left = (int8_t)(S.rest_until - cur);
+    } else if (S.mode != SQM_NONE) {
+        s->mode = S.mode;
+        s->mode_left = (int8_t)(S.mode_end > cur ? (S.mode_end - 1u - cur) / S.t->matras + 1u : 0);
+    } else {
+        s->mode = SQM_NONE;
+        s->mode_left = -1;
     }
     for (i = 0; i < 32u; i++)
         s->strokes[i] = S.counts[i];
