@@ -34,8 +34,8 @@ expect tihai_left >2
 shot home-tihai.png
 wait 4000
 wavstop
-# black key 2 (VAR 2) queues the prakar for the next sam
-tapkey b1
+# black key 5 (b4, PRAKAR 2) queues the prakar for the next sam
+tapkey b4
 wait 7000
 expect var 1
 # REC taps the tempo (each simulated tap lasts about 80 ms, so about 105); black key 8 halves it at the next sam

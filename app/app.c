@@ -130,10 +130,13 @@ static void home_keys_defaults(void)
     hk[W[13]] = (home_key_t){HK_BEDAM,    2, 0,  50};  /* 2-cycle build into Bedam Tihai */
     hk[W[14]] = (home_key_t){HK_SILENCE,  4, 0,   0};  /* 4-beat dropout (dam) */
     hk[W[15]] = (home_key_t){HK_TIHAI,    1, 4,  50};  /* Tihai landing on Sam + 4 beats silence after */
-    /* Black keys 1..5: Theka & Prakars 2..5 */
-    hk[B[0]] = (home_key_t){HK_THEKA, 1, 0, 0};
-    for (i = 1; i < 5; i++)
-        hk[B[i]] = (home_key_t){HK_PRAKAR, 1, 0, (int8_t)(i + 1)};
+    /* Black keys 1..3 (F#3-A#3): Stop-on-Sam endings (1c buildup, 2c buildup, 3c tihai) */
+    hk[B[0]]  = (home_key_t){HK_BUILDUP,  1, 17, 50};  /* 1-cycle buildup +50, then STOP on Sam */
+    hk[B[1]]  = (home_key_t){HK_BUILDUP,  2, 17, 50};  /* 2-cycle buildup +50, then STOP on Sam */
+    hk[B[2]]  = (home_key_t){HK_TIHAI,    3, 17, 50};  /* 3-cycle buildup + Tihai +50, then STOP on Sam */
+    /* Black keys 4..5 (C#4-D#4): Theka & Prakar 2 */
+    hk[B[3]]  = (home_key_t){HK_THEKA,    1,  0,  0};
+    hk[B[4]]  = (home_key_t){HK_PRAKAR,   1,  0,  2};
     /* Black keys 6..11: Mukhda fill, 8-beat Silence, Cancel, Half/Double tempo, Auto */
     hk[B[5]]  = (home_key_t){HK_FILL,     1, 0, 0};
     hk[B[6]]  = (home_key_t){HK_SILENCE,  8, 0, 0};    /* 8-beat dropout (half-cycle dam) */
@@ -568,7 +571,7 @@ static void hk_turn(home_key_t *h, int knob, int32_t e)
         int hi = h->act == HK_SILENCE ? 16 : 8;
         h->dur = (uint8_t)clamp((int32_t)(h->dur ? h->dur : 1) + e, 1, hi);
     } else if (knob == 2) {
-        h->rest = (uint8_t)clamp((int32_t)h->rest + e, 0, 16);
+        h->rest = (uint8_t)clamp((int32_t)h->rest + e, 0, 17);
     } else if (knob == 3) {
         if (h->act == HK_PRAKAR)
             h->param = (int8_t)clamp((int32_t)(h->param ? h->param : 1) + e, 1, 5);
@@ -1004,12 +1007,13 @@ static void input(void)
             if (ui.tihai_key > 0 && ui.tihai_key <= NKEYS)
                 lk |= 1u << (uint32_t)(ui.tihai_key - 1u);
             lk |= 1u << WK[ui.sq.matra % 16u];      /* all 16 white keys: beat playhead (1..16) */
-            if (ui.sq.var < 5u)
-                lk |= 1u << BK[ui.sq.var];
-            if (pgeti(P_AUTO))
-                for (k = 0; k < NKEYS; k++)
-                    if (hk[k].act == HK_AUTO)
-                        lk |= 1u << k;
+            for (k = 0; k < NKEYS; k++) {
+                if ((hk[k].act == HK_THEKA && ui.sq.var == 0) ||
+                    (hk[k].act == HK_PRAKAR && hk[k].param == (int8_t)(ui.sq.var + 1)))
+                    lk |= 1u << k;
+                if (pgeti(P_AUTO) && hk[k].act == HK_AUTO)
+                    lk |= 1u << k;
+            }
         }
         plat_glow(1);
         plat_leds(btn | lit, keys | lk);
@@ -1130,10 +1134,15 @@ static void strip_and_footer(uint16_t col)
                 bar = (int32_t)(50 * v / hi);
             } else if (k == 2 && h->act != HK_NONE && h->act != HK_SILENCE && h->act != HK_TEMPO &&
                        h->act != HK_AUTO && h->act != HK_CANCEL) {
-                lab = "SILENCE";
-                text_cat_u32(val, h->rest);
-                if (h->rest) text_cat(val, " b");
-                bar = (int32_t)(50u * h->rest / 16u);
+                lab = "AFTER";
+                if (h->rest == 17) {
+                    text_cat(val, "STOP");
+                    bar = 50;
+                } else {
+                    text_cat_u32(val, h->rest);
+                    if (h->rest) text_cat(val, " b");
+                    bar = (int32_t)(50u * h->rest / 17u);
+                }
             } else if (k == 3) {
                 if (h->act == HK_PRAKAR) {
                     int v = h->param < 1 ? 1 : h->param > 5 ? 5 : h->param;
@@ -1322,8 +1331,12 @@ static void pic_home(void)
         if (h->rest && h->act != HK_NONE && h->act != HK_SILENCE && h->act != HK_TEMPO &&
             h->act != HK_AUTO && h->act != HK_CANCEL) {
             if (sub[0]) text_cat(sub, " + ");
-            text_cat_u32(sub, h->rest);
-            text_cat(sub, "b REST");
+            if (h->rest == 17) {
+                text_cat(sub, "STOP");
+            } else {
+                text_cat_u32(sub, h->rest);
+                text_cat(sub, "b REST");
+            }
         }
         if (sub[0])
             txt_c(120, 112, &FONT_XS, sub, COL_TABLA);

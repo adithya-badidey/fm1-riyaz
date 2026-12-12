@@ -165,28 +165,28 @@
   </g>
   <rect x="36" y="340" width="928" height="272" rx="16" fill="#141418" stroke="#34343f" stroke-width="1.2"/>
   <g>
-    <rect x="82.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e8a030" stroke-width="1.4"/>
-    <text x="104.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8a030">VAR 1</text>
+    <rect x="82.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e77ab5" stroke-width="1.4"/>
+    <text x="104.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e77ab5">1c STP</text>
     <text x="104.5" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">DHA</text>
   </g>
   <g>
-    <rect x="139.0" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e8a030" stroke-width="1.4"/>
-    <text x="161.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8a030">VAR 2</text>
+    <rect x="139.0" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e77ab5" stroke-width="1.4"/>
+    <text x="161.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e77ab5">2c STP</text>
     <text x="161.0" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">DHIN</text>
   </g>
   <g>
-    <rect x="195.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e8a030" stroke-width="1.4"/>
-    <text x="217.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8a030">VAR 3</text>
+    <rect x="195.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e77ab5" stroke-width="1.4"/>
+    <text x="217.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e77ab5">T3 STP</text>
     <text x="217.5" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">DHI</text>
   </g>
   <g>
     <rect x="308.5" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e8a030" stroke-width="1.4"/>
-    <text x="330.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8a030">VAR 4</text>
+    <text x="330.5" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8a030">THEKA</text>
     <text x="330.5" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">TA</text>
   </g>
   <g>
     <rect x="365.0" y="356.3" width="44.1" height="92.5" rx="22.0" fill="#222228" stroke="#e8a030" stroke-width="1.4"/>
-    <text x="387.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8a030">VAR 5</text>
+    <text x="387.0" y="394.3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e8a030">VAR 2</text>
     <text x="387.0" y="412.3" text-anchor="middle" font-size="9" font-weight="600" fill="#8e909c">TIN</text>
   </g>
   <g>

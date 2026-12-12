@@ -501,6 +501,21 @@ static void test_accompanist_modes(void)
         c_vil = count_cycle(0, 16, 160);
         CHECK(c_auto == 16 && c_vil > 32, "laya lock vilambit at 160 BPM: auto %d (=16), locked vilambit %d (>32)", c_auto, c_vil);
     }
+
+    /* 7. Post-action STOP (SQ_POST_REST 17): 1-cycle buildup lands on Sam with Dha and stops cleanly */
+    {
+        seq_state_t st;
+        start(0, 0);
+        run(&in, 3 * spm(120));
+        seq_post(SQ_BUILDUP, (int16_t)((1 << 8) | (128 + 50)));
+        seq_post(SQ_POST_REST, 17);
+        run(&in, 24 * spm(120));
+        seq_state(&st);
+        CHECK(!st.playing, "buildup + post-action STOP ended cleanly on Sam (playing=%d)", st.playing);
+        CHECK(nev > 0 && ev[nev - 1].bol == bol_id("DHA") && fabs(ev[nev - 1].s / spm(120) - 16.0) < 0.05,
+              "buildup + STOP last stroke was Dha on Sam (bol=%d at m=%.2f)", nev ? ev[nev - 1].bol : -1,
+              nev ? ev[nev - 1].s / spm(120) : -1.0);
+    }
 }
 
 int main(void)

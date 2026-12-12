@@ -250,7 +250,12 @@ static int intensity_at(uint32_t am, int dial)
 
 static void arm_post_rest(uint32_t am)
 {
-    if (S.post_rest) {
+    if (S.post_rest == 17u) {             /* STOP on Sam: play landing Dha, then stop cleanly */
+        S.post_rest = 0;
+        S.stopping = 1;
+        S.stop_at = am;
+        S.gen_stopped = 1;
+    } else if (S.post_rest) {
         S.rest_from = am + 1u;
         S.rest_until = am + 1u + (uint32_t)S.post_rest;
         S.post_rest = 0;
@@ -335,6 +340,11 @@ static void make_matra(uint32_t am, const seq_in_t *in)
         }
         sam_here = 1;
         on_sam(am, in);
+        if (S.gen_stopped) {              /* post-action STOP landed on Sam: play closing Dha and end */
+            push(mt(am, 0.0f), bol_dha, velocity_for(4.0f * in->emphasis, in));
+            S.counts[0] = 1;
+            return;
+        }
     }
     m = am - S.cyc_start;
     ver = lib_version(&S.t->vars[S.vi], S.laya);
@@ -697,7 +707,7 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
     case SQ_POST_REST:
         if (!S.playing)
             break;
-        S.post_rest = a > 0 ? (uint8_t)(a > 16 ? 16 : a) : 0u;
+        S.post_rest = a > 0 ? (uint8_t)(a > 17 ? 17 : a) : 0u;   /* 1..16 beats silence, 17 = STOP on Sam */
         break;
     case SQ_CANCEL:
         S.pend_var = -1;
@@ -706,6 +716,7 @@ static void command(uint8_t c, int16_t a, const seq_in_t *in)
         S.bu_on = 0;
         S.mode = SQM_NONE;
         S.post_rest = 0;
+        S.stopping = 0;
         S.rest_from = S.rest_until = 0;
         break;
     default:

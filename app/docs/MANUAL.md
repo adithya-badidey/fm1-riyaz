@@ -82,7 +82,7 @@ The **chakra** displays every matra of the cycle in a ring, with **Sam** (`X`) a
 
 ### Programmable Home keys (27 live accompaniment pads)
 
-Every one of the **27 keys** on `HOME` is an editable performance pad. **Hold any key while the tabla is stopped on `HOME`** to edit it with **`K1`–`K4`** (`K1` **ACTION**, `K2` **CYCLES / BEATS**, `K3` **SILENCE** beats after Sam `0..16`, `K4` **VAR / INTENS / SHIFT** — where **INTENS** sets a relative intensity ramp `-100..+100` from your current dial for `BUILDUP`, `TIHAI`, and `BEDAM`); release the key when done, and press `SAVE` to keep your layout in flash.
+Every one of the **27 keys** on `HOME` is an editable performance pad. **Hold any key while the tabla is stopped on `HOME`** (or hold **`HOME` + any key** while playing) to edit it with **`K1`–`K4`** (`K1` **ACTION**, `K2` **CYCLES / BEATS**, `K3` **AFTER** `0..16` beats silence or **`STOP`** on Sam, `K4` **VAR / INTENS / SHIFT** — where **INTENS** sets a relative intensity ramp `-100..+100` from your current dial for `BUILDUP`, `TIHAI`, and `BEDAM`); release the key when done, and press `SAVE` to keep your layout in flash.
 
 | Action | What it does while the tabla is playing |
 | --- | --- |
@@ -98,7 +98,7 @@ Every one of the **27 keys** on `HOME` is an editable performance pad. **Hold an
 | **TEMPO** | Halve (`1/2x`, Thah) or double (`2x`, Dugun) the tempo cleanly on the next Sam. |
 | **AUTO / CANCEL** | Toggle automatic fills/variations, or cancel any queued phrase, build-up, silence or tempo shift. |
 
-By default (four symmetrical 4-key banks): **W1–W4** trigger `TIHAI` (`1..4` cycles), **W5–W8** trigger `BUILDUP` (`1c +30`), `BUILDUP` (`2c +50`), `DROP` (`2c -30`), `SAM ONLY` (`1c`), **W9–W12** trigger `LAGGI` (`1c`, `2c`), `RELA` (`1c`, `2c`), and **W13–W16** trigger `BEDAM` (`1c`, `2c`), `SILENCE` (`4b`), `TIHAI + 4b REST`; **Black keys 1–11** trigger `THEKA`, `PRAKAR 2..5`, `MUKHDA`, `SILENCE` (`8b`), `CANCEL`, `1/2x`, `2x`, and `AUTO` (last black key). While playing, **all 16 white key LEDs** act as a 1–16 beat playhead, and holding **`HOME` + any key** lets you edit that key's macro live without stopping.
+By default (four symmetrical 4-key banks): **W1–W4** trigger `TIHAI` (`1..4` cycles), **W5–W8** trigger `BUILDUP` (`1c +30`), `BUILDUP` (`2c +50`), `DROP` (`2c -30`), `SAM ONLY` (`1c`), **W9–W12** trigger `LAGGI` (`1c`, `2c`), `RELA` (`1c`, `2c`), and **W13–W16** trigger `BEDAM` (`1c`, `2c`), `SILENCE` (`4b`), `TIHAI + 4b REST`; **Black keys 1–11** trigger **1c `BUILDUP` + `STOP`**, **2c `BUILDUP` + `STOP`**, **3c `TIHAI` + `STOP`**, `THEKA`, `PRAKAR 2`, `MUKHDA`, `SILENCE` (`8b`), `CANCEL`, `1/2x`, `2x`, and `AUTO` (last black key). While playing, **all 16 white key LEDs** act as a 1–16 beat playhead, and holding **`HOME` + any key** lets you edit that key's macro live without stopping.
 
 ### The dedicated Tabla pages (`ARP` × 2)
 
