@@ -54,6 +54,12 @@ def parse_matras(f, ln, text):
             if p.endswith("!"):
                 ACCENTS[(f.name, ln, len(matras), len(ids))] = 3.0
                 p = p[:-1]
+            elif p.endswith("~~"):
+                ACCENTS[(f.name, ln, len(matras), len(ids))] = -9.0
+                p = p[:-2]
+            elif p.endswith("~"):
+                ACCENTS[(f.name, ln, len(matras), len(ids))] = -5.0
+                p = p[:-1]
             u = p.upper()
             if u not in BOL_ID:
                 die(f, ln, f"unknown bol '{p}' (add it to BOLS in tools/gen_taals.py)")

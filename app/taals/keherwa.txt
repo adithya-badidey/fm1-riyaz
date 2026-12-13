@@ -14,8 +14,8 @@ fill     Dha/Ti Dha/Ge Na/Dha Ti/Dha Ge/Na Dha
 tihai    Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha
 
 variation GHAZAL
-vilambit Dha -/Ge Na/Ti Na/Ge | Ta -/Ke Dhi/Na Dhi/Na
-madhya   Dha -/Ge Na Ti | Ta -/Ke Dhi Na
-drut     Dha Ge Na Ti | Ta Ke Dhi Na
-fill     Ti/Ra Ki/Ta Dha/Ge Na/Ti Dha
-tihai    Dha/Ge Na/Ti Dha - Dha/Ge Na/Ti Dha - Dha/Ge Na/Ti Dha
+vilambit Dha -/Ge~ Na/Ti~~ Na~/Ge~~ | Ta -/Ke~~ Dhi/Na~~ Dhi~/Na~
+madhya   Dha -/Ge~ Na Ti~~ | Ta -/Ke~~ Dhi Na~
+drut     Dha Ge~ Na Ti~~ | Ta Ke~~ Dhi Na~
+fill     Ti~/Ra~~ Ki~/Ta~ Dha/Ge~ Na/Ti~ Dha!
+tihai    Dha/Ge~ Na/Ti~ Dha - Dha/Ge~ Na/Ti~ Dha - Dha/Ge~ Na/Ti~ Dha
