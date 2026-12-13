@@ -1,0 +1,24 @@
+taal BHAJANI
+vibhags 4 4
+marks X 0
+laya 70 240
+
+variation THEKA
+madhya   Dhin -/Na~ Dhin/Dhin~ Na~ | Tin -/Na~~ Dhin/Dhin~ Na~
+fill     Dha/Ge~ Na/Ti~ Ti/Ra Ki/Ta Dhin
+tihai    Dha/Ge Na/Ti Dhin - Dha/Ge Na/Ti Dhin - Dha/Ge Na/Ti Dhin
+
+variation BASIC
+madhya   Dhin - Dhin Na | Tin - Dhin Na
+fill     Dha/Ge Na/Ti Ti/Ra Ki/Ta Dhin
+tihai    Dha/Ge Na/Ti Dhin - Dha/Ge Na/Ti Dhin - Dha/Ge Na/Ti Dhin
+
+variation SOFT
+madhya   Dhin -/Ge~~ Dhi~ Na~~ | Tin -/Ke~~ Dhi~ Na~~
+fill     Ti~/Ra~~ Ki~/Ta~ Dha/Ge~ Na/Ti~ Dhin
+tihai    Dhi/Na Dhin - Dhi/Na Dhin - Dhi/Na Dhin
+
+variation LIVELY
+madhya   Dhin/Ge~ -/Na~ Dhin/Dhin~ Na/Ge~ | Tin/Ke~~ -/Na~~ Dhin/Dhin~ Na/Ge~
+fill     Dha/Ti~ Dha/Ge~ Ti/Ra Ki/Ta Dhin
+tihai    Ti/Ra Ki/Ta Dhin - Ti/Ra Ki/Ta Dhin - Ti/Ra Ki/Ta Dhin

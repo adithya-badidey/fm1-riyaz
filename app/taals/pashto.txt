@@ -1,0 +1,24 @@
+taal PASHTO
+vibhags 3 2 2
+marks X 2 3
+laya 65 220
+
+variation THEKA
+madhya   Tin -/Ti~~ Dha | Dhi Na~ | Dhi Na/Ge~
+fill     Dha/Ge~ Na/Dha~ Ti/Ra Ki/Ta Tin
+tihai    Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin
+
+variation BASIC
+madhya   Tin - Dha | Dhi Na | Dhi Na
+fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Tin
+tihai    Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin
+
+variation GHAZAL
+madhya   Tin -/Ke~~ Dha | Dhi -/Ge~ | Dhi Na~
+fill     Dha/Ge~ Na/Ti~ Ti/Ra Ki/Ta Tin
+tihai    Dhi/Na Tin - Dhi/Na Tin - Dhi/Na Tin
+
+variation CHALAN
+madhya   Tin/Ta~ -/Ti~~ Dha/Ge~ | Dhi/Ge~ Na~ | Dhi/Ge~ Na/Ge~
+fill     Ti/Ra Ki/Ta Dha/Ge~ Na/Ti~ Tin
+tihai    Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin

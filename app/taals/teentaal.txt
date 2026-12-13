@@ -5,14 +5,30 @@ laya 60 220
 
 variation THEKA
 madhya   Dha Dhin Dhin Dha | Dha Dhin Dhin Dha | Dha Tin Tin Ta | Ta Dhin Dhin Dha
-vilambit Dha/-/Dha/Ge Dhin/-/Ti/Ra Dhin/-/Ki/Ta Dha/-/Dha/Ge | Dha/-/Dha/Ge Dhin/-/Ti/Ra Dhin/-/Ki/Ta Dha/-/Dha/Ge | Dha/-/Ta/Ke Tin/-/Ti/Ra Tin/-/Ki/Ta Ta/-/Ta/Ke | Ta/-/Ta/Ke Dhin/-/Ti/Ra Dhin/-/Ki/Ta Dha/-/Dha/Ge
+vilambit Dha/-/Dha/Ge~ Dhin/-/Ti~/Ra~~ Dhin/-/Ki~/Ta~~ Dha/-/Dha/Ge~ | Dha/-/Dha/Ge~ Dhin/-/Ti~/Ra~~ Dhin/-/Ki~/Ta~~ Dha/-/Dha/Ge~ | Dha/-/Ta/Ke~~ Tin/-/Ti~/Ra~~ Tin/-/Ki~/Ta~~ Ta/-/Ta/Ke~~ | Ta/-/Ta/Ke~~ Dhin/-/Ti~/Ra~~ Dhin/-/Ki~/Ta~~ Dha/-/Dha/Ge~
 drut     Dha Dhin Dhin Dha | Dha Dhin Dhin Dha | Dha Tin Tin Ta | Ta Dhin Dhin Dha
-fill     Dha/Ti Dha/Ge Na/Dha Ti/Dha Ge/Na Dha
+fill     Dha/Ti~ Dha/Ge~ Na/Dha~ Ti/Dha~ Ge/Na~ Dha
 tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha
 
-variation PRAKAR 1
-madhya   Dha Dhin/Dha Dhin Dha | Dha Dhin/Dha Dhin Dha | Dha Tin/Ta Tin Ta | Ta Dhin/Dha Dhin Dha
-vilambit Dha/-/Dha/Ge Dhin/Dha/Ti/Ra Dhin/-/Ki/Ta Dha/-/Dha/Ge | Dha/-/Dha/Ge Dhin/Dha/Ti/Ra Dhin/-/Ki/Ta Dha/-/Dha/Ge | Dha/-/Ta/Ke Tin/Ta/Ti/Ra Tin/-/Ki/Ta Ta/-/Ta/Ke | Ta/-/Ta/Ke Dhin/Dha/Ti/Ra Dhin/-/Ki/Ta Dha/-/Dha/Ge
-drut     Dha Dhin/Dha Dhin Dha | Dha Dhin/Dha Dhin Dha | Dha Tin/Ta Tin Ta | Ta Dhin/Dha Dhin Dha
-fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Dha
+variation CHALAN
+madhya   Dha Dhin/Dha~ Dhin Dha~ | Dha Dhin/Dha~ Dhin Dha/Ge~ | Dha Tin/Ta~~ Tin Ta~ | Ta Dhin/Dha~ Dhin Dha/Ge~
+vilambit Dha/-/Dha/Ge~ Dhin/Dha~/Ti~/Ra~~ Dhin/-/Ki~/Ta~~ Dha/-/Dha/Ge~ | Dha/-/Dha/Ge~ Dhin/Dha~/Ti~/Ra~~ Dhin/-/Ki~/Ta~~ Dha/-/Dha/Ge~ | Dha/-/Ta/Ke~~ Tin/Ta~/Ti~/Ra~~ Tin/-/Ki~/Ta~~ Ta/-/Ta/Ke~~ | Ta/-/Ta/Ke~~ Dhin/Dha~/Ti~/Ra~~ Dhin/-/Ki~/Ta~~ Dha/-/Dha/Ge~
+drut     Dha Dhin/Dha~ Dhin Dha~ | Dha Dhin/Dha~ Dhin Dha~ | Dha Tin/Ta~~ Tin Ta~ | Ta Dhin/Dha~ Dhin Dha~
+fill     Dha/Ge~ Na/Dha~ Ti/Ra Ki/Ta Dha
 tihai    Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha
+
+variation PUNJABI
+madhya   Dha -/Dhi~ -/Ge~ Dha | Dha -/Dhi~ -/Ge~ Dha | Dha -/Ti~~ -/Ke~~ Ta | Ta -/Dhi~ -/Ge~ Dha
+drut     Dha Dhi~ -/Ge~ Dha | Dha Dhi~ -/Ge~ Dha | Dha Ti~~ -/Ke~~ Ta | Ta Dhi~ -/Ge~ Dha
+fill     Dha/Ge~ Dhi/Na~ Ti/Ra Ki/Ta Dha
+tihai    Dha/Ge Dhi/Na Dha - Dha/Ge Dhi/Na Dha - Dha/Ge Dhi/Na Dha
+
+variation MADHYA
+madhya   Dha Dhin/Dha~ Dhin/Dha~ Dha/Ge~ | Dha Dhin/Dha~ Dhin/Dha~ Dha/Ge~ | Dha Tin/Ta~~ Tin/Ta~~ Ta/Ke~~ | Ta Dhin/Dha~ Dhin/Dha~ Dha/Ge~
+fill     Ti/Ra Ki/Ta Dha/Ge~ Na/Ti~ Dha
+tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha
+
+variation DRUT
+madhya   Dha Dhin~ Dhin/Na~ Dha | Dha Dhin~ Dhin/Na~ Dha | Dha Tin~ Tin/Na~~ Ta | Ta Dhin~ Dhin/Na~ Dha
+fill     Dha/Ti~ Dha/Ge~ Ti/Ra Ki/Ta Dha
+tihai    Dha/Ti Dha - Dha/Ti Dha - Dha/Ti Dha

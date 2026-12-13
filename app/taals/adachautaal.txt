@@ -1,0 +1,19 @@
+taal ADA CHAUTAAL
+vibhags 2 2 2 2 2 2 2
+marks X 2 0 3 0 4 0
+laya 55 200
+
+variation THEKA
+madhya   Dhin Ti~/Ra~~/Ki~/Ta~~ | Dhi Na~ | Tu Na~ | Kat Ta~ | Ti~/Ra~~/Ki~/Ta~~ Dhi~ | Na~ Dhi~ | Dhi Na~
+fill     Dha/Ge~ Na/Dha~ Ti/Ra Ki/Ta Dhin
+tihai    Ti/Ra Ki/Ta Dhin - Ti/Ra Ki/Ta Dhin - Ti/Ra Ki/Ta Dhin
+
+variation BASIC
+madhya   Dhin Ti/Ra/Ki/Ta | Dhi Na | Tu Na | Kat Ta | Ti/Ra/Ki/Ta Dhi | Na Dhi | Dhi Na
+fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Dhin
+tihai    Ti/Ra Ki/Ta Dhin - Ti/Ra Ki/Ta Dhin - Ti/Ra Ki/Ta Dhin
+
+variation CHALAN
+madhya   Dhin Ti~/Ra~~/Ki~/Ta~~ | Dhi/Ge~ Na~ | Tu Na/Ta~ | Kat Ta/Ke~~ | Ti~/Ra~~/Ki~/Ta~~ Dhi/Ge~ | Na~ Dhi/Ge~ | Dhi Na/Ge~
+fill     Dha/Ti~ Dha/Ge~ Ti/Ra Ki/Ta Dhin
+tihai    Dha/Ge Na/Ge Dhin - Dha/Ge Na/Ge Dhin - Dha/Ge Na/Ge Dhin

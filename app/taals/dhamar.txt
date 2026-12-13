@@ -1,0 +1,19 @@
+taal DHAMAR
+vibhags 5 2 3 4
+marks X 2 0 3
+laya 55 190
+
+variation THEKA
+madhya   Ka Dhi~ Ta~ Dhi~ Ta~ | Dha -/Ge~~ | Ge~ Ti~ Ta~ | Ti~ Ta~ Ta~ -/Ke~~
+fill     Dha/Ge~ Na/Dha~ Ti/Ra Ki/Ta Ka
+tihai    Ti/Ra Ki/Ta Ka - Ti/Ra Ki/Ta Ka - Ti/Ra Ki/Ta Ka
+
+variation BASIC
+madhya   Ka Dhi Ta Dhi Ta | Dha - | Ge Ti Ta | Ti Ta Ta -
+fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Ka
+tihai    Ti/Ra Ki/Ta Ka - Ti/Ra Ki/Ta Ka - Ti/Ra Ki/Ta Ka
+
+variation HORI
+madhya   Ka Dhi/Na~ Ta~ Dhi/Na~ Ta~ | Dha -/Ge~ | Ge~ Ti/Na~ Ta~ | Ti~ Ta/Ke~~ Ta~ -/Ke~~
+fill     Dha/Ti~ Dha/Ge~ Ti/Ra Ki/Ta Ka
+tihai    Dha/Ge Na/Ti Ka - Dha/Ge Na/Ti Ka - Dha/Ge Na/Ti Ka

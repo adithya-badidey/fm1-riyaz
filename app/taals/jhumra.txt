@@ -1,0 +1,20 @@
+taal JHUMRA
+vibhags 3 4 3 4
+marks X 2 0 3
+laya 40 160
+
+variation THEKA
+madhya   Dhin -/Dha~ Ti~/Ra~~/Ki~/Ta~~ | Dhin Dhin~ Dha/Ge~ Ti~/Ra~~/Ki~/Ta~~ | Tin -/Ta~~ Ti~/Ra~~/Ki~/Ta~~ | Dhin Dhin~ Dha/Ge~ Ti~/Ra~~/Ki~/Ta~~
+vilambit Dhin/-/Dha/Ge~ -/Dha~ Ti~/Ra~~/Ki~/Ta~~ | Dhin/-/Dha/Ge~ Dhin/-/Ti~/Ra~~ Dha/Ge~ Ti~/Ra~~/Ki~/Ta~~ | Tin/-/Ta/Ke~~ -/Ta~~ Ti~/Ra~~/Ki~/Ta~~ | Dhin/-/Dha/Ge~ Dhin/-/Ti~/Ra~~ Dha/Ge~ Ti~/Ra~~/Ki~/Ta~~
+fill     Dha/Ge~ Na/Dha~ Ti/Ra Ki/Ta Dhin
+tihai    Ti/Ra Ki/Ta Dhin - Ti/Ra Ki/Ta Dhin - Ti/Ra Ki/Ta Dhin
+
+variation BASIC
+madhya   Dhin -/Dha Ti/Ra/Ki/Ta | Dhin Dhin Dha/Ge Ti/Ra/Ki/Ta | Tin -/Ta Ti/Ra/Ki/Ta | Dhin Dhin Dha/Ge Ti/Ra/Ki/Ta
+fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Dhin
+tihai    Ti/Ra Ki/Ta Dhin - Ti/Ra Ki/Ta Dhin - Ti/Ra Ki/Ta Dhin
+
+variation MADHYA
+madhya   Dhin Dha~ Ti~/Ra~~ | Dhin Dhin~ Dha/Ge~ Ti~/Ra~~ | Tin Ta~~ Ti~/Ra~~ | Dhin Dhin~ Dha/Ge~ Ti~/Ra~~
+fill     Dha/Ti~ Dha/Ge~ Ti/Ra Ki/Ta Dhin
+tihai    Dha/Ge Na/Dhin Dhin - Dha/Ge Na/Dhin Dhin - Dha/Ge Na/Dhin Dhin

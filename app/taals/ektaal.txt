@@ -4,6 +4,23 @@ marks X 0 2 0 3 4
 laya 50 200
 
 variation THEKA
+madhya   Dhin Dhin~ | Dha/Ge~ Ti~/Ra~~/Ki~/Ta~~ | Tu Na~ | Kat Ta~ | Dha/Ge~ Ti~/Ra~~/Ki~/Ta~~ | Dhi Na~
+vilambit Dhin/-/Dha/Ge~ Dhin/-/Ti~/Ra~~ | Dha/Ge~ Ti~/Ra~~/Ki~/Ta~~ | Tu/-/Na/Ge~ Na/-/Ti~/Ra~~ | Kat/-/Ta/Ke~~ Ta/-/Ti~/Ra~~ | Dha/Ge~ Ti~/Ra~~/Ki~/Ta~~ | Dhi/-/Dha/Ge~ Na/-/Dha/Ge~
+drut     Dhin Dhin~ | Dha/Ge~ Ti~/Ra~~ | Tu Na~ | Kat Ta~ | Dha/Ge~ Ti~/Ra~~ | Dhi Na~
+fill     Dha/Ti~ Dha/Ge~ Na/Dha~ Ti/Dha~ Ge/Na~ Dha
+tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha
+
+variation BASIC
 madhya   Dhin Dhin | Dha/Ge Ti/Ra/Ki/Ta | Tu Na | Kat Ta | Dha/Ge Ti/Ra/Ki/Ta | Dhi Na
 fill     Dha/Ti Dha/Ge Na/Dha Ti/Dha Ge/Na Dha
 tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha
+
+variation CHALAN
+madhya   Dhin Dhin/Dha~ | Dha/Ge~ Ti~/Ra~~/Ki~/Ta~~ | Tu Na/Ta~ | Kat Ta/Ke~~ | Dha/Ge~ Ti~/Ra~~/Ki~/Ta~~ | Dhi Na/Ge~
+fill     Dha/Ge~ Na/Dha~ Ti/Ra Ki/Ta Dha
+tihai    Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha
+
+variation DRUT
+madhya   Dhin -/Dhin~ | Dha/Ge~ Ti~/Ra~~ | Tu Na~ | Kat Ta~ | Dha/Ge~ Ti~/Ra~~ | Dhi Na/Ge~
+fill     Ti/Ra Ki/Ta Dha/Ge~ Na/Ti~ Dha
+tihai    Dha/Ti Dha - Dha/Ti Dha - Dha/Ti Dha

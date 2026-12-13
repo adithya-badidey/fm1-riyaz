@@ -1,0 +1,24 @@
+taal ARDHA JHAP
+vibhags 2 3
+marks X 2
+laya 60 220
+
+variation THEKA
+madhya   Dhi Na~ | Dhi Dhi~ Na/Ge~
+fill     Ti/Ra Ki/Ta Dhi
+tihai    Dhi/Na Dhi - Dhi/Na Dhi - Dhi/Na Dhi
+
+variation BASIC
+madhya   Dhi Na | Dhi Dhi Na
+fill     Ti/Ra Ki/Ta Dhi
+tihai    Dhi/Na Dhi - Dhi/Na Dhi - Dhi/Na Dhi
+
+variation KHANDA
+madhya   Dha Ge~ | Ti~~ Na~ Dhi/Na~
+fill     Ti/Ra Ki/Ta Dha
+tihai    Dha/Ge Dha - Dha/Ge Dha - Dha/Ge Dha
+
+variation GHAZAL
+madhya   Dhi -/Na~ | Dhi -/Ge~ Na~
+fill     Dha/Ge~ Na/Ti~ Dhi
+tihai    Dhi/Na Dhi - Dhi/Na Dhi - Dhi/Na Dhi

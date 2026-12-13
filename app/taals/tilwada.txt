@@ -1,0 +1,20 @@
+taal TILWADA
+vibhags 4 4 4 4
+marks X 2 0 3
+laya 45 180
+
+variation THEKA
+madhya   Dha Ti~/Ra~~/Ki~/Ta~~ Dhin~ Dhin~ | Dha Dha~ Tin~ Tin~ | Ta Ti~/Ra~~/Ki~/Ta~~ Dhin~ Dhin~ | Dha Dha~ Dhin~ Dhin~
+vilambit Dha/-/Dha/Ge~ Ti~/Ra~~/Ki~/Ta~~ Dhin/-/Ti~/Ra~~ Dhin/-/Ki~/Ta~~ | Dha/-/Dha/Ge~ Dha~ Tin/-/Ti~/Ra~~ Tin/-/Ki~/Ta~~ | Ta/-/Ta/Ke~~ Ti~/Ra~~/Ki~/Ta~~ Dhin/-/Ti~/Ra~~ Dhin/-/Ki~/Ta~~ | Dha/-/Dha/Ge~ Dha~ Dhin/-/Ti~/Ra~~ Dhin/-/Ki~/Ta~~
+fill     Dha/Ge~ Na/Dha~ Ti/Ra Ki/Ta Dha
+tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha
+
+variation BASIC
+madhya   Dha Ti/Ra/Ki/Ta Dhin Dhin | Dha Dha Tin Tin | Ta Ti/Ra/Ki/Ta Dhin Dhin | Dha Dha Dhin Dhin
+fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Dha
+tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha
+
+variation CHALAN
+madhya   Dha Ti~/Ra~~/Ki~/Ta~~ Dhin/Dha~ Dhin~ | Dha Dha/Ge~ Tin/Ta~~ Tin~ | Ta Ti~/Ra~~/Ki~/Ta~~ Dhin/Dha~ Dhin~ | Dha Dha/Ge~ Dhin/Dha~ Dhin/Ge~
+fill     Dha/Ti~ Dha/Ge~ Na/Dha~ Ti/Ra Ki/Ta Dha
+tihai    Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha

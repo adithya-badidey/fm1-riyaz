@@ -4,7 +4,24 @@ marks X0 1 2
 laya 60 200
 
 variation THEKA
+madhya   Tin Tin~ Na/Ti~~ | Dhi Na~ | Dhi Na/Ge~
+vilambit Tin/-/Ti~/Ra~~ Tin/-/Ki~/Ta~~ Na/-/Na/Ge~ | Dhi/-/Dha/Ge~ Na/-/Ti~/Ra~~ | Dhi/-/Dha/Ge~ Na/-/Ti~/Ra~~
+drut     Tin Tin~ Na~ | Dhi Na~ | Dhi Na~
+fill     Dha/Ge~ Na/Dha~ Ti/Ra Ki/Ta Tin
+tihai    Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin
+
+variation BASIC
 madhya   Tin Tin Na | Dhi Na | Dhi Na
 vilambit Tin/-/Ti/Ra Tin/-/Ki/Ta Na/-/Na/Ge | Dhi/-/Dha/Ge Na/-/Ti/Ra | Dhi/-/Dha/Ge Na/-/Ti/Ra
 fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Tin
+tihai    Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin
+
+variation GHAZAL
+madhya   Tin -/Ti~~ Na~ | Dhi -/Ge~ | Dhi Na/Ge~
+fill     Dha/Ge~ Na/Ti~ Ti/Ra Ki/Ta Tin
+tihai    Dhi/Na Tin - Dhi/Na Tin - Dhi/Na Tin
+
+variation CHALAN
+madhya   Tin/Ta~ Tin/Na~ Na/Ti~~ | Dhi/Ge~ Na/Ti~~ | Dhi/Ge~ Na/Ge~
+fill     Ti/Ra Ki/Ta Dha/Ge~ Na/Ti~ Tin
 tihai    Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin - Ti/Ra/Ki/Ta Tin

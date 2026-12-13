@@ -118,7 +118,7 @@ Press **`ARP`** from any screen to toggle between two dedicated **Tabla** pages 
 
 Press `SEQ` to open the **Taal** screen:
 
-- **Turn `PRESET`** to browse taals (`TEENTAAL` 16, `EKTAAL` 12, `JHAPTAAL` 10, `RUPAK` 7, `KEHERWA` 8, `DADRA` 6). If the tabla is playing, the new taal takes effect on the next Sam.
+- **Turn `PRESET` (or `K1` `TAAL`)** to browse all **15 taals** (58 variations): `TEENTAAL` (16), `EKTAAL` (12), `JHAPTAAL` (10), `RUPAK` (7), `KEHERWA` (8), `DADRA` (6), `DEEPCHANDI` (14), `BHAJANI` (8), `SITARKHANI` (16), `JHUMRA` (14), `TILWADA` (16), `ADA CHAUTAAL` (14), `DHAMAR` (14), `PASHTO` (7), and `ARDHA JHAP` (5). If the tabla is playing, the new taal takes effect on the next Sam.
 - **Turn `ALGO`** to select a variation (`THEKA`, `PRAKAR 1`…), queued to the next Sam while playing.
 - **Automatic Laya Versions (`V M D`):** Each taal defines slow (*Vilambit*) and fast (*Drut*) tempo thresholds with 5% hysteresis. As you move **Tempo**, Riyaz automatically selects the matching `VILAMBIT`, `MADHYA` or `DRUT` theka at Sam without glitches.
 

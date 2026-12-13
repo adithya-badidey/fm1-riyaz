@@ -4,6 +4,28 @@ marks X 0
 laya 70 240
 
 variation THEKA
+madhya   Dha Dhi~ Na/Ge~ | Dha Ti~~ Na~
+vilambit Dha/-/Dha/Ge~ Dhi/-/Ti~/Ra~~ Na/-/Dha/Ge~ | Dha/-/Ta/Ke~~ Ti/-/Ti~/Ra~~ Na/-/Dha/Ge~
+drut     Dha Dhi~ Na~ | Dha Ti~~ Na~
+fill     Dha/Ge~ Na/Dha~ Ti/Ra Ki/Ta Dha
+tihai    Dha/Ti Dha - Dha/Ti Dha - Dha/Ti Dha
+
+variation BASIC
 madhya   Dha Dhi Na | Dha Ti Na
 fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Dha
+tihai    Dha/Ti Dha - Dha/Ti Dha - Dha/Ti Dha
+
+variation GHAZAL
+madhya   Dha -/Ge~ Na~ | Ta -/Ke~~ Dhi/Na~
+fill     Ti/Ra Ki/Ta Dha/Ge~ Na/Ti~ Dha
+tihai    Dha/Ge Na/Ti Dha - Dha/Ge Na/Ti Dha - Dha/Ge Na/Ti Dha
+
+variation THUMRI
+madhya   Dha/Ge~ Dhi/Na~ Na/Ti~~ | Ta/Ke~~ Ti/Na~~ Dhi/Na~
+fill     Dha/Ti~ Dha/Ge~ Ti/Ra Ki/Ta Dha
+tihai    Dha/Ti Dha - Dha/Ti Dha - Dha/Ti Dha
+
+variation CHANCHAL
+madhya   Dha Dhi/Na~ Dhi/Na~ | Ta Ti/Na~~ Dhi/Na~
+fill     Dha/Ge~ Na/Ge~ Ti/Ra Ki/Ta Dha
 tihai    Dha/Ti Dha - Dha/Ti Dha - Dha/Ti Dha

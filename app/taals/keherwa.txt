@@ -5,13 +5,8 @@ laya 70 240
 
 variation THEKA
 madhya   Dha Ge Na Ti | Na Ka Dhi Na
-fill     Dha/Ge Na/Ge Ti/Ra Ki/Ta Dha
+fill     Dha/Ge~ Na/Ge~ Ti/Ra Ki/Ta Dha
 tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha
-
-variation PRAKAR 1
-madhya   Dha Ge/Na Na Ti | Na Ka/Ta Dhi Na
-fill     Dha/Ti Dha/Ge Na/Dha Ti/Dha Ge/Na Dha
-tihai    Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha
 
 variation GHAZAL
 vilambit Dha -/Ge~ Na/Ti~~ Na~/Ge~~ | Ta -/Ke~~ Dhi/Na~~ Dhi~/Na~
@@ -19,3 +14,18 @@ madhya   Dha -/Ge~ Na Ti~~ | Ta -/Ke~~ Dhi Na~
 drut     Dha Ge~ Na Ti~~ | Ta Ke~~ Dhi Na~
 fill     Ti~/Ra~~ Ki~/Ta~ Dha/Ge~ Na/Ti~ Dha!
 tihai    Dha/Ge~ Na/Ti~ Dha - Dha/Ge~ Na/Ti~ Dha - Dha/Ge~ Na/Ti~ Dha
+
+variation QAWWALI
+madhya   Dha -/Ge~ Na/Ti~~ Na/Ge~ | Ta -/Ke~~ Dhi/Na~ Dhi/Na~
+fill     Dha/Ge~ Na/Ge~ Dhi/Na~ Ti/Ra Ki/Ta Dha
+tihai    Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha
+
+variation CHANCHAL
+madhya   Dha Ge/Na~ Na Ti~~ | Na Ka/Ta~~ Dhi Na/Ge~
+fill     Dha/Ti~ Dha/Ge~ Na/Dha~ Ti/Dha~ Ge/Na~ Dha
+tihai    Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha - Dha/Ge Na/Ge Dha
+
+variation BHAJAN
+madhya   Dhin -/Na~ Dhin/Dhin~ Na~ | Tin -/Na~~ Dhin/Dhin~ Na~
+fill     Dha/Ge~ Na/Ti~ Ti/Ra Ki/Ta Dha
+tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha

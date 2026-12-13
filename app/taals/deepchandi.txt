@@ -1,0 +1,26 @@
+taal DEEPCHANDI
+vibhags 3 4 3 4
+marks X 2 0 3
+laya 60 200
+
+variation THEKA
+madhya   Dha Dhin~ -/Ge~~ | Dha Dha~ Dhin~ -/Ge~~ | Ta Tin~ -/Ke~~ | Dha Dha~ Dhin~ -/Ge~~
+vilambit Dha/-/Dha/Ge~ Dhin/-/Ti~/Ra~~ -/Ge~ | Dha/-/Dha/Ge~ Dha~ Dhin/-/Ki~/Ta~~ -/Ge~ | Ta/-/Ta/Ke~~ Tin/-/Ti~/Ra~~ -/Ke~~ | Dha/-/Dha/Ge~ Dha~ Dhin/-/Ki~/Ta~~ -/Ge~
+drut     Dha Dhin~ - | Dha Dha~ Dhin~ - | Ta Tin~ - | Dha Dha~ Dhin~ -
+fill     Dha/Ge~ Na/Dha~ Ti/Ra Ki/Ta Dha
+tihai    Dha/Ge Na/Dha Dha - Dha/Ge Na/Dha Dha - Dha/Ge Na/Dha Dha
+
+variation BASIC
+madhya   Dha Dhin - | Dha Dha Dhin - | Ta Tin - | Dha Dha Dhin -
+fill     Dha/Ge Na/Dha Ti/Ra Ki/Ta Dha
+tihai    Dha/Ge Na/Dha Dha - Dha/Ge Na/Dha Dha - Dha/Ge Na/Dha Dha
+
+variation THUMRI
+madhya   Dha Dhin/Na~ -/Ge~ | Dha/Ge~ Dha~ Dhin/Na~ -/Ge~ | Ta Tin/Na~~ -/Ke~~ | Dha/Ge~ Dha~ Dhin/Na~ -/Ge~
+fill     Ti/Ra Ki/Ta Dha/Ge~ Na/Ti~ Dha
+tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha
+
+variation CHANCHAL
+madhya   Dha Dhin/Dha~ Dhin/Na~ | Dha Dha~ Dhin/Na~ Dha/Ge~ | Ta Tin/Ta~~ Tin/Na~~ | Dha Dha~ Dhin/Na~ Dha/Ge~
+fill     Dha/Ti~ Dha/Ge~ Na/Dha~ Ti/Ra Ki/Ta Dha
+tihai    Dha/Ti Dha - Dha/Ti Dha - Dha/Ti Dha

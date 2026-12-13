@@ -1,0 +1,20 @@
+taal SITARKHANI
+vibhags 4 4 4 4
+marks X 2 0 3
+laya 70 240
+
+variation THEKA
+madhya   Dha -/Dhi~ -/Ge~ Dha | Dha -/Dhi~ -/Ge~ Dha | Dha -/Ti~~ -/Ke~~ Ta | Ta -/Dhi~ -/Ge~ Dha
+drut     Dha Dhi~ -/Ge~ Dha | Dha Dhi~ -/Ge~ Dha | Dha Ti~~ -/Ke~~ Ta | Ta Dhi~ -/Ge~ Dha
+fill     Dha/Ge~ Dhi/Na~ Ti/Ra Ki/Ta Dha
+tihai    Dha/Ge Dhi/Na Dha - Dha/Ge Dhi/Na Dha - Dha/Ge Dhi/Na Dha
+
+variation BASIC
+madhya   Dha -/Dhi - Dha | Dha -/Dhi - Dha | Dha -/Ti - Ta | Ta -/Dhi - Dha
+fill     Dha/Ge Dhi/Na Ti/Ra Ki/Ta Dha
+tihai    Dha/Ge Dhi/Na Dha - Dha/Ge Dhi/Na Dha - Dha/Ge Dhi/Na Dha
+
+variation CHALAN
+madhya   Dha -/Dhi~ Dha/Ge~ Dha | Dha -/Dhi~ Dha/Ge~ Dha | Dha -/Ti~~ Ta/Ke~~ Ta | Ta -/Dhi~ Dha/Ge~ Dha
+fill     Ti/Ra Ki/Ta Dha/Ge~ Na/Ti~ Dha
+tihai    Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha - Ti/Ra Ki/Ta Dha
