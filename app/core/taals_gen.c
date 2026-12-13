@@ -112,7 +112,22 @@ static const pattern_t t4v1_fills[] = {{6, t4v1f0_d, t4v1f0_s}};
 static const uint8_t t4v1t0_d[] = {2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 1};
 static const slot_t t4v1t0_s[] = {{2, 103}, {18, 103}, {8, 103}, {18, 103}, {2, 108}, {0, 0}, {2, 108}, {18, 108}, {8, 108}, {18, 108}, {2, 113}, {0, 0}, {2, 113}, {18, 113}, {8, 113}, {18, 113}, {2, 121}};
 static const pattern_t t4v1_tihais[] = {{11, t4v1t0_d, t4v1t0_s}};
-static const variation_t t4_vars[] = {{"THEKA", {{{0, 0, 0}, 0, 0}, {{8, t4v0l1_d, t4v0l1_s}, t4v0l1_r, 8}, {{0, 0, 0}, 0, 0}}, 1, 1, t4v0_fills, t4v0_tihais}, {"PRAKAR 1", {{{0, 0, 0}, 0, 0}, {{8, t4v1l1_d, t4v1l1_s}, t4v1l1_r, 10}, {{0, 0, 0}, 0, 0}}, 1, 1, t4v1_fills, t4v1_tihais}};
+static const uint8_t t4v2l0_d[] = {1, 2, 2, 2, 1, 2, 2, 2};
+static const slot_t t4v2l0_s[] = {{2, 100}, {0, 0}, {18, 100}, {8, 100}, {12, 100}, {8, 100}, {18, 100}, {7, 100}, {0, 0}, {22, 100}, {4, 100}, {8, 100}, {4, 100}, {8, 100}};
+static const uint16_t t4v2l0_r[] = {65535, 0, 65529, 65533, 65527, 65531, 65525, 65534, 0, 65528, 65532, 65526, 65530, 65524};
+static const uint8_t t4v2l1_d[] = {1, 2, 1, 1, 1, 2, 1, 1};
+static const slot_t t4v2l1_s[] = {{2, 100}, {0, 0}, {18, 100}, {8, 100}, {12, 100}, {7, 100}, {0, 0}, {22, 100}, {4, 100}, {8, 100}};
+static const uint16_t t4v2l1_r[] = {65535, 0, 65529, 65533, 65531, 65534, 0, 65528, 65532, 65530};
+static const uint8_t t4v2l2_d[] = {1, 1, 1, 1, 1, 1, 1, 1};
+static const slot_t t4v2l2_s[] = {{2, 100}, {18, 100}, {8, 100}, {12, 100}, {7, 100}, {22, 100}, {4, 100}, {8, 100}};
+static const uint16_t t4v2l2_r[] = {65535, 65533, 65531, 65529, 65534, 65532, 65530, 65528};
+static const uint8_t t4v2f0_d[] = {2, 2, 2, 2, 1};
+static const slot_t t4v2f0_s[] = {{12, 92}, {15, 92}, {24, 97}, {7, 97}, {2, 101}, {18, 101}, {8, 106}, {12, 106}, {2, 116}};
+static const pattern_t t4v2_fills[] = {{5, t4v2f0_d, t4v2f0_s}};
+static const uint8_t t4v2t0_d[] = {2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 1};
+static const slot_t t4v2t0_s[] = {{2, 103}, {18, 103}, {8, 103}, {12, 103}, {2, 108}, {0, 0}, {2, 108}, {18, 108}, {8, 108}, {12, 108}, {2, 113}, {0, 0}, {2, 113}, {18, 113}, {8, 113}, {12, 113}, {2, 121}};
+static const pattern_t t4v2_tihais[] = {{11, t4v2t0_d, t4v2t0_s}};
+static const variation_t t4_vars[] = {{"THEKA", {{{0, 0, 0}, 0, 0}, {{8, t4v0l1_d, t4v0l1_s}, t4v0l1_r, 8}, {{0, 0, 0}, 0, 0}}, 1, 1, t4v0_fills, t4v0_tihais}, {"PRAKAR 1", {{{0, 0, 0}, 0, 0}, {{8, t4v1l1_d, t4v1l1_s}, t4v1l1_r, 10}, {{0, 0, 0}, 0, 0}}, 1, 1, t4v1_fills, t4v1_tihais}, {"GHAZAL", {{{8, t4v2l0_d, t4v2l0_s}, t4v2l0_r, 12}, {{8, t4v2l1_d, t4v2l1_s}, t4v2l1_r, 8}, {{8, t4v2l2_d, t4v2l2_s}, t4v2l2_r, 8}}, 1, 1, t4v2_fills, t4v2_tihais}};
 
 static const uint8_t t5_vl[] = {3, 3};
 static const uint8_t t5_vm[] = {MARK_SAM, MARK_KHALI};
@@ -133,6 +148,6 @@ const taal_t TAALS[] = {{"TEENTAAL", 16, 4, t0_vl, t0_vm, t0_tn, t0_fo, 60, 220,
     {"EKTAAL", 12, 6, t1_vl, t1_vm, t1_tn, t1_fo, 50, 200, 1, t1_vars},
     {"JHAPTAAL", 10, 4, t2_vl, t2_vm, t2_tn, t2_fo, 60, 200, 1, t2_vars},
     {"RUPAK", 7, 3, t3_vl, t3_vm, t3_tn, t3_fo, 60, 200, 1, t3_vars},
-    {"KEHERWA", 8, 2, t4_vl, t4_vm, t4_tn, t4_fo, 70, 240, 2, t4_vars},
+    {"KEHERWA", 8, 2, t4_vl, t4_vm, t4_tn, t4_fo, 70, 240, 3, t4_vars},
     {"DADRA", 6, 2, t5_vl, t5_vm, t5_tn, t5_fo, 70, 240, 1, t5_vars}};
 const uint8_t NTAALS = 6;
