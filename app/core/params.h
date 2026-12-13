@@ -23,7 +23,7 @@ typedef struct {
 /* one tanpura's block: name, label, min, max, default, step, format, flags */
 #define TP_LIST(X)                                                                         \
     X(ON, "ON", 0, 1, 0, 1, F_ONOFF, 0)                                                    \
-    X(LEVEL, "LEVEL", 0, 1, 0.62f, 0.01f, F_PCT, 0)                                        \
+    X(LEVEL, "LEVEL", 0, 1, 0.5f, 0.01f, F_PCT, 0)                                         \
     X(PAN, "PAN", -1, 1, -0.6f, 0.02f, F_PAN, 0)                                           \
     X(DETUNE, "DETUNE", -20, 20, 0, 0.5f, F_CENTS, 0)                                      \
     X(OFFSET, "OFFSET", 0, 1, 0, 0.01f, F_PCT, 0)                                          \

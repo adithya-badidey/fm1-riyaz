@@ -93,7 +93,7 @@ static void read_params(void)
         p->reso = pget(P_TP(w, RESO));
         p->drift = pget(P_TP(w, DRIFT));
         p->detune = pget(P_TP(w, DETUNE));
-        p->level = pget(P_TP(w, LEVEL));
+        p->level = pget(P_TP(w, LEVEL)) * 0.60f;   /* 50% dial = old 30% loudness */
         p->pan = pget(P_TP(w, PAN));
         p->width = pget(P_TP(w, WIDTH));
         p->send = pget(P_TP(w, SEND));
@@ -111,7 +111,7 @@ static void read_params(void)
     shp.attack_s = pget(P_SH_ATTACK);
     shp.release_s = pget(P_SH_RELEASE);
     shp.drift = pget(P_SH_DRIFT);
-    shp.level = pget(P_SH_LEVEL);
+    shp.level = pget(P_SH_LEVEL) * 0.60f;          /* 50% dial = old 30% loudness */
     shp.pan = pget(P_SH_PAN);
     shp.send = pget(P_SH_SEND);
     spp.size = pget(P_SP_SIZE);
@@ -191,7 +191,7 @@ void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         strokes += got;
         tbp.sa_hz = tuning_sa_hz(&tun);
         tbp.dayan_cents = pget(P_DAYAN);
-        tbp.level = pget(P_TABLA_LEVEL) * 1.08f;
+        tbp.level = pget(P_TABLA_LEVEL) * 1.728f;  /* 50% dial = old 80% loudness */
         tbp.send = pget(P_TABLA_SEND);
         tbp.meend_cents = pget(P_MEEND);
         tbp.bayan_bias = pget(P_BAYAN_LEVEL) - 1.0f;

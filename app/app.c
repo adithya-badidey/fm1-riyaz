@@ -59,7 +59,7 @@ static const page_t PAGES[NPAGES] = {
                      "SEL: link, level"},
     [PG_SHRUTI] = {"SHRUTI BOX", INST_SHRUTI, {{P_SH_BREATH, P_SH_RATE, P_SH_BRIGHT, P_SH_BEAT},
                                                {P_SH_LEVEL, P_SH_PAN, P_SH_SEND, SEL_REED}},
-                   "ALGO reed, SEL open/close"},
+                   "Keys: reeds, SEL: level/pan"},
     [PG_SHRUTI_TONE] = {"SHRUTI TONE", INST_SHRUTI, {{P_SH_NASAL, P_SH_ATTACK, P_SH_RELEASE, P_SH_DRIFT}, {-1, -1, -1, -1}},
                         "EDIT: next page, PLAY on/off"},
     [PG_SPACE] = {"SPACE", INST_NONE, {{P_SP_SIZE, P_SP_DAMP, P_SP_WIDTH, P_SP_LEVEL}, {-1, -1, -1, -1}},
@@ -2085,17 +2085,28 @@ static void draw_page(void)
     }
 }
 
+static void on_badge(int on, uint16_t col)
+{
+    if (on) {
+        cv_rect(208, 5, 24, 15, col);
+        txt_c(220, 6, &FONT_XS, "ON", COL_BG);
+    } else {
+        box(208, 5, 24, 15, RGB(64, 64, 72));
+        txt_c(220, 6, &FONT_XS, "OFF", COL_LABEL);
+    }
+}
+
 static void draw(void)
 {
     char title[24], right[24] = "";
     int inst = inst_of_page();
     uint16_t col = inst == INST_NONE ? COL_TEXT : INST_COL[inst];
+    int inst_on = inst != INST_NONE && (inst == INST_TABLA ? ui.sq.playing : pgeti(inst_on_param(inst)));
     title_for(title);
-    if (PAGES[ui.page].inst != INST_NONE && PAGES[ui.page].inst != INST_TABLA) {
-        text_cat(right, PAGES[ui.page].inst == INST_TP1 ? PAGES[ui.page].title : "");
-        if (PAGES[ui.page].inst == INST_TP1 && pgeti(P_TP_LINK))
-            text_cat(right, "  LINK");
-        text_cat(right, pgeti(inst_on_param(inst)) ? "  ON" : "  OFF");
+    if (PAGES[ui.page].inst == INST_TP1) {
+        text_cat(right, PAGES[ui.page].title);
+        if (pgeti(P_TP_LINK))
+            text_cat(right, " LNK");
     }
     /* the top band: header and the upper page */
     cv_begin(240, BAND, COL_BG);
@@ -2111,13 +2122,24 @@ static void draw(void)
     } else if (ui.page == PG_TAAL || ui.page == PG_TAAL_AUTO) {
         char r[24];
         params_text(P_TEMPO, r);
-        text_cat(r, "  ");
+        text_cat(r, " ");
         {
             char n[8];
             params_text(P_SA, n);
             text_cat(r, n);
         }
-        header(ui.page == PG_TAAL_AUTO ? "CYCLE" : "TAAL", COL_TABLA, r);
+        header(ui.page == PG_TAAL_AUTO ? "CYCLE" : "TAAL", COL_TABLA, 0);
+        if (plat_ms() >= ui.msg_until) {
+            txt_r(202, 6, &FONT_XS, r, COL_LABEL);
+            on_badge(inst_on, COL_TABLA);
+        }
+    } else if (inst != INST_NONE) {
+        header(title, col, 0);
+        if (plat_ms() >= ui.msg_until) {
+            if (right[0])
+                txt_r(202, 6, &FONT_XS, right, COL_LABEL);
+            on_badge(inst_on, col);
+        }
     } else {
         header(title, col, right[0] ? right : 0);
     }
