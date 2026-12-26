@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Riyaz authors */
-/* Unit tests for the tabla's voice and its bank (DESIGN.md Section 9), on a bank tools/pack_bank.py just made: the
- * bank reads, every stroke has takes, the dayan is tuned to Sa (FR-3: within 3 cents) and its offset moves it, a
- * closed stroke chokes a ringing one, Ghe glides up, takes alternate, and many strikes at once stay bounded. */
+/* Unit tests for the synthesized tabla voice: every bol sounds non-silent, the dayan is tuned to Sa (within 3 cents)
+ * and its offset moves it, a closed stroke chokes a ringing one, Ghe glides up (meend), repeated strikes vary
+ * organically, and many strikes at once stay bounded with no NaN. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,9 +11,6 @@
 
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
-
-static bank_t bank;
-static uint8_t *blob;
 
 static int bol(const char *n)
 {
@@ -37,7 +34,7 @@ static void play(const tb_params_t *p, const int *bols, const uint32_t *at, int 
         int m = frames - done < 256 ? frames - done : 256;
         memset(l, 0, sizeof l);
         memset(r, 0, sizeof r);
-        tabla_render(&t, &bank, p, l, r, 0, (uint32_t)m);
+        tabla_render(&t, p, l, r, 0, (uint32_t)m);
         for (k = 0; k < m; k++)
             out[done + k] = l[k] + r[k];
         done += m;
@@ -71,6 +68,7 @@ static double pitch(const float *x, int n, double lo, double hi)
         return 44100.0 / (best + (fabs(d) > 1e-12 ? 0.5 * (a - c) / d : 0.0));
     }
 }
+
 static double rms(const float *x, int a, int b)
 {
     double s = 0;
@@ -80,33 +78,29 @@ static double rms(const float *x, int a, int b)
     return sqrt(s / (b - a));
 }
 
-static void test_bank(void)
+/* every real bol in the library produces audible, bounded output */
+static void test_all_bols(void)
 {
-    int s;
-    take_t t;
-    CHECK(bank.ntakes > 0 && bank.nstrokes == NSTROKES, "bank: %d strokes, %d takes", bank.nstrokes, bank.ntakes);
-    CHECK(bank.rate == 32000, "bank rate %d", bank.rate);
-    for (s = 0; s < NSTROKES; s++)
-        CHECK(bank_takes(&bank, s) > 0, "stroke %s has takes", STROKE_NAME[s]);
-    bank_take(&bank, ST_NA, 0, &t);
-    CHECK(t.root_hz > 100 && t.root_hz < 800, "Na's measured pitch %.1f Hz", t.root_hz);
-    bank_take(&bank, ST_GE, 0, &t);
-    CHECK(t.root_hz == 0, "the bayan is unpitched in the bank (%.1f)", t.root_hz);
+    static float out[8820];
+    tb_params_t p = {277.1826f, 0.0f, 1.0f, 0.0f, 150.0f, 0.0f, 0.36f};
+    int i;
+    uint32_t at = 0;
+    for (i = 2; i < NBOLS; i++) {
+        double r;
+        play(&p, &i, &at, 1, out, 8820);
+        r = rms(out, 0, 2205);
+        CHECK(r > 0.01 && r < 2.0, "bol %s rms %.4f", BOLS[i].name, r);
+    }
 }
 
-/* the dayan on Sa: Na with Sa C#3 sounds C# in the octave nearest the recording's pitch */
+/* the dayan on Sa: Na with Sa C#3 (138.591 Hz) folds to C#4 (277.182 Hz) within 3 cents */
 static void test_tuning(void)
 {
     static float out[44100];
     tb_params_t p = {138.591f, 0.0f, 1.0f, 0.0f, 150.0f, 0.0f, 0.36f};
     int na = bol("NA");
     uint32_t at = 0;
-    take_t t;
-    double want, got;
-    bank_take(&bank, ST_NA, 0, &t);
-    want = 138.591;
-    while (want * 1.4142 < t.root_hz) want *= 2;
-    while (want / 1.4142 > t.root_hz) want /= 2;
+    double want = 277.182, got;
     play(&p, &na, &at, 1, out, 44100);
     got = pitch(out + 2205, 13230, want * 0.8, want * 1.25);
     CHECK(fabs(1200 * log2(got / want)) < 3.0, "Na on Sa: %.2f Hz, want %.2f (%.1f c)", got, want, 1200 * log2(got / want));
@@ -146,29 +140,28 @@ static void test_meend(void)
     CHECK(1200 * log2(f2 / f1) > 80, "Ghe %.1f Hz vs Ge %.1f Hz: %.0f c up", f2, f1, 1200 * log2(f2 / f1));
 }
 
-/* two Na in a row: not the same take (when there are two) */
-static void test_takes(void)
+/* two consecutive strikes vary organically (never machine-gun identical) */
+static void test_variation(void)
 {
     static tabla_t t;
-    tb_params_t p = {138.591f, 0.0f, 1.0f, 0.0f, 150.0f, 0.0f, 0.36f};
-    float l[256], r[256];
-    const uint8_t *d1 = 0, *d2 = 0;
+    tb_params_t p = {277.1826f, 0.0f, 1.0f, 0.0f, 150.0f, 0.0f, 0.36f};
+    float l1[256], r1[256], l2[256], r2[256];
+    double diff = 0.0;
     int i;
-    if (bank_takes(&bank, ST_NA) < 2)
-        return;
     tabla_init(&t, 3);
-    tabla_strike(&t, (uint8_t)bol("TA"), 100, 0);
-    tabla_strike(&t, (uint8_t)bol("TA"), 100, 100);
-    tabla_render(&t, &bank, &p, l, r, 0, 256);
-    for (i = 0; i < TB_VOICES; i++)
-        if (t.v[i].on) {
-            if (!d1) d1 = t.v[i].dec.p;
-            else d2 = t.v[i].dec.p;
-        }
-    CHECK(d1 && d2 && d1 != d2, "two Ta in a row use two takes");
+    tabla_strike(&t, (uint8_t)bol("NA"), 100, 0);
+    memset(l1, 0, sizeof l1); memset(r1, 0, sizeof r1);
+    tabla_render(&t, &p, l1, r1, 0, 256);
+    tabla_silence(&t);
+    tabla_strike(&t, (uint8_t)bol("NA"), 100, 0);
+    memset(l2, 0, sizeof l2); memset(r2, 0, sizeof r2);
+    tabla_render(&t, &p, l2, r2, 0, 256);
+    for (i = 0; i < 256; i++)
+        diff += fabs((double)(l1[i] - l2[i]));
+    CHECK(diff > 0.05, "two Na strikes vary organically (diff %.4f)", diff);
 }
 
-/* a flood: 200 strikes in a second, every bol: bounded, no NaN, the voices recycled */
+/* a flood: 200 strikes in a second, every bol: bounded, no NaN, voices recycled */
 static void test_flood(void)
 {
     static float out[44100];
@@ -181,7 +174,7 @@ static void test_flood(void)
         b[i] = 2 + i % (NBOLS - 2);
         at[i] = (uint32_t)i * 200u;
     }
-    play(&p, b, at, 32, out, 44100);       /* (the pending list holds 32: the rest are dropped, never overrun) */
+    play(&p, b, at, 32, out, 44100);
     for (i = 0; i < 44100; i++) {
         if (out[i] != out[i]) nan++;
         if (fabsf(out[i]) > pk) pk = fabsf(out[i]);
@@ -189,33 +182,13 @@ static void test_flood(void)
     CHECK(nan == 0 && pk < 4.0f, "flood: %d NaN, peak %.2f", nan, pk);
 }
 
-int main(int argc, char **argv)
+int main(void)
 {
-    FILE *f;
-    long n;
-    if (argc < 2 || !(f = fopen(argv[1], "rb"))) {
-        printf("test_tabla BANK\n");
-        return 2;
-    }
-    fseek(f, 0, SEEK_END);
-    n = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    blob = malloc((size_t)n);
-    if (fread(blob, 1, (size_t)n, f) != (size_t)n)
-        return 2;
-    fclose(f);
-    CHECK(bank_open(&bank, blob, (uint32_t)n) == 0, "the bank opens");
-    {
-        bank_t bad;
-        blob[0] ^= 1;
-        CHECK(bank_open(&bad, blob, (uint32_t)n) < 0, "a damaged bank is refused");
-        blob[0] ^= 1;
-    }
-    test_bank();
+    test_all_bols();
     test_tuning();
     test_choke();
     test_meend();
-    test_takes();
+    test_variation();
     test_flood();
     printf(fails ? "tabla: %d failed\n" : "tabla: all passed\n", fails);
     return fails != 0;

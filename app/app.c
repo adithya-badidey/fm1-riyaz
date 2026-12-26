@@ -275,11 +275,7 @@ void app_init(void)
     if (pgeti(P_AUTO) > 0)
         ui.auto_len = (uint8_t)pgeti(P_AUTO);
     two_cores = plat_cpu2_set(1) == 0;
-    {
-        uint32_t len = 0;
-        const uint8_t *res = plat_res(&len);
-        engine_init(two_cores, tanpura_mem, space_mem, res, len);
-    }
+    engine_init(two_cores, tanpura_mem, space_mem, 0, 0);
     seq_post(SQ_TAAL, (int16_t)(pgeti(P_TAAL) % NTAALS));
     seq_post(SQ_VAR, (int16_t)pgeti(P_VAR));
 }
@@ -1933,8 +1929,8 @@ static void pic_midi(void)
     } else
         text_cat(line, "off (one core)");
     txt(10, 98, &FONT_XS, line, COL_LABEL);
-    txt(10, 114, &FONT_XS, bk == 2 ? "Tabla bank: recordings" : bk == 1 ? "Tabla bank: stand-in" : "Tabla bank: none",
-        COL_LABEL);
+    (void)bk;
+    txt(10, 114, &FONT_XS, "Tabla: modal synth", COL_LABEL);
 }
 
 static void pic_space(void)

@@ -23,8 +23,6 @@ static uint32_t job_n;
 static uint32_t strokes;
 static seq_ev_t evs[48];
 static tabla_t tb;
-static bank_t bank;
-static int bank_ok;
 static tb_params_t tbp;
 /* auditions: the frame side posts, the render takes (single producer, single consumer) */
 static struct { uint8_t bol, vel; uint32_t delay; } aud[16];
@@ -122,7 +120,8 @@ static void read_params(void)
 
 void engine_init(int two_cores, tanpura_t *tp_mem, float *space_mem, const uint8_t *bank_p, uint32_t bank_len)
 {
-    bank_ok = bank_open(&bank, bank_p, bank_len) == 0;
+    (void)bank_p;
+    (void)bank_len;
     tabla_init(&tb, 0x7AB1Au);
     tp = tp_mem;
     tanpura_init(&tp[0], 0x1234u);
@@ -196,7 +195,7 @@ void engine_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         tbp.meend_cents = pget(P_MEEND);
         tbp.bayan_bias = pget(P_BAYAN_LEVEL) - 1.0f;
         tbp.width = pget(P_TABLA_WIDTH);
-        tabla_render(&tb, &bank, &tbp, ml, mr, ms, n);
+        tabla_render(&tb, &tbp, ml, mr, ms, n);
     }
     shruti_render(&sh, &shp, &tun, ml, mr, ms, n);
     if (!on2 || plat_cpu2_wait() != 0)
@@ -233,5 +232,5 @@ const shruti_t *engine_shruti(void) { return &sh; }
 int engine_two_cores(void) { return cores2 && plat_cpu2_on(); }
 float engine_peak(void) { return peak; }
 float engine_drum(int bayan) { return tb.drum[bayan & 1]; }
-int engine_bank(void) { return !bank_ok ? 0 : (bank.flags & BANK_STAND_IN) ? 1 : 2; }
+int engine_bank(void) { return 2; }
 uint32_t engine_strokes(void) { return strokes; }
