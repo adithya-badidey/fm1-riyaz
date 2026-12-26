@@ -36,120 +36,119 @@ typedef struct {
 } stroke_spec_t;
 
 static const stroke_spec_t SPEC[NSTROKES] = {
-    /* ST_NA (na.wav): crisp percussive chanti punch (fast skin-body knock 1.0f/1.38f + tight rim click)
-     * into singing 2f (557 Hz) + dominant 3f (838 Hz) + 4f/5f harmonic shimmer. */
+    /* ST_NA (na.wav): clean linear modal sum (drive=1.0 -> zero fake IM stripes above 1.5 kHz!).
+     * Fast low-mid skin knock (1.0f/1.38f, 12-14 ms) + crisp 3 ms rim tap give percussive punch;
+     * 2f (557 Hz, 195 ms) carries the tail while 3f (838 Hz, 58 ms) & 4f (1136 Hz, 46 ms) give the snap. */
     [ST_NA] = {
         8,
-        {1.000f, 1.380f, 1.996f, 2.004f, 3.000f, 4.010f, 5.025f, 2.380f},
-        {0.340f, 0.360f, 0.160f, 0.110f, 0.960f, 0.280f, 0.150f, 0.220f},
-        {0.015f, 0.013f, 0.200f, 0.170f, 0.064f, 0.048f, 0.022f, 0.011f},
-        48.0f, 7.0f, 0.0f,
-        2900.0f, 0.70f, 1.05f, 3.6f,
-        920.0f,  0.60f, 0.65f, 8.0f,
-        0.12f, 1.25f, 0.60f
+        {1.000f, 1.380f, 1.996f, 2.004f, 3.000f, 4.020f, 5.180f, 2.380f},
+        {0.260f, 0.240f, 0.130f, 0.090f, 0.960f, 0.260f, 0.140f, 0.160f},
+        {0.013f, 0.011f, 0.200f, 0.175f, 0.058f, 0.045f, 0.018f, 0.010f},
+        42.0f, 6.5f, 0.0f,
+        2900.0f, 0.55f, 0.85f, 5.5f,
+        1350.0f, 0.50f, 0.45f, 14.0f,
+        0.12f, 1.00f, 0.62f
     },
-    /* ST_TIN (na-open.wav): sweet open-sur ring with clean harmonic overtones (no inharmonic weirdness)
-     * + punchy finger attack. */
+    /* ST_TIN (na-open.wav): clean linear harmonic comb (1.11f + 2f + 3f + 4f + 5f), crisp finger punch. */
     [ST_TIN] = {
         7,
-        {1.112f, 1.420f, 1.996f, 2.004f, 3.000f, 4.006f, 5.015f, 0.0f},
-        {0.860f, 0.280f, 0.170f, 0.110f, 0.680f, 0.290f, 0.120f, 0.0f},
-        {0.185f, 0.014f, 0.290f, 0.240f, 0.060f, 0.048f, 0.020f, 0.0f},
-        36.0f, 7.5f, 0.0f,
-        2400.0f, 0.65f, 0.85f, 3.8f,
-        850.0f,  0.60f, 0.55f, 9.0f,
-        0.15f, 1.20f, 0.56f
+        {1.112f, 1.420f, 1.996f, 2.004f, 3.000f, 4.012f, 5.030f, 0.0f},
+        {0.880f, 0.220f, 0.150f, 0.100f, 0.700f, 0.300f, 0.120f, 0.0f},
+        {0.185f, 0.012f, 0.300f, 0.250f, 0.056f, 0.048f, 0.018f, 0.0f},
+        34.0f, 7.0f, 0.0f,
+        2450.0f, 0.55f, 0.72f, 6.0f,
+        1200.0f, 0.50f, 0.38f, 15.0f,
+        0.14f, 1.00f, 0.58f
     },
-    /* ST_TUN (tun.wav): percussive meaty finger-on-syahi punch (fast damped knock modes + crisp tap)
-     * into the deep hollow 1.12f (314 Hz) open-syahi ring. */
+    /* ST_TUN (tun.wav): clean linear open-syahi 1.12f ring + fast percussive finger-on-syahi knock. */
     [ST_TUN] = {
         7,
         {1.118f, 1.123f, 1.560f, 2.420f, 1.995f, 3.005f, 0.620f, 0.0f},
-        {0.820f, 0.240f, 0.340f, 0.260f, 0.045f, 0.035f, 0.280f, 0.0f},
-        {0.290f, 0.235f, 0.014f, 0.010f, 0.180f, 0.030f, 0.016f, 0.0f},
-        52.0f, 9.0f, 0.0f,
-        1450.0f, 0.60f, 0.95f, 4.0f,
-        520.0f,  0.55f, 0.72f, 9.5f,
-        0.14f, 1.25f, 0.66f
+        {0.840f, 0.240f, 0.300f, 0.200f, 0.038f, 0.028f, 0.240f, 0.0f},
+        {0.290f, 0.235f, 0.013f, 0.009f, 0.210f, 0.028f, 0.015f, 0.0f},
+        46.0f, 8.5f, 0.0f,
+        1400.0f, 0.55f, 0.75f, 5.0f,
+        550.0f,  0.55f, 0.52f, 12.0f,
+        0.14f, 1.00f, 0.68f
     },
-    /* ST_TE (te.wav): muffled, low, non-bright woody closed-syahi thud (no sharp ringing pitch). */
+    /* ST_TE (te.wav): muffled woody low-mid syahi thud + damped mid-band skin tail fading smoothly to ~65 ms. */
     [ST_TE] = {
-        6,
-        {0.420f, 0.640f, 0.820f, 1.090f, 1.380f, 1.850f, 0.0f, 0.0f},
-        {0.780f, 0.920f, 0.660f, 0.440f, 0.320f, 0.180f, 0.0f, 0.0f},
-        {0.015f, 0.012f, 0.013f, 0.010f, 0.009f, 0.007f, 0.0f, 0.0f},
+        7,
+        {0.426f, 0.666f, 0.811f, 1.115f, 1.313f, 1.930f, 2.460f, 0.0f},
+        {0.620f, 0.780f, 0.540f, 0.440f, 0.420f, 0.280f, 0.220f, 0.0f},
+        {0.019f, 0.015f, 0.018f, 0.016f, 0.016f, 0.014f, 0.016f, 0.0f},
         30.0f, 5.0f, 0.0f,
-        920.0f,  0.42f, 0.95f, 6.5f,
-        360.0f,  0.48f, 0.85f, 12.0f,
-        0.20f, 1.15f, 0.56f
+        1650.0f, 0.42f, 0.78f, 13.0f,
+        520.0f,  0.48f, 0.68f, 18.0f,
+        0.18f, 1.00f, 0.54f
     },
-    /* ST_RE (re.wav): muffled, dry index-finger syahi tap — slightly lighter than TE, no sharp high pitch. */
+    /* ST_RE (re.wav): muffled low woody knock + broader damped skin-slap wash fading cleanly by ~60 ms. */
     [ST_RE] = {
         6,
-        {0.480f, 0.690f, 0.960f, 1.280f, 1.720f, 2.350f, 0.0f, 0.0f},
-        {0.620f, 0.860f, 0.540f, 0.360f, 0.240f, 0.140f, 0.0f, 0.0f},
-        {0.014f, 0.011f, 0.011f, 0.009f, 0.008f, 0.006f, 0.0f, 0.0f},
+        {0.220f, 0.521f, 0.667f, 1.317f, 2.150f, 3.100f, 0.0f, 0.0f},
+        {0.520f, 0.720f, 0.840f, 0.200f, 0.140f, 0.100f, 0.0f, 0.0f},
+        {0.020f, 0.017f, 0.015f, 0.018f, 0.012f, 0.010f, 0.0f, 0.0f},
         28.0f, 4.5f, 0.0f,
-        1350.0f, 0.40f, 1.05f, 5.5f,
-        460.0f,  0.48f, 0.78f, 10.5f,
-        0.18f, 1.15f, 0.54f
+        2100.0f, 0.38f, 0.85f, 12.0f,
+        680.0f,  0.45f, 0.62f, 16.0f,
+        0.16f, 1.00f, 0.52f
     },
-    /* ST_TAS (tas_2.wav): sharp percussive rim flick — fast skin-edge knock + singing 2f/3f/4f. */
+    /* ST_TAS (tas_2.wav): clean linear rim flick (drive=1.0 -> crisp 2f/3f/4f with dark gaps above 1.6 kHz). */
     [ST_TAS] = {
         8,
         {1.000f, 1.320f, 1.996f, 2.004f, 3.012f, 4.035f, 5.080f, 2.450f},
-        {0.260f, 0.340f, 0.760f, 0.320f, 0.420f, 0.240f, 0.110f, 0.220f},
-        {0.013f, 0.014f, 0.210f, 0.180f, 0.050f, 0.036f, 0.019f, 0.010f},
-        50.0f, 6.0f, 0.0f,
-        3400.0f, 0.65f, 1.10f, 3.2f,
-        1150.0f, 0.55f, 0.60f, 7.5f,
-        0.12f, 1.25f, 0.56f
+        {0.200f, 0.240f, 0.780f, 0.340f, 0.400f, 0.240f, 0.100f, 0.150f},
+        {0.012f, 0.013f, 0.215f, 0.185f, 0.050f, 0.038f, 0.019f, 0.010f},
+        44.0f, 5.5f, 0.0f,
+        3200.0f, 0.55f, 0.85f, 5.5f,
+        1450.0f, 0.50f, 0.42f, 13.0f,
+        0.12f, 1.00f, 0.58f
     },
-    /* ST_GE (ghe_7.wav): freely struck Bayan — rises slightly in pitch on fingertip press (~18 ms),
-     * then glides smoothly down to resting bass (~92 Hz) with warm fingertip thump. */
+    /* ST_GE (ghe_7.wav): clean linear Bayan (drive=1.0 -> pure 1f + 3f curve, zero fake stacked stripes!)
+     * with subtle rise-then-fall pitch arch on fingertip press. */
     [ST_GE] = {
-        6,
-        {1.000f, 1.840f, 3.020f, 3.820f, 5.000f, 6.950f, 0.0f, 0.0f},
-        {1.000f, 0.045f, 0.095f, 0.035f, 0.040f, 0.015f, 0.0f, 0.0f},
-        {0.310f, 0.180f, 0.075f, 0.055f, 0.045f, 0.025f, 0.0f, 0.0f},
-        420.0f, 52.0f, 14.0f,
-        520.0f,  0.55f, 0.48f, 6.0f,
-        240.0f,  0.60f, 0.42f, 12.0f,
-        0.65f, 1.35f, 0.64f
+        5,
+        {1.000f, 1.840f, 3.020f, 3.820f, 5.000f, 0.0f, 0.0f, 0.0f},
+        {1.000f, 0.030f, 0.065f, 0.020f, 0.022f, 0.0f, 0.0f, 0.0f},
+        {0.305f, 0.140f, 0.065f, 0.045f, 0.032f, 0.0f, 0.0f, 0.0f},
+        400.0f, 52.0f, 14.0f,
+        750.0f,  0.50f, 0.36f, 9.0f,
+        280.0f,  0.55f, 0.30f, 18.0f,
+        0.55f, 1.00f, 0.66f
     },
-    /* ST_GHE (ghe_5.wav): rich, slightly overdriven copper-kettle Bayan with strong odd harmonics
-     * (1f, 3f, 5f, 7f), warm membrane saturation (drive=2.1), and smooth wrist-pressure meend. */
+    /* ST_GHE (ghe_5.wav): copper-kettle odd-harmonic ladder (1f, 3f, 5f, 7f) with gentle acoustic drive (1.35)
+     * that preserves the dark spectral gaps between odd modes while adding subtle warmth/growl. */
     [ST_GHE] = {
         8,
         {1.000f, 1.835f, 3.015f, 3.815f, 4.985f, 5.960f, 7.000f, 8.990f},
-        {0.940f, 0.065f, 0.340f, 0.095f, 0.195f, 0.045f, 0.072f, 0.042f},
+        {0.940f, 0.055f, 0.320f, 0.080f, 0.175f, 0.035f, 0.058f, 0.032f},
         {0.525f, 0.420f, 0.240f, 0.220f, 0.125f, 0.115f, 0.078f, 0.062f},
-        140.0f, 24.0f, 8.0f,
-        680.0f,  0.50f, 0.48f, 8.0f,
-        280.0f,  0.55f, 0.44f, 16.0f,
-        0.65f, 2.15f, 0.56f
+        130.0f, 22.0f, 8.0f,
+        980.0f,  0.48f, 0.42f, 18.0f,
+        360.0f,  0.52f, 0.36f, 32.0f,
+        0.55f, 1.35f, 0.62f
     },
-    /* ST_KE (ke.wav): unpitched, noise-driven dry flat-palm slap on leather Bayan (minimal pitched ring). */
+    /* ST_KE (ke.wav): unpitched, dry flat-palm leather slap with Bayan cavity formant below 1.2 kHz. */
     [ST_KE] = {
         3,
         {0.720f, 1.180f, 2.350f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-        {0.480f, 0.420f, 0.140f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-        {0.008f, 0.007f, 0.006f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {0.520f, 0.440f, 0.140f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {0.009f, 0.008f, 0.007f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
         30.0f, 4.0f, 0.0f,
-        820.0f,  0.32f, 1.55f, 9.5f,
-        240.0f,  0.42f, 1.45f, 11.5f,
-        0.20f, 1.25f, 0.62f
+        850.0f,  0.40f, 1.40f, 9.0f,
+        240.0f,  0.48f, 1.35f, 11.0f,
+        0.18f, 1.00f, 0.64f
     },
-    /* ST_KAT (ke_3.wav): dry, unpitched, muffled hollow palm-on-bayan slap (no snare buzz, no ringing pitch). */
+    /* ST_KAT (ke_3.wav): dry, unpitched low-mid damped palm thud — energy focused below 900 Hz, zero snare buzz. */
     [ST_KAT] = {
         3,
-        {0.730f, 1.520f, 2.650f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-        {0.560f, 0.280f, 0.100f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-        {0.011f, 0.008f, 0.006f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {0.730f, 1.660f, 2.940f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {0.680f, 0.340f, 0.110f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {0.013f, 0.010f, 0.011f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
         28.0f, 4.5f, 0.0f,
-        620.0f,  0.35f, 1.35f, 8.5f,
-        210.0f,  0.42f, 1.45f, 12.0f,
-        0.18f, 1.25f, 0.64f
+        520.0f,  0.55f, 1.05f, 9.5f,
+        190.0f,  0.55f, 1.25f, 13.5f,
+        0.18f, 1.00f, 0.66f
     },
 };
 
