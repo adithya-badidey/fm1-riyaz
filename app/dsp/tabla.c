@@ -19,136 +19,116 @@ static inline float fast_tanh(float x)
     return x * (27.0f + x2) / (27.0f + 9.0f * x2);
 }
 
-/* Per-stroke modal recipe calibrated to both real spectrograms and acoustic ear tests:
- * up to 8 circular-membrane modes (ratio, amplitude, decay tau in s) + impact pitch arch
- * (drop_cents/drop_ms, optional rise_ms for Ge's rise-then-fall) + dual-band skin exciter + drive. */
+/* Per-stroke modal recipe calibrated to real tabla stroke spectrograms:
+ * up to 10 circular-membrane modes (ratio, amplitude, decay tau in s) + impact pitch arch
+ * + 3-band formant skin/palm exciter + optional palm-mute gate + membrane drive. */
 typedef struct {
     uint8_t nmodes;
     float ratio[TB_MODES];
     float amp[TB_MODES];
     float tau[TB_MODES];
     float drop_cents, drop_ms, rise_ms;   /* rise_ms > 0 => arch (rises then falls); 0 => immediate drop */
-    float exc1_hz, exc1_q, exc1_amp, exc1_ms;
-    float exc2_hz, exc2_q, exc2_amp, exc2_ms;
+    float exc_hz[TB_EXCS], exc_q[TB_EXCS], exc_amp[TB_EXCS], exc_ms[TB_EXCS];
     float atk_ms;
+    float gate_ms;                        /* > 0: palm-mute cutoff time in ms */
     float drive;                          /* membrane saturation drive (>1.0 adds warm growl) */
     float gain;
 } stroke_spec_t;
 
+#ifdef TABLA_FIT_HOOK
+static stroke_spec_t SPEC[NSTROKES] = {
+#else
 static const stroke_spec_t SPEC[NSTROKES] = {
-    /* ST_NA (na.wav): clean linear modal sum (drive=1.0 -> zero fake IM stripes above 1.5 kHz!).
-     * Fast low-mid skin knock (1.0f/1.38f, 12-14 ms) + crisp 3 ms rim tap give percussive punch;
-     * 2f (557 Hz, 195 ms) carries the tail while 3f (838 Hz, 58 ms) & 4f (1136 Hz, 46 ms) give the snap. */
+#endif
     [ST_NA] = {
-        8,
-        {1.000f, 1.380f, 1.996f, 2.004f, 3.000f, 4.020f, 5.180f, 2.380f},
-        {0.260f, 0.240f, 0.130f, 0.090f, 0.960f, 0.260f, 0.140f, 0.160f},
-        {0.013f, 0.011f, 0.200f, 0.175f, 0.058f, 0.045f, 0.018f, 0.010f},
-        42.0f, 6.5f, 0.0f,
-        2900.0f, 0.55f, 0.85f, 5.5f,
-        1350.0f, 0.50f, 0.45f, 14.0f,
-        0.12f, 1.00f, 0.62f
+        9,
+        {1.1368f, 1.3751f, 1.9960f, 3.0000f, 4.0658f, 5.1713f, 6.4678f, 7.2908f, 11.2162f, 0.0000f},
+        {0.1228f, 0.0514f, 0.0467f, 0.8809f, 0.2295f, 0.3145f, 0.0142f, 0.1221f, 0.0196f, 0.0000f},
+        {0.0133f, 0.0132f, 0.1622f, 0.0576f, 0.0497f, 0.0226f, 0.0142f, 0.0120f, 0.0213f, 0.0100f},
+        1.11f, 3.61f, 0.00f,
+        {1789.8f, 1250.2f, 3194.5f}, {0.888f, 3.500f, 0.301f}, {1.4883f, 0.3692f, 0.1423f}, {3.75f, 14.27f, 3.50f},
+        0.120f, 0.00f, 1.000f, 0.620f
     },
-    /* ST_TIN (na-open.wav): clean linear harmonic comb (1.11f + 2f + 3f + 4f + 5f), crisp finger punch. */
     [ST_TIN] = {
-        7,
-        {1.112f, 1.420f, 1.996f, 2.004f, 3.000f, 4.012f, 5.030f, 0.0f},
-        {0.880f, 0.220f, 0.150f, 0.100f, 0.700f, 0.300f, 0.120f, 0.0f},
-        {0.185f, 0.012f, 0.300f, 0.250f, 0.056f, 0.048f, 0.018f, 0.0f},
-        34.0f, 7.0f, 0.0f,
-        2450.0f, 0.55f, 0.72f, 6.0f,
-        1200.0f, 0.50f, 0.38f, 15.0f,
-        0.14f, 1.00f, 0.58f
+        10,
+        {1.1142f, 1.9745f, 2.0663f, 2.9920f, 4.0267f, 5.1598f, 6.0956f, 7.3472f, 7.8963f, 9.3615f},
+        {0.8800f, 0.1251f, 0.0674f, 1.1135f, 0.6009f, 0.5772f, 0.0896f, 0.0488f, 0.0438f, 0.0526f},
+        {0.1748f, 0.3108f, 0.0140f, 0.0527f, 0.0493f, 0.0205f, 0.0282f, 0.0239f, 0.0181f, 0.0147f},
+        50.20f, 3.30f, 0.00f,
+        {1414.2f, 720.2f, 3046.6f}, {1.970f, 0.510f, 3.498f}, {0.7192f, 0.0581f, 0.6476f}, {15.13f, 11.23f, 3.25f},
+        0.140f, 0.00f, 1.000f, 0.580f
     },
-    /* ST_TUN (tun.wav): clean linear open-syahi 1.12f ring + fast percussive finger-on-syahi knock. */
     [ST_TUN] = {
-        7,
-        {1.118f, 1.123f, 1.560f, 2.420f, 1.995f, 3.005f, 0.620f, 0.0f},
-        {0.840f, 0.240f, 0.300f, 0.200f, 0.038f, 0.028f, 0.240f, 0.0f},
-        {0.290f, 0.235f, 0.013f, 0.009f, 0.210f, 0.028f, 0.015f, 0.0f},
-        46.0f, 8.5f, 0.0f,
-        1400.0f, 0.55f, 0.75f, 5.0f,
-        550.0f,  0.55f, 0.52f, 12.0f,
-        0.14f, 1.00f, 0.68f
+        9,
+        {0.2106f, 1.1156f, 1.1180f, 1.3664f, 1.9843f, 3.0332f, 6.4267f, 7.4569f, 7.9985f, 0.0000f},
+        {0.2283f, 0.1443f, 0.8139f, 0.2644f, 0.0401f, 0.0456f, 0.1189f, 0.0140f, 0.0210f, 0.0000f},
+        {0.0161f, 0.5083f, 0.3708f, 0.0069f, 0.2331f, 0.0659f, 0.0124f, 0.0170f, 0.0132f, 0.0100f},
+        4.60f, 19.30f, 0.00f,
+        {1140.4f, 606.6f, 1252.7f}, {1.289f, 0.613f, 3.500f}, {0.6991f, 0.3432f, 1.1873f}, {5.59f, 9.69f, 6.23f},
+        0.140f, 0.00f, 1.000f, 0.680f
     },
-    /* ST_TE (te.wav): muffled woody low-mid syahi thud + damped mid-band skin tail fading smoothly to ~65 ms. */
     [ST_TE] = {
-        7,
-        {0.426f, 0.666f, 0.811f, 1.115f, 1.313f, 1.930f, 2.460f, 0.0f},
-        {0.620f, 0.780f, 0.540f, 0.440f, 0.420f, 0.280f, 0.220f, 0.0f},
-        {0.019f, 0.015f, 0.018f, 0.016f, 0.016f, 0.014f, 0.016f, 0.0f},
-        30.0f, 5.0f, 0.0f,
-        1650.0f, 0.42f, 0.78f, 13.0f,
-        520.0f,  0.48f, 0.68f, 18.0f,
-        0.18f, 1.00f, 0.54f
+        10,
+        {0.2312f, 0.7838f, 0.8110f, 1.1488f, 1.3803f, 1.9276f, 2.4445f, 5.6202f, 6.3960f, 7.0412f},
+        {0.4285f, 0.7385f, 0.5221f, 0.3241f, 0.3135f, 0.2470f, 0.1468f, 0.0395f, 0.1110f, 0.0161f},
+        {0.0228f, 0.0148f, 0.0172f, 0.0145f, 0.0133f, 0.0136f, 0.0193f, 0.0161f, 0.0149f, 0.0198f},
+        35.21f, 4.37f, 0.00f,
+        {1172.2f, 593.0f, 1409.4f}, {0.980f, 1.269f, 0.450f}, {1.2267f, 0.7735f, 0.9600f}, {9.68f, 17.91f, 5.51f},
+        0.180f, 0.00f, 1.000f, 0.540f
     },
-    /* ST_RE (re.wav): muffled low woody knock + broader damped skin-slap wash fading cleanly by ~60 ms. */
     [ST_RE] = {
-        6,
-        {0.220f, 0.521f, 0.667f, 1.317f, 2.150f, 3.100f, 0.0f, 0.0f},
-        {0.520f, 0.720f, 0.840f, 0.200f, 0.140f, 0.100f, 0.0f, 0.0f},
-        {0.020f, 0.017f, 0.015f, 0.018f, 0.012f, 0.010f, 0.0f, 0.0f},
-        28.0f, 4.5f, 0.0f,
-        2100.0f, 0.38f, 0.85f, 12.0f,
-        680.0f,  0.45f, 0.62f, 16.0f,
-        0.16f, 1.00f, 0.52f
+        10,
+        {0.2060f, 0.6706f, 1.3725f, 1.8442f, 3.0995f, 3.4895f, 5.8234f, 7.6268f, 7.8121f, 8.5390f},
+        {0.5864f, 0.6410f, 0.1302f, 0.1727f, 0.0923f, 0.1740f, 0.0213f, 0.1438f, 0.0088f, 0.0120f},
+        {0.0294f, 0.0124f, 0.0114f, 0.0053f, 0.0083f, 0.0032f, 0.0177f, 0.0076f, 0.0237f, 0.0125f},
+        3.49f, 11.50f, 0.00f,
+        {3102.7f, 1348.9f, 261.6f}, {0.835f, 0.762f, 0.389f}, {2.5000f, 0.2768f, 0.5357f}, {8.37f, 15.12f, 21.57f},
+        0.160f, 0.00f, 1.000f, 0.520f
     },
-    /* ST_TAS (tas_2.wav): clean linear rim flick (drive=1.0 -> crisp 2f/3f/4f with dark gaps above 1.6 kHz). */
     [ST_TAS] = {
-        8,
-        {1.000f, 1.320f, 1.996f, 2.004f, 3.012f, 4.035f, 5.080f, 2.450f},
-        {0.200f, 0.240f, 0.780f, 0.340f, 0.400f, 0.240f, 0.100f, 0.150f},
-        {0.012f, 0.013f, 0.215f, 0.185f, 0.050f, 0.038f, 0.019f, 0.010f},
-        44.0f, 5.5f, 0.0f,
-        3200.0f, 0.55f, 0.85f, 5.5f,
-        1450.0f, 0.50f, 0.42f, 13.0f,
-        0.12f, 1.00f, 0.58f
+        10,
+        {1.0172f, 1.3257f, 2.0016f, 2.0129f, 2.3664f, 3.0141f, 4.0601f, 5.1794f, 5.6112f, 6.0503f},
+        {0.0491f, 0.3841f, 0.6566f, 0.2338f, 0.2134f, 0.4850f, 0.3630f, 0.3132f, 0.3368f, 0.0715f},
+        {0.0792f, 0.0202f, 0.2214f, 0.0432f, 0.0100f, 0.0526f, 0.0386f, 0.0185f, 0.0076f, 0.0379f},
+        113.87f, 5.02f, 0.00f,
+        {880.8f, 1198.0f, 914.8f}, {0.589f, 2.760f, 1.466f}, {2.5000f, 0.4311f, 0.3907f}, {6.06f, 18.67f, 12.59f},
+        0.120f, 0.00f, 1.000f, 0.580f
     },
-    /* ST_GE (ghe_7.wav): clean linear Bayan (drive=1.0 -> pure 1f + 3f curve, zero fake stacked stripes!)
-     * with subtle rise-then-fall pitch arch on fingertip press. */
     [ST_GE] = {
-        5,
-        {1.000f, 1.840f, 3.020f, 3.820f, 5.000f, 0.0f, 0.0f, 0.0f},
-        {1.000f, 0.030f, 0.065f, 0.020f, 0.022f, 0.0f, 0.0f, 0.0f},
-        {0.305f, 0.140f, 0.065f, 0.045f, 0.032f, 0.0f, 0.0f, 0.0f},
-        400.0f, 52.0f, 14.0f,
-        750.0f,  0.50f, 0.36f, 9.0f,
-        280.0f,  0.55f, 0.30f, 18.0f,
-        0.55f, 1.00f, 0.66f
+        10,
+        {1.0000f, 1.0213f, 3.4369f, 4.3961f, 4.4905f, 6.9978f, 7.7334f, 8.8361f, 10.0285f, 10.9311f},
+        {0.9771f, 0.2628f, 0.0848f, 0.0119f, 0.0525f, 0.0517f, 0.0532f, 0.0546f, 0.0143f, 0.0279f},
+        {0.3045f, 0.1156f, 0.0582f, 0.0332f, 0.0405f, 0.0229f, 0.0228f, 0.0171f, 0.0222f, 0.0244f},
+        484.39f, 106.23f, 8.50f,
+        {453.1f, 287.8f, 1923.3f}, {1.195f, 3.447f, 0.300f}, {0.5768f, 0.3872f, 0.0369f}, {10.97f, 17.72f, 8.60f},
+        0.550f, 0.00f, 1.000f, 0.660f
     },
-    /* ST_GHE (ghe_5.wav): copper-kettle odd-harmonic ladder (1f, 3f, 5f, 7f) with gentle acoustic drive (1.35)
-     * that preserves the dark spectral gaps between odd modes while adding subtle warmth/growl. */
     [ST_GHE] = {
-        8,
-        {1.000f, 1.835f, 3.015f, 3.815f, 4.985f, 5.960f, 7.000f, 8.990f},
-        {0.940f, 0.055f, 0.320f, 0.080f, 0.175f, 0.035f, 0.058f, 0.032f},
-        {0.525f, 0.420f, 0.240f, 0.220f, 0.125f, 0.115f, 0.078f, 0.062f},
-        130.0f, 22.0f, 8.0f,
-        980.0f,  0.48f, 0.42f, 18.0f,
-        360.0f,  0.52f, 0.36f, 32.0f,
-        0.55f, 1.35f, 0.62f
+        10,
+        {1.0000f, 1.8164f, 2.9981f, 3.8150f, 4.9857f, 5.8306f, 7.0000f, 9.1654f, 10.0210f, 10.4030f},
+        {0.9694f, 0.0727f, 0.2829f, 0.1074f, 0.2244f, 0.1261f, 0.0412f, 0.0535f, 0.1895f, 0.0380f},
+        {0.3796f, 0.3485f, 0.2002f, 0.1743f, 0.1255f, 0.1042f, 0.1066f, 0.0151f, 0.0129f, 0.0704f},
+        183.85f, 12.07f, 9.69f,
+        {832.8f, 417.1f, 1574.4f}, {0.300f, 1.603f, 0.876f}, {0.0293f, 0.1496f, 0.1936f}, {7.05f, 17.94f, 71.29f},
+        0.550f, 0.00f, 1.608f, 0.620f
     },
-    /* ST_KE (ke.wav): unpitched, dry flat-palm leather slap with Bayan cavity formant below 1.2 kHz. */
     [ST_KE] = {
-        3,
-        {0.720f, 1.180f, 2.350f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-        {0.520f, 0.440f, 0.140f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-        {0.009f, 0.008f, 0.007f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-        30.0f, 4.0f, 0.0f,
-        850.0f,  0.40f, 1.40f, 9.0f,
-        240.0f,  0.48f, 1.35f, 11.0f,
-        0.18f, 1.00f, 0.64f
+        8,
+        {0.5701f, 1.1735f, 2.4526f, 3.5597f, 4.8736f, 6.6598f, 7.9949f, 10.6168f, 0.0000f, 0.0000f},
+        {0.3755f, 0.7870f, 0.0975f, 0.0417f, 0.1184f, 0.0478f, 0.0846f, 0.0624f, 0.0000f, 0.0000f},
+        {0.0137f, 0.0104f, 0.0115f, 0.0283f, 0.0140f, 0.0113f, 0.0119f, 0.0088f, 0.0100f, 0.0100f},
+        1.73f, 7.90f, 0.00f,
+        {2090.0f, 454.3f, 131.5f}, {1.064f, 2.061f, 0.300f}, {0.2629f, 0.6798f, 1.8495f}, {8.80f, 12.72f, 12.91f},
+        0.180f, 40.53f, 1.000f, 0.640f
     },
-    /* ST_KAT (ke_3.wav): dry, unpitched low-mid damped palm thud — energy focused below 900 Hz, zero snare buzz. */
     [ST_KAT] = {
-        3,
-        {0.730f, 1.660f, 2.940f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-        {0.680f, 0.340f, 0.110f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-        {0.013f, 0.010f, 0.011f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-        28.0f, 4.5f, 0.0f,
-        520.0f,  0.55f, 1.05f, 9.5f,
-        190.0f,  0.55f, 1.25f, 13.5f,
-        0.18f, 1.00f, 0.66f
+        10,
+        {0.6314f, 1.7174f, 2.9400f, 3.0789f, 4.0122f, 5.2322f, 5.3596f, 8.3879f, 9.2979f, 9.4016f},
+        {0.9743f, 0.4060f, 0.1297f, 0.0098f, 0.2018f, 0.0226f, 0.0848f, 0.0394f, 0.0131f, 0.0182f},
+        {0.0165f, 0.0139f, 0.0140f, 0.0398f, 0.0140f, 0.0147f, 0.0109f, 0.0206f, 0.0194f, 0.0118f},
+        98.96f, 15.10f, 0.00f,
+        {582.8f, 274.8f, 1737.0f}, {2.813f, 1.144f, 0.905f}, {0.3825f, 0.1090f, 0.0000f}, {9.17f, 4.21f, 6.01f},
+        0.180f, 72.17f, 1.000f, 0.660f
     },
 };
 
@@ -239,7 +219,7 @@ static void compact_modes(tb_voice_t *v)
 static void start_stroke(tabla_t *t, int s, float vel, const tb_params_t *p)
 {
     uint32_t i, best = 0;
-    uint8_t m;
+    uint8_t m, e;
     int drum;
     const stroke_spec_t *sp;
     tb_voice_t *v;
@@ -283,11 +263,11 @@ static void start_stroke(tabla_t *t, int s, float vel, const tb_params_t *p)
     v->on = 1;
     v->stroke = (uint8_t)s;
     v->drum = (uint8_t)drum;
-    v->nmodes = sp->nmodes;
+    v->nmodes = sp->nmodes > TB_MODES ? TB_MODES : sp->nmodes;
     v->ctl_cnt = 0;
     v->base_hz = base;
 
-    for (m = 0; m < sp->nmodes; m++) {
+    for (m = 0; m < v->nmodes; m++) {
         float tilt = (sp->ratio[m] <= 2.1f) ? 1.0f : fm_powf(bright, 0.45f);
         float tau = sp->tau[m] * decay_jit * (0.88f + 0.16f * vel);
         float ph = (m == 0) ? 0.0f : (rng_bi(&t->rng) * 0.45f);
@@ -299,9 +279,8 @@ static void start_stroke(tabla_t *t, int s, float vel, const tb_params_t *p)
     }
 
     v->drop = cents_ratio(sp->drop_cents * (0.70f + 0.40f * vel)) - 1.0f;
-    v->drop_k = fm_expf(-(float)CTL_STRIDE * INV_SR / (sp->drop_ms * 0.001f));
+    v->drop_k = fm_expf(-(float)CTL_STRIDE * INV_SR / fm_maxf(sp->drop_ms * 0.001f, 0.001f));
     if (sp->rise_ms > 0.0f) {
-        /* Difference of two exponentials: starts at ~base, rises smoothly to peak, then glides down */
         v->rise = v->drop * 0.85f;
         v->rise_k = fm_expf(-(float)CTL_STRIDE * INV_SR / (sp->rise_ms * 0.001f));
     } else {
@@ -324,16 +303,13 @@ static void start_stroke(tabla_t *t, int s, float vel, const tb_params_t *p)
 
     set_voice_pitch(v, v->meend + (v->drop - v->rise));
 
-    /* Dual-band skin/finger transient exciter */
-    v->exc1_amp = sp->exc1_amp * (0.50f + 0.60f * vel);
-    v->exc1_dec = fm_expf(-INV_SR / (sp->exc1_ms * 0.001f));
-    v->exc1_f.ic1 = v->exc1_f.ic2 = 0.0f;
-    v->exc1_c = svf_coef(sp->exc1_hz * (0.75f + 0.32f * vel), sp->exc1_q);
-
-    v->exc2_amp = sp->exc2_amp * (0.55f + 0.55f * vel);
-    v->exc2_dec = fm_expf(-INV_SR / (sp->exc2_ms * 0.001f));
-    v->exc2_f.ic1 = v->exc2_f.ic2 = 0.0f;
-    v->exc2_c = svf_coef(sp->exc2_hz * (0.80f + 0.28f * vel), sp->exc2_q);
+    /* 3-band formant skin/finger/palm transient exciter */
+    for (e = 0; e < TB_EXCS; e++) {
+        v->exc_amp[e] = sp->exc_amp[e] * (0.52f + 0.58f * vel);
+        v->exc_dec[e] = fm_expf(-INV_SR / fm_maxf(sp->exc_ms[e] * 0.001f, 0.001f));
+        v->exc_f[e].ic1 = v->exc_f[e].ic2 = 0.0f;
+        v->exc_c[e] = svf_coef(sp->exc_hz[e] * (0.78f + 0.28f * vel), fm_maxf(sp->exc_q[e], 0.25f));
+    }
 
     v->drive = sp->drive;
     v->gain = sp->gain * fm_powf(vel, 1.35f);
@@ -341,6 +317,7 @@ static void start_stroke(tabla_t *t, int s, float vel, const tb_params_t *p)
     v->atk = 0.0f;
     v->atk_inc = 1.0f / fm_maxf(sp->atk_ms * 0.001f * SR, 1.0f);
     v->age = 0;
+    v->gate_frames = sp->gate_ms > 0.0f ? (uint32_t)(sp->gate_ms * 0.001f * SR) : 0u;
 
     if (vel > t->drum[drum])
         t->drum[drum] = vel;
@@ -401,7 +378,10 @@ void tabla_render(tabla_t *t, const tb_params_t *p, float *l, float *r, float *s
                 }
                 if (moved)
                     set_voice_pitch(v, v->meend + (v->drop - v->rise));
-                if ((v->nmodes == 0 && v->exc1_amp <= 1e-4f && v->exc2_amp <= 1e-4f) || v->gain < 1e-4f) {
+                if (v->gate_frames && v->age >= v->gate_frames && v->fade > 0.992f)
+                    v->fade = 0.992f;
+                if ((v->nmodes == 0 && v->exc_amp[0] <= 1e-4f && v->exc_amp[1] <= 1e-4f && v->exc_amp[2] <= 1e-4f)
+                    || v->gain < 1e-4f) {
                     v->on = 0;
                     continue;
                 }
@@ -417,20 +397,17 @@ void tabla_render(tabla_t *t, const tb_params_t *p, float *l, float *r, float *s
                 x += nr;
             }
 
-            /* Dual-band skin / finger transient burst (zero work once decayed) */
-            if (v->exc1_amp > 1e-4f || v->exc2_amp > 1e-4f) {
+            /* 3-band formant skin/finger/palm transient burst (zero work once decayed) */
+            if (v->exc_amp[0] > 1e-4f || v->exc_amp[1] > 1e-4f || v->exc_amp[2] > 1e-4f) {
                 float nz = rng_bi(&t->rng);
-                if (v->exc1_amp > 1e-4f) {
-                    float bp = 0.0f;
-                    svf_run(&v->exc1_f, &v->exc1_c, nz, 0, &bp, 0);
-                    x += bp * v->exc1_amp;
-                    v->exc1_amp *= v->exc1_dec;
-                }
-                if (v->exc2_amp > 1e-4f) {
-                    float bp = 0.0f;
-                    svf_run(&v->exc2_f, &v->exc2_c, nz, 0, &bp, 0);
-                    x += bp * v->exc2_amp;
-                    v->exc2_amp *= v->exc2_dec;
+                uint8_t e;
+                for (e = 0; e < TB_EXCS; e++) {
+                    if (v->exc_amp[e] > 1e-4f) {
+                        float bp = 0.0f;
+                        svf_run(&v->exc_f[e], &v->exc_c[e], nz, 0, &bp, 0);
+                        x += bp * v->exc_amp[e];
+                        v->exc_amp[e] *= v->exc_dec[e];
+                    }
                 }
             }
 
@@ -440,7 +417,6 @@ void tabla_render(tabla_t *t, const tb_params_t *p, float *l, float *r, float *s
                 x *= v->atk;
             }
 
-            /* Per-stroke warm membrane nonlinearity (gives Ghe its acoustic copper-kettle growl) */
             if (v->drive > 1.05f)
                 x = fast_tanh(x * v->drive) / v->drive * 1.15f;
 

@@ -2,8 +2,8 @@
  * Copyright (C) 2026 Riyaz authors */
 /* Synthesized tabla voice: real-time physical/modal membrane synthesis for all 10 Dayan & Bayan strokes,
  * calibrated directly against the spectral modes, decay curves, and attack transients of real tabla recordings.
- * Uses decay-baked coupled-form resonators with automatic dead-mode compaction (drum-synth CPU footprint,
- * zero sample memory). */
+ * Uses decay-baked 2-pole complex resonators with automatic dead-mode compaction + 3-band formant exciter
+ * (drum-synth CPU footprint, zero sample memory). */
 #pragma once
 #include <stdint.h>
 #include "dsp.h"
@@ -11,7 +11,8 @@
 
 #define TB_VOICES 8
 #define TB_PENDING 32
-#define TB_MODES 8
+#define TB_MODES 10
+#define TB_EXCS 3
 
 typedef struct {
     float sa_hz;                          /* Sa (dayan folds into concert range 185..370 Hz, + dayan_cents) */
@@ -31,19 +32,16 @@ typedef struct {
     float dec[TB_MODES], ratio[TB_MODES]; /* per-sample decay and frequency ratio (used on pitch updates) */
     float drop, drop_k;                   /* strike impact tension drop (pitch ratio offset, decays to 0) */
     float rise, rise_k;                   /* optional upward pitch arch (drop - rise: rises then falls on Ge) */
-    float drive;                          /* per-stroke membrane nonlinearity (warm growl on Ghe) */
     float meend, meend_tgt, meend_k;      /* Ghe wrist-pressure upward pitch glide (1.0 -> target ratio) */
     float meend_delay;                    /* brief hold after attack before meend rises */
-    /* Dual-band skin/finger transient exciter (fast slap + damped membrane noise; 0 CPU once decayed) */
-    float exc1_amp, exc1_dec;
-    svf_t exc1_f;
-    svf_coef_t exc1_c;
-    float exc2_amp, exc2_dec;
-    svf_t exc2_f;
-    svf_coef_t exc2_c;
+    /* 3-band formant skin/finger/palm transient exciter (0 CPU once decayed) */
+    float exc_amp[TB_EXCS], exc_dec[TB_EXCS];
+    svf_t exc_f[TB_EXCS];
+    svf_coef_t exc_c[TB_EXCS];
+    float drive;                          /* per-stroke membrane nonlinearity (warm growl on Ghe) */
     float gain, fade;                     /* voice velocity gain and choke factor */
     float atk, atk_inc;                   /* click-free short attack ramp */
-    uint32_t age;
+    uint32_t age, gate_frames;            /* optional palm-mute gate (0 = none) */
 } tb_voice_t;
 
 typedef struct {
