@@ -2,14 +2,14 @@
  * Copyright (C) 2026 Riyaz authors */
 /* Synthesized tabla voice: real-time physical/modal membrane synthesis for all 10 Dayan & Bayan strokes,
  * calibrated directly against the spectral modes, decay curves, and attack transients of real tabla recordings.
- * Dayan modes track Sa (+ dayan_cents); Bayan models the asymmetric copper-kettle membrane with continuous
- * wrist-pressure pitch glide (meend) on Ghe; closed strokes choke ringing voices on the same drum. */
+ * Uses decay-baked coupled-form resonators with automatic dead-mode compaction (drum-synth CPU footprint,
+ * zero sample memory). */
 #pragma once
 #include <stdint.h>
 #include "dsp.h"
 #include "library.h"
 
-#define TB_VOICES 12
+#define TB_VOICES 8
 #define TB_PENDING 32
 #define TB_MODES 8
 
@@ -23,17 +23,16 @@ typedef struct {
 } tb_params_t;
 
 typedef struct {
-    uint8_t on, stroke, drum, nmodes;     /* drum 0 dayan, 1 bayan */
-    uint8_t ctl_cnt;                      /* control-rate pitch update divider (every 16 samples) */
+    uint8_t on, stroke, drum, nmodes;     /* drum 0 dayan, 1 bayan; nmodes shrinks as fast modes die */
+    uint8_t ctl_cnt;                      /* control-rate divider (every 32 samples) */
     float base_hz;                        /* resting fundamental frequency */
-    float re[TB_MODES], im[TB_MODES];     /* unit-radius coupled-form modal phasors */
-    float cr[TB_MODES], ci[TB_MODES];     /* cos(w), sin(w) per mode */
-    float ratio[TB_MODES];                /* mode frequency ratios relative to base_hz */
-    float amp[TB_MODES], dec[TB_MODES];   /* mode envelopes and per-sample decays */
+    float re[TB_MODES], im[TB_MODES];     /* amplitude-scaled rotating phasors (decay baked into cr/ci) */
+    float cr[TB_MODES], ci[TB_MODES];     /* dec * cos(w), dec * sin(w) per mode */
+    float dec[TB_MODES], ratio[TB_MODES]; /* per-sample decay and frequency ratio (used on pitch updates) */
     float drop, drop_k;                   /* strike impact tension drop (pitch ratio offset, decays to 0) */
     float meend, meend_tgt, meend_k;      /* Ghe wrist-pressure upward pitch glide (1.0 -> target ratio) */
     float meend_delay;                    /* brief hold after attack before meend rises */
-    /* Dual-band skin/finger transient exciter (fast slap + damped membrane noise) */
+    /* Dual-band skin/finger transient exciter (fast slap + damped membrane noise; 0 CPU once decayed) */
     float exc1_amp, exc1_dec;
     svf_t exc1_f;
     svf_coef_t exc1_c;
