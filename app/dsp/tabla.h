@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Riyaz authors */
-/* Synthesized tabla voice: real-time physical/modal membrane synthesis for all 10 Dayan & Bayan strokes.
- * The dayan uses C.V. Raman's harmonic syahi-loaded membrane modes tuned directly to Sa (+ dayan_cents); the bayan
- * models the asymmetric bass membrane with continuous wrist-pressure pitch glide (meend) on Ghe; closed strokes
- * choke ringing voices on the same drum. 12 voices, zero sample memory. */
+/* Synthesized tabla voice: real-time physical/modal membrane synthesis for all 10 Dayan & Bayan strokes,
+ * calibrated directly against the spectral modes, decay curves, and attack transients of real tabla recordings.
+ * Dayan modes track Sa (+ dayan_cents); Bayan models the asymmetric copper-kettle membrane with continuous
+ * wrist-pressure pitch glide (meend) on Ghe; closed strokes choke ringing voices on the same drum. */
 #pragma once
 #include <stdint.h>
 #include "dsp.h"
@@ -11,7 +11,7 @@
 
 #define TB_VOICES 12
 #define TB_PENDING 32
-#define TB_MODES 6
+#define TB_MODES 8
 
 typedef struct {
     float sa_hz;                          /* Sa (dayan folds into concert range 185..370 Hz, + dayan_cents) */
@@ -30,12 +30,16 @@ typedef struct {
     float cr[TB_MODES], ci[TB_MODES];     /* cos(w), sin(w) per mode */
     float ratio[TB_MODES];                /* mode frequency ratios relative to base_hz */
     float amp[TB_MODES], dec[TB_MODES];   /* mode envelopes and per-sample decays */
-    float drop, drop_k;                   /* strike impact tension drop (in pitch ratio offset, decays to 0) */
+    float drop, drop_k;                   /* strike impact tension drop (pitch ratio offset, decays to 0) */
     float meend, meend_tgt, meend_k;      /* Ghe wrist-pressure upward pitch glide (1.0 -> target ratio) */
     float meend_delay;                    /* brief hold after attack before meend rises */
-    float exc_amp, exc_dec;               /* skin/finger transient noise burst */
-    svf_t exc_f;
-    svf_coef_t exc_c;
+    /* Dual-band skin/finger transient exciter (fast slap + damped membrane noise) */
+    float exc1_amp, exc1_dec;
+    svf_t exc1_f;
+    svf_coef_t exc1_c;
+    float exc2_amp, exc2_dec;
+    svf_t exc2_f;
+    svf_coef_t exc2_c;
     float gain, fade;                     /* voice velocity gain and choke factor */
     float atk, atk_inc;                   /* click-free short attack ramp */
     uint32_t age;
