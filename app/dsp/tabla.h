@@ -30,6 +30,8 @@ typedef struct {
     float cr[TB_MODES], ci[TB_MODES];     /* dec * cos(w), dec * sin(w) per mode */
     float dec[TB_MODES], ratio[TB_MODES]; /* per-sample decay and frequency ratio (used on pitch updates) */
     float drop, drop_k;                   /* strike impact tension drop (pitch ratio offset, decays to 0) */
+    float rise, rise_k;                   /* optional upward pitch arch (drop - rise: rises then falls on Ge) */
+    float drive;                          /* per-stroke membrane nonlinearity (warm growl on Ghe) */
     float meend, meend_tgt, meend_k;      /* Ghe wrist-pressure upward pitch glide (1.0 -> target ratio) */
     float meend_delay;                    /* brief hold after attack before meend rises */
     /* Dual-band skin/finger transient exciter (fast slap + damped membrane noise; 0 CPU once decayed) */

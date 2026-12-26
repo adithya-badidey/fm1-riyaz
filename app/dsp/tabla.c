@@ -19,136 +19,137 @@ static inline float fast_tanh(float x)
     return x * (27.0f + x2) / (27.0f + 9.0f * x2);
 }
 
-/* Per-stroke modal recipe calibrated to the measured spectra & decay times of real tabla strokes:
- * up to 8 circular-membrane modes (ratio, amplitude, decay tau in s) + impact tension drop + dual-band
- * skin/finger transient exciter (exc1 = crisp attack slap, exc2 = damped broadband membrane body). */
+/* Per-stroke modal recipe calibrated to both real spectrograms and acoustic ear tests:
+ * up to 8 circular-membrane modes (ratio, amplitude, decay tau in s) + impact pitch arch
+ * (drop_cents/drop_ms, optional rise_ms for Ge's rise-then-fall) + dual-band skin exciter + drive. */
 typedef struct {
     uint8_t nmodes;
     float ratio[TB_MODES];
     float amp[TB_MODES];
     float tau[TB_MODES];
-    float drop_cents, drop_ms;
+    float drop_cents, drop_ms, rise_ms;   /* rise_ms > 0 => arch (rises then falls); 0 => immediate drop */
     float exc1_hz, exc1_q, exc1_amp, exc1_ms;
     float exc2_hz, exc2_q, exc2_amp, exc2_ms;
     float atk_ms;
+    float drive;                          /* membrane saturation drive (>1.0 adds warm growl) */
     float gain;
 } stroke_spec_t;
 
 static const stroke_spec_t SPEC[NSTROKES] = {
-    /* ST_NA (na.wav): ring finger damps 1f; crisp singing 2f (557 Hz, 193 ms), dominant 3f (838 Hz, 62 ms),
-     * 4f (1136 Hz, 49 ms), 5f (1458 Hz, 19 ms) + rim slap wash. Missing fundamental locks pitch cleanly to Sa! */
+    /* ST_NA (na.wav): crisp percussive chanti punch (fast skin-body knock 1.0f/1.38f + tight rim click)
+     * into singing 2f (557 Hz) + dominant 3f (838 Hz) + 4f/5f harmonic shimmer. */
     [ST_NA] = {
-        7,
-        {1.000f, 1.996f, 2.004f, 3.000f, 4.020f, 4.820f, 5.180f, 0.0f},
-        {0.035f, 0.140f, 0.100f, 1.000f, 0.280f, 0.090f, 0.180f, 0.0f},
-        {0.060f, 0.210f, 0.180f, 0.065f, 0.050f, 0.022f, 0.020f, 0.0f},
-        22.0f, 6.0f,
-        2800.0f, 0.65f, 0.65f, 10.0f,
-        1400.0f, 0.55f, 0.35f, 28.0f,
-        0.35f, 0.62f
+        8,
+        {1.000f, 1.380f, 1.996f, 2.004f, 3.000f, 4.010f, 5.025f, 2.380f},
+        {0.340f, 0.360f, 0.160f, 0.110f, 0.960f, 0.280f, 0.150f, 0.220f},
+        {0.015f, 0.013f, 0.200f, 0.170f, 0.064f, 0.048f, 0.022f, 0.011f},
+        48.0f, 7.0f, 0.0f,
+        2900.0f, 0.70f, 1.05f, 3.6f,
+        920.0f,  0.60f, 0.65f, 8.0f,
+        0.12f, 1.25f, 0.60f
     },
-    /* ST_TIN (na-open.wav): open sur releases the singing 1.11f (312 Hz, 182 ms) + long 2f (550 Hz, 308 ms)
-     * + bright 3f (838 Hz, 58 ms), 4f (1128 Hz, 54 ms), 5f (1454 Hz, 17 ms), 6f (1727 Hz, 16 ms). */
+    /* ST_TIN (na-open.wav): sweet open-sur ring with clean harmonic overtones (no inharmonic weirdness)
+     * + punchy finger attack. */
     [ST_TIN] = {
-        8,
-        {1.112f, 1.994f, 2.004f, 3.000f, 4.028f, 4.810f, 5.190f, 6.170f},
-        {0.880f, 0.150f, 0.100f, 0.720f, 0.340f, 0.075f, 0.200f, 0.080f},
-        {0.185f, 0.310f, 0.260f, 0.060f, 0.054f, 0.018f, 0.017f, 0.016f},
-        18.0f, 7.0f,
-        2400.0f, 0.60f, 0.55f, 11.0f,
-        1250.0f, 0.55f, 0.32f, 30.0f,
-        0.45f, 0.56f
+        7,
+        {1.112f, 1.420f, 1.996f, 2.004f, 3.000f, 4.006f, 5.015f, 0.0f},
+        {0.860f, 0.280f, 0.170f, 0.110f, 0.680f, 0.290f, 0.120f, 0.0f},
+        {0.185f, 0.014f, 0.290f, 0.240f, 0.060f, 0.048f, 0.020f, 0.0f},
+        36.0f, 7.5f, 0.0f,
+        2400.0f, 0.65f, 0.85f, 3.8f,
+        850.0f,  0.60f, 0.55f, 9.0f,
+        0.15f, 1.20f, 0.56f
     },
-    /* ST_TUN (tun.wav): pure, deep, hollow open-syahi 1.12f (314 Hz, 290 ms) + whisper of 2f (557 Hz, 232 ms). */
+    /* ST_TUN (tun.wav): percussive meaty finger-on-syahi punch (fast damped knock modes + crisp tap)
+     * into the deep hollow 1.12f (314 Hz) open-syahi ring. */
     [ST_TUN] = {
-        5,
-        {1.118f, 1.123f, 1.992f, 3.010f, 4.020f, 0.0f, 0.0f, 0.0f},
-        {0.820f, 0.240f, 0.032f, 0.025f, 0.014f, 0.0f, 0.0f, 0.0f},
-        {0.295f, 0.240f, 0.230f, 0.035f, 0.020f, 0.0f, 0.0f, 0.0f},
-        24.0f, 8.0f,
-        1300.0f, 0.65f, 0.35f, 9.0f,
-        650.0f,  0.60f, 0.22f, 22.0f,
-        0.60f, 0.68f
+        7,
+        {1.118f, 1.123f, 1.560f, 2.420f, 1.995f, 3.005f, 0.620f, 0.0f},
+        {0.820f, 0.240f, 0.340f, 0.260f, 0.045f, 0.035f, 0.280f, 0.0f},
+        {0.290f, 0.235f, 0.014f, 0.010f, 0.180f, 0.030f, 0.016f, 0.0f},
+        52.0f, 9.0f, 0.0f,
+        1450.0f, 0.60f, 0.95f, 4.0f,
+        520.0f,  0.55f, 0.72f, 9.5f,
+        0.14f, 1.25f, 0.66f
     },
-    /* ST_TE (te.wav): low woody shell/syahi knock (119, 186, 227, 312, 368, 540, 689 Hz, tau 13-17 ms)
-     * + crisp damped finger-on-syahi slap decaying cleanly by ~65 ms. */
+    /* ST_TE (te.wav): muffled, low, non-bright woody closed-syahi thud (no sharp ringing pitch). */
     [ST_TE] = {
-        8,
-        {0.426f, 0.666f, 0.811f, 1.115f, 1.313f, 1.930f, 2.460f, 6.420f},
-        {0.720f, 0.900f, 0.640f, 0.540f, 0.560f, 0.360f, 0.320f, 0.240f},
-        {0.017f, 0.013f, 0.017f, 0.014f, 0.015f, 0.013f, 0.017f, 0.011f},
-        35.0f, 5.0f,
-        2800.0f, 0.45f, 0.88f, 8.5f,
-        1100.0f, 0.45f, 0.72f, 13.5f,
-        0.25f, 0.48f
-    },
-    /* ST_RE (re.wav): low woody thud (146, 187 Hz) + crisp index-finger snap cluster (2800-4500 Hz). */
-    [ST_RE] = {
-        8,
-        {0.220f, 0.521f, 0.667f, 1.317f, 9.980f, 10.67f, 11.90f, 12.15f},
-        {0.580f, 0.780f, 0.920f, 0.160f, 0.160f, 0.160f, 0.150f, 0.160f},
-        {0.018f, 0.015f, 0.014f, 0.018f, 0.010f, 0.011f, 0.008f, 0.012f},
-        30.0f, 4.5f,
-        3400.0f, 0.42f, 0.96f, 9.0f,
-        1500.0f, 0.45f, 0.62f, 13.0f,
-        0.22f, 0.48f
-    },
-    /* ST_TAS (tas_2.wav): sharp rim flick — dominant 2f (560 Hz, 213 ms) + 3f (846 Hz, 50 ms) + 4f + 5f. */
-    [ST_TAS] = {
         6,
-        {1.298f, 1.996f, 2.004f, 3.020f, 4.067f, 5.182f, 0.0f, 0.0f},
-        {0.120f, 0.780f, 0.340f, 0.400f, 0.240f, 0.100f, 0.0f, 0.0f},
-        {0.022f, 0.215f, 0.185f, 0.050f, 0.038f, 0.021f, 0.0f, 0.0f},
-        28.0f, 4.5f,
-        3200.0f, 0.60f, 0.75f, 11.0f,
-        1600.0f, 0.55f, 0.38f, 24.0f,
-        0.25f, 0.56f
+        {0.420f, 0.640f, 0.820f, 1.090f, 1.380f, 1.850f, 0.0f, 0.0f},
+        {0.780f, 0.920f, 0.660f, 0.440f, 0.320f, 0.180f, 0.0f, 0.0f},
+        {0.015f, 0.012f, 0.013f, 0.010f, 0.009f, 0.007f, 0.0f, 0.0f},
+        30.0f, 5.0f, 0.0f,
+        920.0f,  0.42f, 0.95f, 6.5f,
+        360.0f,  0.48f, 0.85f, 12.0f,
+        0.20f, 1.15f, 0.56f
     },
-    /* ST_GE (ghe_7.wav): freely struck Bayan settling smoothly from ~118 Hz -> 94 Hz with warm 3f overtone. */
+    /* ST_RE (re.wav): muffled, dry index-finger syahi tap — slightly lighter than TE, no sharp high pitch. */
+    [ST_RE] = {
+        6,
+        {0.480f, 0.690f, 0.960f, 1.280f, 1.720f, 2.350f, 0.0f, 0.0f},
+        {0.620f, 0.860f, 0.540f, 0.360f, 0.240f, 0.140f, 0.0f, 0.0f},
+        {0.014f, 0.011f, 0.011f, 0.009f, 0.008f, 0.006f, 0.0f, 0.0f},
+        28.0f, 4.5f, 0.0f,
+        1350.0f, 0.40f, 1.05f, 5.5f,
+        460.0f,  0.48f, 0.78f, 10.5f,
+        0.18f, 1.15f, 0.54f
+    },
+    /* ST_TAS (tas_2.wav): sharp percussive rim flick — fast skin-edge knock + singing 2f/3f/4f. */
+    [ST_TAS] = {
+        8,
+        {1.000f, 1.320f, 1.996f, 2.004f, 3.012f, 4.035f, 5.080f, 2.450f},
+        {0.260f, 0.340f, 0.760f, 0.320f, 0.420f, 0.240f, 0.110f, 0.220f},
+        {0.013f, 0.014f, 0.210f, 0.180f, 0.050f, 0.036f, 0.019f, 0.010f},
+        50.0f, 6.0f, 0.0f,
+        3400.0f, 0.65f, 1.10f, 3.2f,
+        1150.0f, 0.55f, 0.60f, 7.5f,
+        0.12f, 1.25f, 0.56f
+    },
+    /* ST_GE (ghe_7.wav): freely struck Bayan — rises slightly in pitch on fingertip press (~18 ms),
+     * then glides smoothly down to resting bass (~92 Hz) with warm fingertip thump. */
     [ST_GE] = {
         6,
         {1.000f, 1.840f, 3.020f, 3.820f, 5.000f, 6.950f, 0.0f, 0.0f},
         {1.000f, 0.045f, 0.095f, 0.035f, 0.040f, 0.015f, 0.0f, 0.0f},
         {0.310f, 0.180f, 0.075f, 0.055f, 0.045f, 0.025f, 0.0f, 0.0f},
-        360.0f, 45.0f,
-        900.0f,  0.55f, 0.38f, 14.0f,
-        360.0f,  0.60f, 0.28f, 28.0f,
-        1.00f, 0.64f
+        420.0f, 52.0f, 14.0f,
+        520.0f,  0.55f, 0.48f, 6.0f,
+        240.0f,  0.60f, 0.42f, 12.0f,
+        0.65f, 1.35f, 0.64f
     },
-    /* ST_GHE (ghe_5.wav): rich resonant Bayan with strong odd harmonics (1f=95, 3f=287, 5f=474, 7f=666 Hz)
-     * plus softer even modes (1.84f, 3.82f, 5.96f) and smooth wrist-pressure meend upward pitch glide. */
+    /* ST_GHE (ghe_5.wav): rich, slightly overdriven copper-kettle Bayan with strong odd harmonics
+     * (1f, 3f, 5f, 7f), warm membrane saturation (drive=2.1), and smooth wrist-pressure meend. */
     [ST_GHE] = {
         8,
         {1.000f, 1.835f, 3.015f, 3.815f, 4.985f, 5.960f, 7.000f, 8.990f},
-        {0.920f, 0.060f, 0.320f, 0.085f, 0.180f, 0.038f, 0.062f, 0.036f},
+        {0.940f, 0.065f, 0.340f, 0.095f, 0.195f, 0.045f, 0.072f, 0.042f},
         {0.525f, 0.420f, 0.240f, 0.220f, 0.125f, 0.115f, 0.078f, 0.062f},
-        120.0f, 22.0f,
-        1150.0f, 0.48f, 0.45f, 24.0f,
-        460.0f,  0.55f, 0.34f, 45.0f,
-        1.00f, 0.62f
+        140.0f, 24.0f, 8.0f,
+        680.0f,  0.50f, 0.48f, 8.0f,
+        280.0f,  0.55f, 0.44f, 16.0f,
+        0.65f, 2.15f, 0.56f
     },
-    /* ST_KE (ke.wav): tight, dry flat-palm Bayan thud (66, 109, 281, 450, 764, 1226 Hz, tau ~9 ms)
-     * + broad flat-palm slap dying cleanly by ~45 ms. */
+    /* ST_KE (ke.wav): unpitched, noise-driven dry flat-palm slap on leather Bayan (minimal pitched ring). */
     [ST_KE] = {
-        7,
-        {0.715f, 1.185f, 2.045f, 3.050f, 4.700f, 8.300f, 13.30f, 0.0f},
-        {0.850f, 0.940f, 0.190f, 0.320f, 0.310f, 0.240f, 0.210f, 0.0f},
-        {0.009f, 0.009f, 0.0085f, 0.009f, 0.0085f, 0.008f, 0.009f, 0.0f},
-        45.0f, 5.0f,
-        1100.0f, 0.42f, 0.95f, 7.5f,
-        340.0f,  0.50f, 0.78f, 9.0f,
-        0.30f, 0.58f
+        3,
+        {0.720f, 1.180f, 2.350f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {0.480f, 0.420f, 0.140f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {0.008f, 0.007f, 0.006f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        30.0f, 4.0f, 0.0f,
+        820.0f,  0.32f, 1.55f, 9.5f,
+        240.0f,  0.42f, 1.45f, 11.5f,
+        0.20f, 1.25f, 0.62f
     },
-    /* ST_KAT (ke_3.wav): crisp, punchy low palm snap (67, 153, 271, 355, 799 Hz, tau 9-14 ms). */
+    /* ST_KAT (ke_3.wav): dry, unpitched, muffled hollow palm-on-bayan slap (no snare buzz, no ringing pitch). */
     [ST_KAT] = {
-        6,
-        {0.728f, 1.660f, 2.230f, 2.940f, 3.855f, 8.680f, 0.0f, 0.0f},
-        {0.960f, 0.420f, 0.075f, 0.090f, 0.140f, 0.085f, 0.0f, 0.0f},
-        {0.013f, 0.010f, 0.014f, 0.015f, 0.011f, 0.009f, 0.0f, 0.0f},
-        40.0f, 5.0f,
-        1550.0f, 0.45f, 0.72f, 8.5f,
-        450.0f,  0.50f, 0.68f, 10.5f,
-        0.25f, 0.60f
+        3,
+        {0.730f, 1.520f, 2.650f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {0.560f, 0.280f, 0.100f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {0.011f, 0.008f, 0.006f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        28.0f, 4.5f, 0.0f,
+        620.0f,  0.35f, 1.35f, 8.5f,
+        210.0f,  0.42f, 1.45f, 12.0f,
+        0.18f, 1.25f, 0.64f
     },
 };
 
@@ -300,6 +301,14 @@ static void start_stroke(tabla_t *t, int s, float vel, const tb_params_t *p)
 
     v->drop = cents_ratio(sp->drop_cents * (0.70f + 0.40f * vel)) - 1.0f;
     v->drop_k = fm_expf(-(float)CTL_STRIDE * INV_SR / (sp->drop_ms * 0.001f));
+    if (sp->rise_ms > 0.0f) {
+        /* Difference of two exponentials: starts at ~base, rises smoothly to peak, then glides down */
+        v->rise = v->drop * 0.85f;
+        v->rise_k = fm_expf(-(float)CTL_STRIDE * INV_SR / (sp->rise_ms * 0.001f));
+    } else {
+        v->rise = 0.0f;
+        v->rise_k = 0.0f;
+    }
 
     if (s == ST_GHE && p->meend_cents > 0.5f) {
         float mc = p->meend_cents * (0.88f + 0.24f * rng_uni(&t->rng));
@@ -314,7 +323,7 @@ static void start_stroke(tabla_t *t, int s, float vel, const tb_params_t *p)
         v->meend_delay = 0.0f;
     }
 
-    set_voice_pitch(v, v->meend + v->drop);
+    set_voice_pitch(v, v->meend + (v->drop - v->rise));
 
     /* Dual-band skin/finger transient exciter */
     v->exc1_amp = sp->exc1_amp * (0.50f + 0.60f * vel);
@@ -327,6 +336,7 @@ static void start_stroke(tabla_t *t, int s, float vel, const tb_params_t *p)
     v->exc2_f.ic1 = v->exc2_f.ic2 = 0.0f;
     v->exc2_c = svf_coef(sp->exc2_hz * (0.80f + 0.28f * vel), sp->exc2_q);
 
+    v->drive = sp->drive;
     v->gain = sp->gain * fm_powf(vel, 1.35f);
     v->fade = 1.0f;
     v->atk = 0.0f;
@@ -370,14 +380,16 @@ void tabla_render(tabla_t *t, const tb_params_t *p, float *l, float *r, float *s
             if (!v->on)
                 continue;
 
-            /* Control-rate maintenance every 32 samples: drop dead modes + update pitch glide */
+            /* Control-rate maintenance every 32 samples: drop dead modes + update pitch glide/arch */
             if (++v->ctl_cnt >= CTL_STRIDE) {
                 int moved = 0;
                 v->ctl_cnt = 0;
                 compact_modes(v);
-                if (v->drop > 1e-4f) {
+                if (v->drop > 1e-4f || v->rise > 1e-4f) {
                     v->drop *= v->drop_k;
                     if (v->drop <= 1e-4f) v->drop = 0.0f;
+                    v->rise *= v->rise_k;
+                    if (v->rise <= 1e-4f) v->rise = 0.0f;
                     moved = 1;
                 }
                 if (v->meend_k > 0.0f) {
@@ -389,7 +401,7 @@ void tabla_render(tabla_t *t, const tb_params_t *p, float *l, float *r, float *s
                     }
                 }
                 if (moved)
-                    set_voice_pitch(v, v->meend + v->drop);
+                    set_voice_pitch(v, v->meend + (v->drop - v->rise));
                 if ((v->nmodes == 0 && v->exc1_amp <= 1e-4f && v->exc2_amp <= 1e-4f) || v->gain < 1e-4f) {
                     v->on = 0;
                     continue;
@@ -429,6 +441,10 @@ void tabla_render(tabla_t *t, const tb_params_t *p, float *l, float *r, float *s
                 x *= v->atk;
             }
 
+            /* Per-stroke warm membrane nonlinearity (gives Ghe its acoustic copper-kettle growl) */
+            if (v->drive > 1.05f)
+                x = fast_tanh(x * v->drive) / v->drive * 1.15f;
+
             x *= v->gain;
             if (v->fade < 1.0f)
                 v->gain *= v->fade;
@@ -440,7 +456,6 @@ void tabla_render(tabla_t *t, const tb_params_t *p, float *l, float *r, float *s
                 dl += x;
         }
 
-        if (dl != 0.0f) dl = fast_tanh(dl * 1.12f) * 0.89f;
         if (bl != 0.0f) bl = fast_tanh(bl * bg);
         l[k] += (dl * gd_l + bl * gb_l) * lv;
         r[k] += (dl * gd_r + bl * gb_r) * lv;
