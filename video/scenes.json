@@ -17,7 +17,7 @@
    "do":[[0.1,"SEQ","Taals and variations"]]},
   {"title":"Fully customizable tabla","colour":"#e8a030","len":7.2,"text":"One dial for intensity: from a few strokes to a full, busy theka. The speed never changes.",
    "do":[[0.1,"HOME","Home"],[0.5,"turn:ALGO:-35:0.6","Intensity down"],[2.7,"turn:ALGO:+75:1.5","Intensity up"],[6.3,"turn:ALGO:-40:0.6","Back to the theka"]]},
-  {"title":"End with a tihai","colour":"#e8a030","len":10.3,"text":"One key. It builds for three cycles and stops on sam.",
+  {"title":"End with a tihai","colour":"#e8a030","len":10.3,"text":"One key builds it up and lands on sam. Other keys play laggi, rela, mukhda, build-ups and silences, or halve and double the tempo. Make all 27 your own.",
    "do":[[0.8,"key:b2:0.3","Tihai, then stop"]]},
   {"title":"Riyaz","colour":"#e8a030","len":5.1,"fade":1.5,"card":["Play it in your browser, or install it on your FM-1","riyaz.adithyab.in","Free and open source"],"do":[]}
  ]
