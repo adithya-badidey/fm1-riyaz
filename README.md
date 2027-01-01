@@ -12,9 +12,9 @@ practice! The drone is in tune, the taal goes round, and when you want a tihai, 
 
 ![Home: the taal chakra, playing Teentaal](app/docs/img/screen-playing.png) ![The Taal page](app/docs/img/screen-taal.png) ![A tanpura's strings](app/docs/img/screen-tanpura-strings.png)
 
-- **Try it in your browser**, no FM-1 needed: <https://adithya-badidey.github.io/fm1-riyaz/emu/>
-- **Install it** from Chrome or Edge, with the FM-1 plugged in: <https://adithya-badidey.github.io/fm1-riyaz/install/>
-- **Read the manual**: <https://adithya-badidey.github.io/fm1-riyaz/manual/>
+- **Try it in your browser**, no FM-1 needed: <https://riyaz.adithyab.in/emu/>
+- **Install it** from Chrome or Edge, with the FM-1 plugged in: <https://riyaz.adithyab.in/install/>
+- **Read the manual**: <https://riyaz.adithyab.in/manual/>
 - **Download the firmware file**: [releases](https://github.com/adithya-badidey/fm1-riyaz/releases)
 
 You install it at your own risk. The web installer can also put M-VAVE's own firmware back.
@@ -48,7 +48,7 @@ The tabla plays real recordings. The tanpuras, the shruti box and the room are s
 | FX · GLO | The room · Sa, tempo and tuning |
 | White keys 1–4, while playing | A tihai after one to four cycles |
 
-The [manual](https://adithya-badidey.github.io/fm1-riyaz/manual/) has the rest.
+The [manual](https://riyaz.adithyab.in/manual/) has the rest.
 
 ## Not in this version
 

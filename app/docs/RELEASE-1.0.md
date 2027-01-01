@@ -5,9 +5,9 @@ The first release of Riyaz: an accompanist for Indian classical music on the M-V
 - **One shruti** for everything, in just intonation or equal temperament.
 - Records over USB as a stereo audio device.
 
-**Try it in your browser:** https://adithya-badidey.github.io/fm1-riyaz/emu/
-**Install** (Chrome or Edge, FM-1 on USB): https://adithya-badidey.github.io/fm1-riyaz/install/
-**Manual:** https://adithya-badidey.github.io/fm1-riyaz/manual/
+**Try it in your browser:** https://riyaz.adithyab.in/emu/
+**Install** (Chrome or Edge, FM-1 on USB): https://riyaz.adithyab.in/install/
+**Manual:** https://riyaz.adithyab.in/manual/
 
 Not in this version: MIDI, in or out. The taals have not been reviewed by a tabla player yet; if you hear something wrong, please open an issue.
 

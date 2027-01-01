@@ -7,8 +7,8 @@
   "tagline": "tabla, two tanpuras and a shruti box, in your Sa",
   "description": "Riyaz turns the FM-1 into an accompanist for Indian classical music: a tabla that knows 15 taals and lands its tihais on sam, two tanpuras with real jawari, and a shruti box, all tuned to your Sa.",
   "tags": ["synth", "drum-machine", "sequencer"],
-  "install": "https://adithya-badidey.github.io/fm1-riyaz/install/",
-  "site": "https://adithya-badidey.github.io/fm1-riyaz/",
+  "install": "https://riyaz.adithyab.in/install/",
+  "site": "https://riyaz.adithyab.in/",
   "source": "https://github.com/adithya-badidey/fm1-riyaz",
   "screenshot": "app/docs/img/screen-playing.png",
   "hardware": {

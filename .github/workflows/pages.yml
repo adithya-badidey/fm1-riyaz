@@ -1,4 +1,4 @@
-# The website (https://adithya-badidey.github.io/fm1-riyaz/): the front page, the web installer, the emulator and the
+# The website (https://riyaz.adithyab.in/): the front page, the web installer, the emulator and the
 # manual, around the signed package of the latest release. Runs after the release workflow, or by hand.
 # Settings > Pages > Source must be "GitHub Actions".
 name: pages

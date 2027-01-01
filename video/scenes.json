@@ -36,7 +36,7 @@
   "say":"And every bol is under your fingers.",
   "speak":"And every bole is under your fingers.",
   "do":[[0.1,"ARP","Tabla, by hand"],[0.5,"turn:SELECT:+40:0.5",""],["@v+0.3","key:b0","Dha"],["@v+0.9","key:b1","Dhin"],["@v+1.5","key:b1","Dhin"],["@v+2.1","key:b0","Dha"],["@v+2.7","key:w11","Tirakita"],["@v+3.5","key:b0","Dha"]]},
- {"title":"Riyaz","colour":"#e8a030","at":0.5,"tail":4.5,"card":["Play it in your browser, or install it on your FM-1","adithya-badidey.github.io/fm1-riyaz","Free and open source"],
+ {"title":"Riyaz","colour":"#e8a030","at":0.5,"tail":4.5,"card":["Play it in your browser, or install it on your FM-1","riyaz.adithyab.in","Free and open source"],
   "say":"Riyaz is free and open source. Play it in your browser, or install it on your FM-1 from Chrome.",
   "speak":"Riyaaz is free and open source. Play it in your browser, or install it on your F M one, from Chrome.",
   "do":[]}

@@ -244,7 +244,7 @@ python3 base/tools/fm1_companion.py put my-riyaz.bin session
 
 Connect the M-VAVE FM-1 to your computer over USB-C and switch it on:
 
-- **From Chrome or Edge:** open <https://adithya-badidey.github.io/fm1-riyaz/install/>, press **Install** and allow MIDI when the browser asks. The same page can put M-VAVE's own firmware back.
+- **From Chrome or Edge:** open <https://riyaz.adithyab.in/install/>, press **Install** and allow MIDI when the browser asks. The same page can put M-VAVE's own firmware back.
 - **From the command line** (macOS, Linux or Windows, with `mido` and `python-rtmidi`), with the `.fwsc` file from the [releases page](https://github.com/adithya-badidey/fm1-riyaz/releases):
   ```sh
   python3 base/tools/fm1_install.py riyaz-1.0.fwsc
