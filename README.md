@@ -29,7 +29,7 @@ You install it at your own risk. The web installer can also put M-VAVE's own fir
 - **Two tanpuras,** left and right, with jawari you can shape, four to six strings each, and a page for every part of
   the sound.
 - **Shruti box:** 25 reeds over two octaves, with bellows that breathe.
-- **One Sa:** a button moves everything a semitone, in just intonation or equal temperament, with A4 from 415 to 466 Hz.
+- **One shruti:** a button moves everything a semitone, in just intonation or equal temperament, with A4 from 415 to 466 Hz.
 - **The taal chakra:** the whole cycle on screen, with sam, tali and khali, so you always know where you are.
 - **USB audio:** record it into a computer or phone over the cable.
 
