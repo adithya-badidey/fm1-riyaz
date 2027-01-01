@@ -66,7 +66,7 @@ static const page_t PAGES[NPAGES] = {
                   "FX: master room reverb"},
     [PG_GLOBAL] = {"GLOBAL", INST_NONE, {{P_SA, P_SA_CENTS, P_TEMPO, P_MASTER_TRIM}, {-1, -1, -1, -1}},
                    "GLO: system, REC tap tempo"},
-    [PG_GLOBAL_MIDI] = {"MIDI", INST_NONE, {{P_A4, P_SCHEME, -1, -1}, {-1, -1, -1, -1}},
+    [PG_GLOBAL_MIDI] = {"SYSTEM", INST_NONE, {{P_A4, P_SCHEME, -1, -1}, {-1, -1, -1, -1}},
                         "GLO: back to Sa and tempo"},
     [PG_TAAL] = {"TAAL", INST_TABLA, {{P_TAAL, P_VAR, P_LAYA_LOCK, -1}, {-1, -1, -1, -1}},
                  "SEQ: cycle seq, PRESET/ALGO"},
