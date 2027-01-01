@@ -4,7 +4,7 @@
  "scenes": [
   {"title":"Riyaz","colour":"#e8a030","len":2.6,"card":["Tabla, tanpura and shruti box","for the M-VAVE FM-1"],
    "do":[[1.7,"hold:PLAY",""]]},
-  {"title":"Everything at once","colour":"#ececec","len":6.5,"text":"Recorded tabla, two tanpuras and a shruti box. The taal is Rupak: seven matras.",
+  {"title":"Everything at once","colour":"#ececec","len":6.5,"text":"High-quality sampled tabla, two tanpuras and a shruti box, playing Rupak.",
    "do":[[0.0,"note:PLAY","Hold to start"]]},
   {"title":"High fidelity, fully tuned","colour":"#ececec","len":7,"text":"Choose your shruti, and every instrument retunes with you. Even the tabla.",
    "do":[[0.9,"OCT+","Up a semitone"],[3.4,"OCT+","Up a semitone"]]},
