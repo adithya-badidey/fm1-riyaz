@@ -15,4 +15,5 @@ firmware itself, running in the simulator.
 | 0:45 | **End with a tihai**, and what the other keys do | Black key 3 | Three cycles of build-up; the tihai stops on sam at 0:55 |
 | 0:55 | **Riyãz.** riyaz.adithyab.in | The card fades in as the tihai lands | The drones ring on, then fade |
 
-To change the words, timing or playing, edit `scenes.json`, then run `python3 video/make_video.py OUT_DIR`.
+To change the words, timing or playing, edit `scenes.json`, then run `python3 video/make_video.py OUT_DIR` and copy its
+`riyaz.mp4` to `app/site/riyaz-demo.mp4`, which the website and the hub both show.

@@ -33,6 +33,7 @@ h1 img { display:block; width:min(22rem,80%); height:auto; margin-bottom:1.25rem
 .btns { display:flex; flex-wrap:wrap; gap:.75rem; margin:1.75rem 0 .75rem; }
 .btn { font-size:1.2rem; font-weight:600; padding:.8rem 1.3rem; border-radius:8px; text-decoration:none; border:2px solid var(--tabla); color:var(--ink); }
 .btn.main { background:var(--tabla); color:#16100a; }
+.demo { display:block; width:100%; height:auto; aspect-ratio:16/9; border-radius:8px; background:#000; margin:0 0 .9rem; }
 .small { font-size:.95rem; color:var(--soft); }
 section { padding:3.5rem 0; border-top:1px solid var(--rule); }
 .inst { display:grid; grid-template-columns:minmax(0,240px) minmax(0,1fr); gap:2rem; align-items:center; padding:1.75rem 0; }
@@ -65,7 +66,14 @@ footer { padding:2.5rem 0 4rem; border-top:1px solid var(--rule); }
       <img class="screen" src="img/screen-shruti.png" width="240" height="240" alt="The shruti box: bellows above two octaves of reeds, with Sa, Pa and high Sa open">
     </div>
   </div>
-<!--VIDEO-->
+  <section>
+    <h2>Hear it in a minute</h2>
+    <video class="demo" controls playsinline preload="none" poster="img/riyaz-demo.jpg" width="1920" height="1080" aria-label="Riyaz playing for a minute: everything at once in Rupak, a new shruti, the tanpura, the shruti box, the tabla's intensity, and a tihai to finish">
+      <source src="video/riyaz-demo.mp4" type="video/mp4">
+      <a href="video/riyaz-demo.mp4">Watch the demo</a>
+    </video>
+    <p class="small">The firmware's own screen and sound, played in the simulator.</p>
+  </section>
   <section>
     <h2>Four instruments, one shruti</h2>
     <p>Move it a semitone and everything moves with it, down to the dayan. Just intonation or equal temperament.</p>

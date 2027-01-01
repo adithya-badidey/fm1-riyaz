@@ -26,6 +26,9 @@ def main():
         shutil.copy(f, img)
     shutil.copy(ROOT / "app/docs/img/screen-playing.png", img / "card.png")
     shutil.copy(ROOT / "app/site/wordmark.svg", img)
+    (out / "video").mkdir(exist_ok=True)
+    shutil.copy(ROOT / "app/site/riyaz-demo.mp4", out / "video")
+    shutil.copy(ROOT / "app/site/riyaz-demo.jpg", img)
     page = (ROOT / "app/site/index.html").read_text(encoding="utf-8")
     (out / "index.html").write_text(page.replace("{{VERSION}}", version).replace("{{PKG}}", f"riyaz-{version}.fwsc"),
                                     encoding="utf-8")
