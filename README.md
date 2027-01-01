@@ -7,8 +7,8 @@
 
 **Tabla, two tanpuras and a shruti box for the M-VAVE FM-1, all in your Sa.**
 
-Riyaz turns the FM-1 into an accompanist for Indian classical music. Set your Sa, hold PLAY, and practise: the drone
-is in tune, the taal goes round, and when you want a tihai, one key lands it on sam.
+Riyaz turns the FM-1 into an accompanist for Indian classical music. Set your shruti, press play and
+practice! The drone is in tune, the taal goes round, and when you want a tihai, one key lands it on sam.
 
 ![Home: the taal chakra, playing Teentaal](app/docs/img/screen-playing.png) ![The Taal page](app/docs/img/screen-taal.png) ![A tanpura's strings](app/docs/img/screen-tanpura-strings.png)
 
