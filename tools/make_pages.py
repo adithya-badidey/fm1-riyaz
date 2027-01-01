@@ -25,6 +25,7 @@ def main():
     for f in (ROOT / "app/docs/img").glob("screen-*.png"):
         shutil.copy(f, img)
     shutil.copy(ROOT / "app/docs/img/screen-playing.png", img / "card.png")
+    shutil.copy(ROOT / "app/site/wordmark.svg", img)
     page = (ROOT / "app/site/index.html").read_text(encoding="utf-8")
     (out / "index.html").write_text(page.replace("{{VERSION}}", version).replace("{{PKG}}", f"riyaz-{version}.fwsc"),
                                     encoding="utf-8")

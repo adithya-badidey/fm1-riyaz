@@ -1,4 +1,9 @@
-# Riyaz
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="app/site/wordmark.svg">
+    <img src="app/site/wordmark-light.svg" alt="Riyaz" width="280">
+  </picture>
+</h1>
 
 **Tabla, two tanpuras and a shruti box for the M-VAVE FM-1, all in your Sa.**
 
@@ -68,7 +73,7 @@ sh tests/run_tests.sh     # the whole app in a simulator
 
 ## Credits and licence
 
-Built on fm1-base by Charles Vestal and [felucca-bsp](https://github.com/hugelton/felucca-bsp) by Leo Kuroshita
+The name is set in Rozha One by the Indian Type Foundry (SIL OFL 1.1). Built on fm1-base by Charles Vestal and [felucca-bsp](https://github.com/hugelton/felucca-bsp) by Leo Kuroshita
 (Hügelton Instruments). The tabla recordings are mmiron's, released under CC0 ([SOUNDS.md](SOUNDS.md)).
 
 GPL-3.0-only. M-VAVE and FM-1 are trademarks of their owners; Riyaz is not affiliated with M-VAVE.

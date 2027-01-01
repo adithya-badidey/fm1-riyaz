@@ -100,9 +100,11 @@ def card(s, show):
     im = Image.new("RGB", (1920, 1080), "#0b0b0d")
     d = ImageDraw.Draw(im)
     if s.get("card"):
-        d.text((960, 400), s["title"], font=font("Bold", 200), fill=s["colour"], anchor="mm")
+        w = Image.open(ROOT / "video/wordmark.png")
+        w = w.resize((760, w.height * 760 // w.width), Image.LANCZOS)
+        im.paste(w, (580, 440 - w.height // 2), w)
         for k, line in enumerate(s["card"]):
-            d.text((960, 600 + 76 * k), line, font=font("Medium", 56), fill=INK, anchor="mm")
+            d.text((960, 680 + 76 * k), line, font=font("Medium", 56), fill=INK, anchor="mm")
         return im
     d.rounded_rectangle((90, 150, 870, 930), 40, fill="#1d1d22")
     y = 165
