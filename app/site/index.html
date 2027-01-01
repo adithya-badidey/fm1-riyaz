@@ -28,7 +28,8 @@ a { color:var(--tabla); text-underline-offset:.2em; }
 h1 img { display:block; width:min(22rem,80%); height:auto; margin-bottom:1.25rem; }
 .lead { font-size:1.3rem; line-height:1.5; }
 .screen { width:100%; max-width:480px; height:auto; aspect-ratio:1; image-rendering:pixelated; display:block; border-radius:6px; }
-.hero .screen { justify-self:center; border:14px solid var(--panel); border-radius:22px; }
+.screens { display:grid; grid-template-columns:repeat(2,minmax(0,240px)); gap:1rem; justify-content:end; }
+.screens .screen { box-shadow:0 0 0 1px var(--rule); }
 .btns { display:flex; flex-wrap:wrap; gap:.75rem; margin:1.75rem 0 .75rem; }
 .btn { font-size:1.2rem; font-weight:600; padding:.8rem 1.3rem; border-radius:8px; text-decoration:none; border:2px solid var(--tabla); color:var(--ink); }
 .btn.main { background:var(--tabla); color:#16100a; }
@@ -42,7 +43,7 @@ ol.steps { padding-left:1.4rem; margin:0; } ol.steps li { margin:0 0 .6rem; max-
 .keys dt { font-family:"Barlow Semi Condensed",system-ui,sans-serif; font-weight:700; font-size:1.2rem; }
 .keys dd { margin:0; color:var(--soft); }
 footer { padding:2.5rem 0 4rem; border-top:1px solid var(--rule); }
-@media (max-width:46rem) { .hero { grid-template-columns:minmax(0,1fr); padding:2.5rem 0; gap:2rem; } .inst { grid-template-columns:minmax(0,1fr); gap:1rem; } .inst .screen { max-width:240px; } }
+@media (max-width:46rem) { .hero { grid-template-columns:minmax(0,1fr); padding:2.5rem 0; gap:2rem; } .screens { justify-content:start; gap:.6rem; } .inst { grid-template-columns:minmax(0,1fr); gap:1rem; } .inst .screen { max-width:240px; } }
 </style>
 </head>
 <body>
@@ -57,7 +58,12 @@ footer { padding:2.5rem 0 4rem; border-top:1px solid var(--rule); }
       </div>
       <p class="small">Version {{VERSION}}. Free and open source. <a href="manual/">Read the manual</a></p>
     </div>
-    <img class="screen" src="img/screen-playing.png" width="480" height="480" alt="Riyaz playing Teentaal: sixteen dots in a ring with sam at the top, the bol in the middle, and tempo and Sa above">
+    <div class="screens">
+      <img class="screen" src="img/screen-playing.png" width="240" height="240" alt="Home: Teentaal playing, sixteen dots in a ring with sam at the top and the bol in the middle">
+      <img class="screen" src="img/screen-audition.png" width="240" height="240" alt="The tabla, played by hand: both drums lit where Dha strikes them">
+      <img class="screen" src="img/screen-tanpura-jawari.png" width="240" height="240" alt="A tanpura's jawari: its harmonics, with the buzz lit up">
+      <img class="screen" src="img/screen-shruti.png" width="240" height="240" alt="The shruti box: bellows above two octaves of reeds, with Sa, Pa and high Sa open">
+    </div>
   </div>
 <!--VIDEO-->
   <section>
