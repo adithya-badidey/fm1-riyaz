@@ -96,6 +96,9 @@ def card(s, show):
     for line in textwrap.wrap(s["text"], 41):
         d.text((960, y), line, font=font("Medium", 44), fill="#d0d0d6")
         y += 56
+    for k, name in enumerate(s.get("list", [])):             # (three columns; "now": the one playing)
+        d.text((960 + 290 * (k % 3), y + 66 * (k // 3)), name, font=font("SemiBold", 46),
+               fill=s["colour"] if name == s.get("now") else "#d0d0d6")
     if show:
         name = show[1] if show[1][0] not in "wb" or not show[1][1:].isdigit() else "KEY"
         f = font("Bold", 46)
