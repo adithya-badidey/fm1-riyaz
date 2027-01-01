@@ -21,7 +21,8 @@ INK = "#ececec"
 # "before": simulator commands run before the recording starts. Each scene: title, colour, caption, length in seconds,
 # and what the hands do: [seconds from the scene's start, control, label]. Controls: a button's name (a tap),
 # "hold:PLAY", "turn:ALGO:+20:2.0" (detents over seconds), "key:w1" or "key:w1:0.4" (down for 0.4 s), and "note:PLAY"
-# (only shows the label: the press was in the scene before).
+# (only shows the label: the press was in the scene before). "fade" on a card: seconds it takes to fade in over the scene
+# before it.
 SCRIPT = json.loads((Path(__file__).parent / "scenes.json").read_text())
 SCENES = SCRIPT["scenes"]
 
@@ -112,6 +113,8 @@ def card(s, show):
 
 
 def render(out, scenes, ev, total):
+    faded = [s for s in scenes if s.get("fade")]
+    scenes = [{**s, "t": s["t"] + s.get("fade", 0)} for s in scenes]   # (the scene before stays under a fade)
     shows = [(t, *c) for t, c in ev if not isinstance(c, str)]
     cuts = sorted({round(x * FPS) for s in scenes for x in (s["t"],)} |
                   {round(t * FPS) for t, *_ in shows} | {round((t + e[3]) * FPS) for t, *e in shows})
@@ -132,8 +135,13 @@ def render(out, scenes, ev, total):
     (out / "cards.txt").write_text("\n".join(lines + [lines[-2]]) + "\n")
     cmd = [FF, "-y", "-loglevel", "error", "-f", "concat", "-i", str(out / "cards.txt"), "-framerate", str(FPS),
            "-i", str(out / "frames/%05d.png"), "-i", str(out / "sim.wav")]
-    fc = [f"[1:v]scale=720:720:flags=neighbor[s];[0:v]fps={FPS}[c];[c][s]overlay=120:180:enable='not({'+'.join(full) or 0})'"
-          f",fade=t=in:d=0.6,fade=t=out:st={total - 1}:d=1,format=yuv420p[v]"]
+    for k, s in enumerate(faded):
+        card(s, None).save(out / f"fade{k}.png")
+        cmd += ["-loop", "1", "-framerate", str(FPS), "-t", str(total), "-i", str(out / f"fade{k}.png")]
+    fc = [f"[1:v]scale=720:720:flags=neighbor[s];[0:v]fps={FPS}[c];[c][s]overlay=120:180:enable='not({'+'.join(full) or 0})'[b0]"]
+    for k, s in enumerate(faded):
+        fc += [f"[{k + 3}:v]format=rgba,fade=t=in:st={s['t']}:d={s['fade']}:alpha=1[f{k}]", f"[b{k}][f{k}]overlay=0:0[b{k + 1}]"]
+    fc += [f"[b{len(faded)}]fade=t=in:d=0.6,fade=t=out:st={total - 1}:d=1,format=yuv420p[v]"]
     fc.append(f"[2:a]volume=1.7,alimiter=limit=0.8:level=0,volume=0.8,afade=t=out:st={total - 3}:d=3[a]")
     cmd += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]", "-t", str(total), "-c:v", "libx264", "-crf", "19",
             "-preset", "ultrafast" if "--draft" in sys.argv else "medium", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out / "riyaz.mp4")]
