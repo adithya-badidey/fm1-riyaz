@@ -134,7 +134,7 @@ def render(out, scenes, ev, total):
            "-i", str(out / "frames/%05d.png"), "-i", str(out / "sim.wav")]
     fc = [f"[1:v]scale=720:720:flags=neighbor[s];[0:v]fps={FPS}[c];[c][s]overlay=120:180:enable='not({'+'.join(full) or 0})'"
           f",fade=t=in:d=0.6,fade=t=out:st={total - 1}:d=1,format=yuv420p[v]"]
-    fc.append(f"[2:a]volume=1.7,alimiter=limit=0.8:level=0,afade=t=out:st={total - 3}:d=3[a]")
+    fc.append(f"[2:a]volume=1.7,alimiter=limit=0.8:level=0,volume=0.8,afade=t=out:st={total - 3}:d=3[a]")
     cmd += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]", "-t", str(total), "-c:v", "libx264", "-crf", "19",
             "-preset", "ultrafast" if "--draft" in sys.argv else "medium", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out / "riyaz.mp4")]
     subprocess.run(cmd, check=True)
