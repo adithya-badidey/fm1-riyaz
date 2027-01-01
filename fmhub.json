@@ -1,6 +1,7 @@
 {
   "what": "An accompanist for Indian classical music: a tabla with 15 taals that builds up and lands tihais on sam, two tanpuras with jawari you can shape, and a shruti box, all tuned to your Sa. The whole cycle turns on screen, so you never lose sam. The tabla plays real recordings.",
   "author": "Adithya Badidey",
+  "verify": "hub-f521d10e",
   "kinds": ["other"],
   "play": "https://riyaz.adithyab.in/emu/",
   "cheat": "https://riyaz.adithyab.in/manual/",
