@@ -52,8 +52,9 @@ The [manual](https://riyaz.adithyab.in/manual/) has the rest.
 
 ## What's next
 
-Riyaz 1.0 has no MIDI, you can't edit taals on the FM-1, and no tabla player has reviewed it yet. If a theka, fill or tihai
-is wrong, [please say so](https://github.com/adithya-badidey/fm1-riyaz/issues). The [roadmap](ROADMAP.md) has the plans.
+Riyaz 1.0 has no MIDI yet, and no tabla player has reviewed the taals. If a theka, fill or tihai is wrong,
+[please say so](https://github.com/adithya-badidey/fm1-riyaz/issues). Moving the tabla to full synthesis, a two-drone
+and two-percussion layout, and mridangam, manjira and a drum kit come next — the [roadmap](ROADMAP.md) has the plans.
 
 ## Building and testing
 
