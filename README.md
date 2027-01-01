@@ -50,13 +50,10 @@ The tabla plays real recordings. The tanpuras, the shruti box and the room are s
 
 The [manual](https://riyaz.adithyab.in/manual/) has the rest.
 
-## Not in this version
+## What's next
 
-- MIDI. Riyaz neither reads nor sends it yet, so it can't follow a clock.
-- Your own taals on the device. The taals are [plain text in Bhatkhande notation](app/taals/README.md), so adding one
-  means building the firmware.
-- A review by a tabla player. If a theka, fill or tihai is wrong,
-  [please say so](https://github.com/adithya-badidey/fm1-riyaz/issues).
+Riyaz 1.0 has no MIDI, you can't edit taals on the FM-1, and no tabla player has reviewed it yet. If a theka, fill or tihai
+is wrong, [please say so](https://github.com/adithya-badidey/fm1-riyaz/issues). The [roadmap](ROADMAP.md) has the plans.
 
 ## Building and testing
 
