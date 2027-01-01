@@ -1,16 +1,12 @@
-# Build and deploy the Riyaz illustrated user manual to GitHub Pages.
-# Works when Repository Settings -> Pages -> Source is set to "GitHub Actions"
-# (or you can choose "Deploy from a branch -> /docs", since docs/ is also kept built in the repo).
+# The website (https://adithya-badidey.github.io/fm1-riyaz/): the front page, the web installer, the emulator and the
+# manual, around the signed package of the latest release. Runs after the release workflow, or by hand.
+# Settings > Pages > Source must be "GitHub Actions".
 name: pages
 
 on:
-  # Uncomment when the repository is public (or GitHub Pages is enabled on a paid plan):
-  # push:
-  #   branches: [main, initial-implementation]
-  #   paths:
-  #     - 'app/**'
-  #     - 'tools/build_docs.py'
-  #     - '.github/workflows/pages.yml'
+  workflow_run:
+    workflows: ["Build and attest firmware"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +20,7 @@ concurrency:
 
 jobs:
   build-and-deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
@@ -45,11 +42,13 @@ jobs:
           path: /tmp/emsdk-6.0.10
           key: emsdk-6.0.10-${{ runner.os }}
 
-      - name: Re-render live simulator screenshots, build WASM emulator & Pages HTML
+      - name: The emulator, and the site around the latest release's package
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sh build.sh --host
-          app/build/host/riyaz_host app/tests/screens.txt app/docs/img
-          rm -f app/docs/img/midi_out.txt
+          set -euo pipefail
+          tag=$(gh release view --json tagName --jq .tagName)
+          version=${tag#v}
           if [ ! -d /tmp/emsdk-6.0.10/upstream/emscripten ]; then
             rm -rf /tmp/emsdk-6.0.10
             git clone -q https://github.com/emscripten-core/emsdk.git /tmp/emsdk-6.0.10
@@ -58,8 +57,9 @@ jobs:
             /tmp/emsdk-6.0.10/emsdk activate 6.0.10
           fi
           . /tmp/emsdk-6.0.10/emsdk_env.sh
-          sh build.sh --web
-          base/.venv/bin/python tools/build_docs.py _site
+          sh build.sh --web --release "$version"
+          gh release download "$tag" --pattern "riyaz-$version.fwsc" --pattern "riyaz-$version-res.bin" --dir app/build
+          base/.venv/bin/python tools/make_pages.py "app/build/riyaz-$version.fwsc" "$version" _site
 
       - uses: actions/configure-pages@v5
 

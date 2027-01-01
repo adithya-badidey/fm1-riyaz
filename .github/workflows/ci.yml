@@ -52,8 +52,8 @@ jobs:
       - name: Host simulator tests
         run: sh tests/run_tests.sh
 
-      - name: Device package (without Bluetooth)
-        run: sh build.sh --no-ble
+      - name: Device package, built as a release
+        run: sh build.sh --release 1.0
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
         with:
@@ -71,6 +71,14 @@ jobs:
           fi
           . /tmp/emsdk-6.0.10/emsdk_env.sh
           sh build.sh --web
+
+      - name: The website, from this package
+        run: base/.venv/bin/python tools/make_pages.py app/build/riyaz-1.0.fwsc 1.0 _site
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: riyaz-site
+          path: _site
 
       - uses: actions/upload-artifact@v4
         with:

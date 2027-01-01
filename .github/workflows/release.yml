@@ -100,7 +100,8 @@ jobs:
         fi
         # the firmware described for hubs (base/docs/FIRMWARE-JSON.md), from the build with Bluetooth
         cp app/build/firmware.json build/release-assets/
-        # <- yours: any other assets, into build/release-assets/
+        # the tabla's recordings (the resource region), for the installers
+        cp app/build/"$pkg"*-res.bin build/release-assets/
       test: |
         set -euo pipefail
         pkg=riyaz                                          # <- yours

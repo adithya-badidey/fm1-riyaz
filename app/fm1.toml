@@ -1,6 +1,6 @@
 # Riyaz build settings (base/tools/build.py)
 name = "RIYAZ"                 # APP_NAME is in app.h; this names the build's files
-id_prefix = "FM-1_17"          # package identity: unused in the hub catalogue on 2026-12-05; confirm on the hub form before release
+id_prefix = "FM-1_22"          # package identity (22 shrutis): free on the hub on 2026-12-31, all versions; FM-1_17 is in LOOM-8's range
 usb_manufacturer = "Riyaz"
 usb_product = "Riyaz FM-1"
 o2 = ["dsp/*.c", "core/*.c", "engine.c"]   # separate units compiled at -O2: the instruments, the taal engine
@@ -14,18 +14,17 @@ resources = "{gen}/tabla.bank"  # in the resource region (app.h APP_RES_BASE): t
 resources_what = "the tabla's strokes"
 backup = true                  # (the resource region's transfer is the backup's restore)
 words = "words.tsv"
-ble = true                     # Bluetooth MIDI (--no-ble builds without it)
-ble_central = true             # and the FM-1 connects to Bluetooth MIDI devices too
+ble = false                    # Riyaz reads and sends no MIDI yet, so no radio: also the build that ran on the FM-1
 companion = true               # the companion services: the saved settings as a file for a page (app.h APP_FILE_OBJS)
 # the site (tools/make_site.py, tools/publish_site.sh)
-tagline = "tabla, tanpura and shruti box accompaniment for the FM-1"
+tagline = "tabla, two tanpuras and a shruti box, in your Sa"
 repo = "https://github.com/adithya-badidey/fm1-riyaz"
 licence = "GPL-3.0-only"
-credits = ""                   # a sentence for the installer's footer: what your firmware is built from
+credits = "Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita (Hügelton Instruments)."
 # firmware.json, for firmware hubs (docs/FIRMWARE-JSON.md): the build writes it from these and the keys above
-author = ""      # who made it
-description = "An accompaniment box for Indian classical soloists: tabla taals, two tanpuras and a shruti box, tuned to your Sa."
-tags = ["synth", "utility"]    # from the list in docs/FIRMWARE-JSON.md; the build refuses another
-install = ""   # the page that installs it
-site = ""
+author = "Adithya Badidey"
+description = "Riyaz turns the FM-1 into an accompanist for Indian classical music: a tabla that knows 15 taals and lands its tihais on sam, two tanpuras with real jawari, and a shruti box, all tuned to your Sa."
+tags = ["synth", "drum-machine", "sequencer"]    # from the list in docs/FIRMWARE-JSON.md; the build refuses another
+install = "https://adithya-badidey.github.io/fm1-riyaz/install/"   # the page that installs it
+site = "https://adithya-badidey.github.io/fm1-riyaz/"
 screenshot = "app/docs/img/screen-playing.png"   # for the hubs' cards: a square PNG, at least 240 x 240, in your repository

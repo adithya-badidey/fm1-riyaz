@@ -65,8 +65,8 @@ static const page_t PAGES[NPAGES] = {
     [PG_SPACE] = {"SPACE", INST_NONE, {{P_SP_SIZE, P_SP_DAMP, P_SP_WIDTH, P_SP_LEVEL}, {-1, -1, -1, -1}},
                   "FX: master room reverb"},
     [PG_GLOBAL] = {"GLOBAL", INST_NONE, {{P_SA, P_SA_CENTS, P_TEMPO, P_MASTER_TRIM}, {-1, -1, -1, -1}},
-                   "GLO: MIDI & tuning, REC tap tempo"},
-    [PG_GLOBAL_MIDI] = {"MIDI", INST_NONE, {{P_A4, P_SCHEME, -1, -1}, {-1, -1, -1, -1}},
+                   "GLO: system, REC tap tempo"},
+    [PG_GLOBAL_MIDI] = {"SYSTEM", INST_NONE, {{P_A4, P_SCHEME, -1, -1}, {-1, -1, -1, -1}},
                         "GLO: back to Sa and tempo"},
     [PG_TAAL] = {"TAAL", INST_TABLA, {{P_TAAL, P_VAR, P_LAYA_LOCK, -1}, {-1, -1, -1, -1}},
                  "SEQ: cycle seq, PRESET/ALGO"},
@@ -1916,8 +1916,8 @@ static void pic_midi(void)
 {
     char line[40] = "Audio CPU: ";
     int bk = engine_bank(), gu = plat_cpu2_gave_up();
-    txt(10, 36, &FONT_B, "MIDI & SYSTEM", COL_TEXT);
-    txt(10, 58, &FONT_XS, "Clock sync comes with the taal engine.", COL_SOFT);
+    txt(10, 36, &FONT_B, "SYSTEM", COL_TEXT);
+    txt(10, 58, &FONT_XS, "No MIDI in or out in this version.", COL_SOFT);
     text_cat_u32(line, plat_cpu_pct());
     text_cat(line, "%   XRUN: ");
     text_cat_u32(line, plat_xruns());
