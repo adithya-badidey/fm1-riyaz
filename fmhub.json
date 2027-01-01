@@ -1,0 +1,10 @@
+{
+  "what": "An accompanist for Indian classical music: a tabla with 15 taals that builds up and lands tihais on sam, two tanpuras with jawari you can shape, and a shruti box, all tuned to your Sa. The whole cycle turns on screen, so you never lose sam. Every sound is synthesised.",
+  "author": "Adithya Badidey",
+  "kinds": ["other"],
+  "play": "https://adithya-badidey.github.io/fm1-riyaz/emu/",
+  "cheat": "https://adithya-badidey.github.io/fm1-riyaz/manual/",
+  "image": "app/docs/img/screen-playing.png",
+  "color": "#E8A030",
+  "sounds": "CC0: tabla bols by mmiron, Freesound pack 8162, kept in the repository as reference recordings; the firmware itself carries none"
+}

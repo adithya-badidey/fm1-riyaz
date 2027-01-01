@@ -1,6 +1,6 @@
 # RIYAZ
 
-Riyaz turns the M-VAVE FM-1 into a dedicated accompaniment instrument for Indian classical vocalists and instrumentalists: a sampled **tabla** playing traditional taals with variations, fills, tihais and humanised feel, **two synthesised tanpuras** with continuous overtone shimmer and jawari, and a **synthesised shruti box**, all tuned together to your **Sa** in Just Intonation or Equal Temperament.
+Riyaz turns the M-VAVE FM-1 into a dedicated accompaniment instrument for Indian classical vocalists and instrumentalists: a **tabla** playing traditional taals with variations, fills, tihais and humanised feel, **two synthesised tanpuras** with continuous overtone shimmer and jawari, and a **synthesised shruti box**, all tuned together to your **Sa** in Just Intonation or Equal Temperament.
 
 ![Riyaz playing Teentaal at tempo 160 in C#: the 16-matra taal chakra with DHIN in the centre, all four instrument chips lit in the header, intensity at 50, bayan and dayan meters active, and the four instrument level bars across the bottom](img/screen-playing.png "Home while playing")
 ![Riyaz at rest on Home: TEENTAAL 160 C#, the 16-matra ring waiting with PLAY: FROM SAM on two lines inside the centre circle](img/screen-home-ready.png "Home at rest")
@@ -48,7 +48,7 @@ The four coloured squares in the top-right header of `HOME` show what is soundin
 | `LFO` | Opens **Tanpura 2** and cycles through the same four pages (`STRINGS` → `PLUCK` → `JAWARI` → `SPACE`). |
 | `EDIT` | Opens the **Shruti Box**, and toggles between `SHRUTI BOX` (reeds & bellows) and `SHRUTI TONE` (timbre & envelope). |
 | `FX` | Opens **Space**, the shared room reverb fed by each instrument's `SPACE` send. |
-| `GLO` | Opens **Global** (`SA`, `CENTS`, `TEMPO`, `DAYAN`, `A4`, `SHRUTI` scheme, `TRIM`). Press `GLO` again for **MIDI & System** (live audio CPU load, XRUN count, second core status). |
+| `GLO` | Opens **Global** (`SA`, `CENTS`, `TEMPO`, `DAYAN`, `A4`, `SHRUTI` scheme, `TRIM`). Press `GLO` again for **System** (live audio CPU load, XRUN count, second core status). |
 | `PLAY` | **Tap:** start or stop this page's instrument (on Home/Taal/Global/Space, starts tabla from Sam or ends cleanly on the next Sam; tap twice to stop immediately). **Hold 0.6 s:** start all armed instruments, or stop everything at once. |
 | `REC` | **Tap Tempo** from any screen. The first tap prompts `TAP TEMPO  TAP AGAIN`; subsequent taps average up to five taps (four intervals) across `10` to `360` and pulse the `REC` LED on the beat while playing. |
 | `OCT-` · `OCT+` | Step **Sa** down or up by one semitone from any page (`E2` to `E5`). All instruments retune immediately, including the tabla's pitched **dayan**. |
@@ -223,7 +223,7 @@ Sets the master pitch reference, tuning system and tempo for the entire box:
   - `K1` **A4** (`415..466 Hz`, default `440 Hz`).
   - `K2` **SHRUTI** (`JUST` pure 12-swara harmonic ratios relative to Sa, or `EQUAL` 12-tone equal temperament).
   - `K3` **TRIM** (`0..100%` internal master headroom trim before the soft `tanh` limiter).
-- **MIDI & System (`GLO` twice):** Shows live **Audio CPU %**, **XRUN** count, **Second core** status, and **Tabla bank** status.
+- **System (`GLO` twice):** Shows live **Audio CPU %**, **XRUN** count (audio dropouts) and **Second core** status. This version neither reads nor sends MIDI.
 
 ---
 
@@ -244,12 +244,11 @@ python3 base/tools/fm1_companion.py put my-riyaz.bin session
 
 Connect the M-VAVE FM-1 to your computer over USB-C and switch it on:
 
-- **From the command line** (macOS / Linux / Windows with `mido` and `python-rtmidi`):
+- **From Chrome or Edge:** open <https://adithya-badidey.github.io/fm1-riyaz/install/>, press **Install** and allow MIDI when the browser asks. The same page can put M-VAVE's own firmware back.
+- **From the command line** (macOS, Linux or Windows, with `mido` and `python-rtmidi`), with the `.fwsc` file from the [releases page](https://github.com/adithya-badidey/fm1-riyaz/releases):
   ```sh
-  python3 base/tools/fm1_install.py dist/riyaz-usb.fwsc --yes --force
+  python3 base/tools/fm1_install.py riyaz-1.0.fwsc
   ```
-  Keep `riyaz-usb-res.bin` (the tabla's acoustic stroke bank) in the same folder as `riyaz-usb.fwsc` so the installer writes both the firmware and the sample bank automatically.
-- **From Chrome or Edge** (on a published release site): open `/install/`, allow Web MIDI when prompted, and click **Install**. The same installer page can restore M-VAVE's stock firmware at any time.
 
 ### USB-C digital audio
 

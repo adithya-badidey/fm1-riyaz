@@ -1912,8 +1912,8 @@ static void pic_midi(void)
 {
     char line[40] = "Audio CPU: ";
     int bk = engine_bank(), gu = plat_cpu2_gave_up();
-    txt(10, 36, &FONT_B, "MIDI & SYSTEM", COL_TEXT);
-    txt(10, 58, &FONT_XS, "Clock sync comes with the taal engine.", COL_SOFT);
+    txt(10, 36, &FONT_B, "SYSTEM", COL_TEXT);
+    txt(10, 58, &FONT_XS, "No MIDI in or out in this version.", COL_SOFT);
     text_cat_u32(line, plat_cpu_pct());
     text_cat(line, "%   XRUN: ");
     text_cat_u32(line, plat_xruns());
