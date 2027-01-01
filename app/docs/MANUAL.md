@@ -264,4 +264,5 @@ Over its USB-C cable, the FM-1 also appears on your computer, iPad or phone as a
 
 - **No sound:** Check the hardware **`MASTER`** knob (top-left), verify at least one instrument chip is filled in the `HOME` header (tap or hold `PLAY`), and check `K1`–`K4` levels on `HOME`.
 - **Installer cannot find the FM-1:** Use a data-capable USB-C cable, close other apps holding the MIDI port, and use Chrome or Edge for Web MIDI.
+- **An install stops with a blank screen** (seen once, going back to M-VAVE's own firmware): the FM-1 is waiting in update mode. Leave it on, unplug the USB cable for five seconds, plug it back in and run the same install again; it finishes the write.
 - **Safe mode / recovery:** Two interrupted boots start **SAFE MODE** (audio muted, USB active so you can re-flash cleanly). Holding `REC` while powering on enters bootloader update mode.
