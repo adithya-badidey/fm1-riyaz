@@ -43,9 +43,6 @@ jobs:
       - name: The taal library is checked and its tables up to date
         run: python3 tools/gen_taals.py --check
 
-      - name: The tabla's sample bank is up to date with its recordings
-        run: python3 tools/pack_bank.py --check
-
       - name: Unit tests (instruments, taal engine)
         run: sh tests/run_unit.sh
 
@@ -78,7 +75,6 @@ jobs:
           path: |
             app/build/riyaz*.fwsc
             app/build/riyaz.bin
-            app/build/riyaz*-res.bin
 
       - uses: actions/upload-artifact@v4
         with:

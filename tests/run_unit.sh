@@ -13,16 +13,11 @@ for t in tests/unit/test_*.c; do
     case "$name" in
         test_dsp) src="app/dsp/tuning.c app/dsp/tanpura.c app/dsp/shruti.c app/dsp/space.c" ;;
         test_seq) src="app/core/seq.c app/core/library.c app/core/taals_gen.c" ;;
-        test_tabla) src="app/dsp/tabla.c app/core/bank.c app/core/library.c app/core/taals_gen.c" ;;
+        test_tabla) src="app/dsp/tabla.c app/core/library.c app/core/taals_gen.c" ;;
         *) src="$(ls app/core/*.c 2>/dev/null) app/dsp/tuning.c" ;;
     esac
     echo "== $name"
     $CC $flags -o "$out/$name" "$t" $src -lm          # (-lm last: the GNU linker reads in order)
-    if [ "$name" = test_tabla ]; then          # on a bank packed now (the recordings, or the stand-ins)
-        "$PY" tools/pack_bank.py "$out/test.bank" > /dev/null
-        "$out/$name" "$out/test.bank"
-    else
-        "$out/$name"
-    fi
+    "$out/$name"
 done
 echo "all unit tests passed"
